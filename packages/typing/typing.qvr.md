@@ -509,8 +509,8 @@ because each occurrence is instantiated afresh. Applying *jo* to itself
 fails, as does any term with an unknown constant.
 
 ```qvr example
-let e = (tcon("e") : SemType)
-let t = (tcon("t") : SemType)
+let e = tcon("e")
+let t = tcon("t")
 let predicate = arrow(e, t)
 expect closed_type(binary("app", con("sleeps"), con("jo"))) == Principal(t)
 expect closed_type(unary("lam", binary("app", con("sleeps"), Variable(0)))) == Principal(predicate)
@@ -524,8 +524,8 @@ drawing from it and returning the predicate applied to the draw is a law
 over truth values. Self-application fails the occurs check.
 
 ```qvr example
-let e = (tcon("e") : SemType)
-let t = (tcon("t") : SemType)
+let e = tcon("e")
+let t = tcon("t")
 let entities = law(e)
 let truths = law(t)
 expect closed_type(unary("ret", con("jo"))) == Principal(entities)
@@ -537,8 +537,8 @@ The lazy solver agrees with the eager one, and in an open context a free
 variable is typed by the use the term makes of it.
 
 ```qvr example
-let t = (tcon("t") : SemType)
-let e = (tcon("e") : SemType)
+let t = tcon("t")
+let e = tcon("e")
 let predicate = arrow(e, t)
 expect lazy_type(binary("app", con("sleeps"), con("jo"))) == Principal(t)
 expect lazy_type(unary("lam", binary("app", con("sleeps"), Variable(0)))) == Principal(predicate)

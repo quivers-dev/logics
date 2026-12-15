@@ -149,15 +149,30 @@ define unwound() : Real[Fin 3] * Bool[Fin 3] * String * Real[Fin 3] !{} =
     let older <- pop_question(newest[1])
     case older[1]
         Discourse(worlds, Qud.NoQuestion, context) =>
-            return (newest[0], older[0], context, worlds)
+            return (newest[0], older[0], context, for w : Fin 3. exp(worlds[w]))
+
+define heights_asked() : Real[Fin 3] !{} =
+    let result <- unwound()
+    return result[0]
+
+define polar_asked() : Bool[Fin 3] !{} =
+    let result <- unwound()
+    return result[1]
+
+define final_context() : String !{} =
+    let result <- unwound()
+    return result[2]
+
+define final_masses() : Real[Fin 3] !{} =
+    let result <- unwound()
+    return result[3]
 ```
 
 ```qvr example [numbers=float64]
-let result = unwound()
-expect result[0] == [1.5, 1.6, 1.8]
-expect result[1] == [false, true, true]
-expect result[2] == "interpreted"
-expect result[3] == [log(0.2), log_probability(0.0), log(0.5)] within 1e-12
+expect heights_asked() == [1.5, 1.6, 1.8] exactly
+expect polar_asked() == [false, true, true]
+expect final_context() == "interpreted"
+expect final_masses() == [0.2, 0.0, 0.5] within 1e-12
 ```
 
 ## A continuous common ground
@@ -211,12 +226,12 @@ define outside_support(centre : Real) : Real !{} =
     let state <- continuous_state(centre, 0.0)
     case state
         Discourse(posterior, _, _) =>
-            return weight_value(log_prob(posterior, 1.5))
+            return exp(weight_value(log_prob(posterior, 1.5)))
 ```
 
 ```qvr example [numbers=float64]
 expect captured_height(0.0, 1.5, 0.25) == (1.75, 9.0) within 1e-12
-expect outside_support(0.0) == log_probability(0.0)
+expect outside_support(0.0) == 0.0 exactly
 ```
 
 ## References

@@ -141,10 +141,15 @@ export define is_con(term : Term, wanted : String) : Bool !{} =
             return false
 ```
 
+```qvr
+define mismatched_flag() : Bool !{} =
+    let view <- unary_of(unary("fst", con("p")), "snd")
+    return view[0]
+```
+
 ```qvr example
 expect unary_of(unary("fst", con("p")), "fst") == (true, con("p"))
-let mismatched = unary_of(unary("fst", con("p")), "snd")
-expect not mismatched[0]
+expect not mismatched_flag()
 expect unary_of(con("p"), "fst") == (false, con("p"))
 expect binary_of(binary("app", con("f"), con("a")), "app") == (true, con("f"), con("a"))
 expect is_var(Variable(2), 2)

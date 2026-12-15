@@ -76,13 +76,26 @@ define given_first_and_last() : Real * Real !{} =
             return (exp(evidence), exp(event))
         Impossible =>
             return (0.0, 0.0)
+
+define restricted_masses() : Real[Fin 3] !{} =
+    let weights <- three_worlds()
+    let restricted <- restrict_weights(weights, [true, false, true])
+    return for w : Fin 3. exp(restricted[w])
+
+define contradiction_is_impossible() : Bool !{} =
+    let weights <- three_worlds()
+    let mass <- conditional_mass(weights, [false, false, false], [true, true, true])
+    case mass
+        Impossible =>
+            return true
+        Conditional(_, _) =>
+            return false
 ```
 
 ```qvr example [numbers=float64]
-let weights = three_worlds()
-expect restrict_weights(weights, [true, false, true]) == [log(0.2), log_probability(0.0), log(0.5)]
-expect given_first_and_last() == (0.7, 5.0 / 7.0) within 1e-12
-expect conditional_mass(weights, [false, false, false], [true, true, true]) == Impossible()
+expect restricted_masses() == [0.2, 0.0, 0.5] within 1e-12
+expect given_first_and_last() == (0.7, 0.7142857142857143) within 1e-12
+expect contradiction_is_impossible()
 ```
 
 ## The common ground as an effect
@@ -135,7 +148,7 @@ updated common ground. Under `update` the answer is one; under `audit` it is
 one, with two assertions counted.
 
 ```qvr
-instance conversation : Ground[3, Unit, Unit]
+instance conversation : Ground[3, Bool, Int]
 
 define two_assertions() : Real !{conversation} =
     perform conversation.assert_mask([true, false, true])
@@ -146,20 +159,27 @@ define two_assertions() : Real !{conversation} =
 
 define updated() : Real !{} =
     let weights <- three_worlds()
-    handle conversation with update(weights, (), ()) in
+    handle conversation with update(weights, false, 0) in
         two_assertions()
+
+define audited_probability() : Real !{} =
+    let result <- audited()
+    return result[0]
+
+define audited_count() : Int !{} =
+    let result <- audited()
+    return result[1]
 
 define audited() : Real * Int !{} =
     let weights <- three_worlds()
-    handle conversation with audit(weights, (), (), 0) in
+    handle conversation with audit(weights, false, 0, 0) in
         two_assertions()
 ```
 
 ```qvr example [numbers=float64]
 expect updated() == 1.0 within 1e-12
-let result = audited()
-expect result[0] == 1.0 within 1e-12
-expect result[1] == 2
+expect audited_probability() == 1.0 within 1e-12
+expect audited_count() == 2
 ```
 
 ## References

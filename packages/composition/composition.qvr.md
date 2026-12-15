@@ -167,10 +167,7 @@ define jo_sleeps() : M.Term * Int * Int !{} =
 ```
 
 ```qvr example
-let derived = jo_sleeps()
-expect derived[0] == M.unary("lam", M.unary("ret", M.binary("pair", M.binary("app", M.con("sleeps"), M.con("jo")), M.Variable(0))))
-expect derived[1] == 0
-expect derived[2] == 1
+expect jo_sleeps() == (M.unary("lam", M.unary("ret", M.binary("pair", M.binary("app", M.con("sleeps"), M.con("jo")), M.Variable(0)))), 0, 1)
 ```
 
 ## References

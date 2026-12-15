@@ -36,8 +36,18 @@ export define rule_log_weight(forward : Int, backward : Int, weights : Real[Fin 
     return forward_weight + backward_weight
 ```
 
+With weights $1/2$ and $1/4$, two forward steps and one backward step
+have weight $(1/2)^2 \cdot 1/4 = 1/16$; a direction of weight zero
+excludes only the derivations that use it.
+
+```qvr
+define derivation_weight(forward : Int, backward : Int, forward_weight : Real, backward_weight : Real) : Real !{} =
+    let total <- rule_log_weight(forward, backward, [log(forward_weight), log(backward_weight)])
+    return exp(total)
+```
+
 ```qvr example [numbers=float64]
-expect rule_log_weight(2, 1, [log(0.5), log(0.25)]) == 2.0 * log(0.5) + log(0.25) within 1e-12
-expect rule_log_weight(3, 0, [log(0.5), log_probability(0.0)]) == 3.0 * log(0.5) within 1e-12
-expect rule_log_weight(0, 1, [log_probability(0.0), log(0.5)]) == log(0.5) within 1e-12
+expect derivation_weight(2, 1, 0.5, 0.25) == 0.0625 within 1e-12
+expect derivation_weight(3, 0, 0.5, 0.0) == 0.125 within 1e-12
+expect derivation_weight(0, 1, 0.0, 0.5) == 0.5 within 1e-12
 ```

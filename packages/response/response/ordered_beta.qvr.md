@@ -38,11 +38,13 @@ export define ordered_beta_components(eta : Real, lower_cut : Real, upper_cut : 
     return (low, middle, high)
 ```
 
+```qvr
+define symmetric_components() : Real * Real * Real !{} =
+    ordered_beta_components(0.0, -log(3.0), log(3.0))
+```
+
 ```qvr example [numbers=float64]
-let parts = ordered_beta_components(0.0, -log(3.0), log(3.0))
-expect parts[0] == 0.25 within 1e-15
-expect parts[1] == 0.5 within 1e-15
-expect parts[2] == 0.25 within 1e-15
+expect symmetric_components() == (0.25, 0.5, 0.25) within 1e-15
 ```
 
 ## Recorded positions
@@ -107,13 +109,17 @@ define ends_cover_atoms() : Bool !{} =
     let low <- ordered_beta_log_mass(0.0, -log(3.0), log(3.0), 2.0, 1, 100)
     let high <- ordered_beta_log_mass(0.0, -log(3.0), log(3.0), 2.0, 100, 100)
     return exp(low) >= parts[0] && exp(high) >= parts[2]
+
+define off_scale_mass() : Real !{} =
+    let mass <- ordered_beta_log_mass(0.0, -1.0, 1.0, 3.0, 101, 100)
+    return exp(mass)
 ```
 
 ```qvr example [numbers=float64]
 expect total(100, 1, 0.0) == 1.0 within 1e-10
 expect total(7, 1, 0.0) == 1.0 within 1e-10
 expect ends_cover_atoms()
-expect ordered_beta_log_mass(0.0, -1.0, 1.0, 3.0, 101, 100) == log_probability(0.0)
+expect off_scale_mass() == 0.0 exactly
 ```
 
 ## References

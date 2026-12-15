@@ -50,9 +50,19 @@ export define log_add(first : Real, second : Real) : Real !{} =
             return logsumexp([first, second])
 ```
 
+```qvr
+define quarter_plus_half() : Real !{} =
+    let total <- log_add(log(0.25), log(0.5))
+    return exp(total)
+
+define zero_plus_half() : Real !{} =
+    let total <- log_add(log_probability(0.0), log(0.5))
+    return exp(total)
+```
+
 ```qvr example [numbers=float64]
-expect log_add(log(0.25), log(0.5)) == log(0.75) within 1e-12
-expect log_add(log_probability(0.0), log(0.5)) == log(0.5)
+expect quarter_plus_half() == 0.75 within 1e-12
+expect zero_plus_half() == 0.5 within 1e-12
 ```
 
 ## Degree questions
@@ -76,8 +86,13 @@ export define holds[n : Nat](question : DegreeQuestion[n], degree : Real) : Bool
             return for world : Fin n. bounds[world] >= degree
 ```
 
+```qvr
+define at_least_half() : Bool[Fin 3] !{} =
+    holds(AtMost([0.25, 0.5, 0.75]), 0.5)
+```
+
 ```qvr example
-expect holds(AtMost([0.25, 0.5, 0.75]), 0.5) == [false, true, true]
+expect at_least_half() == [false, true, true]
 ```
 
 ## The law of the answer
@@ -254,14 +269,14 @@ $$p(0.4) = \tfrac{2}{7}\,\mathcal{N}(0.4; 0.2, 0.2) + \tfrac{5}{7}\,\mathcal{N}(
 family PolarStack : Type = Qud.Frame[Bool[Fin 3], Qud.Empty]
 family DegreeStack : Type = Qud.Frame[DegreeQuestion[3], PolarStack]
 
-define excluding_middle(state : D.State[Real[Fin 3], PolarStack, Unit]) : Bool[Fin 3] * D.State[Real[Fin 3], PolarStack, Unit] !{} =
+define excluding_middle(state : D.State[Real[Fin 3], PolarStack, Int]) : Bool[Fin 3] * D.State[Real[Fin 3], PolarStack, Int] !{} =
     return ([true, false, true], state)
 
 define finite_restrict(worlds : Real[Fin 3], evidence : Bool[Fin 3]) : Real[Fin 3] !{} =
     return select(evidence, worlds, log_probability(0.0))
 
-define degree_discourse(worlds : Real[Fin 3], bounds : Real[Fin 3]) : D.State[Real[Fin 3], DegreeStack, Unit] !{} =
-    let base <- D.initial(worlds, ())
+define degree_discourse(worlds : Real[Fin 3], bounds : Real[Fin 3]) : D.State[Real[Fin 3], DegreeStack, Int] !{} =
+    let base <- D.initial(worlds, 0)
     let polar <- D.push_question(base, [false, true, true])
     let asserted <- D.assert(polar, excluding_middle, finite_restrict)
     D.push_question(asserted, AtMost(bounds))
@@ -273,7 +288,7 @@ define report_density(observed : Real) : Real !{} =
     let state <- degree_discourse([log(0.2), log(0.3), log(0.5)], [0.2, -1.0, 1.0])
     let law <- respond(state)
     let density <- response_log_density(law, normal_report, observed)
-    return weight_value(density)
+    return exp(weight_value(density))
 
 define normal_pdf(value : Real, centre : Real, scale : Real) : Real !{} =
     let z = (value - centre) / scale
@@ -282,18 +297,18 @@ define normal_pdf(value : Real, centre : Real, scale : Real) : Real !{} =
 define expected_density(observed : Real) : Real !{} =
     let left <- normal_pdf(observed, 0.2, 0.2)
     let right <- normal_pdf(observed, 1.0, 1.0)
-    return log((2.0 * left + 5.0 * right) / 7.0)
+    return (2.0 * left + 5.0 * right) / 7.0
 
 define contradictory_density(observed : Real) : Real !{} =
     let state <- degree_discourse([log_probability(0.0), 0.0, log_probability(0.0)], [0.2, -1.0, 1.0])
     let law <- respond(state)
     let density <- response_log_density(law, normal_report, observed)
-    return weight_value(density)
+    return exp(weight_value(density))
 ```
 
 ```qvr example [numbers=float64]
 expect report_density(0.4) == expected_density(0.4) within 1e-12
-expect contradictory_density(0.4) == log_probability(0.0)
+expect contradictory_density(0.4) == 0.0 exactly
 ```
 
 The same law scores a binary judgment when the report law is a Bernoulli
@@ -312,7 +327,7 @@ define yes_probability() : Real !{} =
 ```
 
 ```qvr example [numbers=float64]
-expect yes_probability() == (2.0 * 0.2 + 5.0) / 7.0 within 1e-12
+expect yes_probability() == 0.7714285714285715 within 1e-12
 ```
 
 ## References

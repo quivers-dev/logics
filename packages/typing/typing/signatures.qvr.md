@@ -66,14 +66,14 @@ A model of an extensional fragment with one individual and one predicate:
 
 ```qvr
 define fragment() : PrimitiveTypes !{} =
-    let e = (Ty.tcon("e") : Ty.SemType)
+    let e = Ty.tcon("e")
     let predicate <- Ty.arrow(e, Ty.tcon("t"))
     return DefinePrimitive("jo", e, DefinePrimitive("sleeps", predicate, NoPrimitives))
 ```
 
 ```qvr example
 let table = fragment()
-let e = (Ty.tcon("e") : Ty.SemType)
+let e = Ty.tcon("e")
 expect lookup_primitive(table, "jo", 4) == Ty.KnownConstant(e, 4)
 expect lookup_primitive(table, "walks", 4) == Ty.UnknownConstant()
 expect table_type(table, M.binary("app", M.con("sleeps"), M.con("jo"))) == Ty.Principal(Ty.tcon("t"))

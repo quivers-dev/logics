@@ -137,10 +137,14 @@ define mixture_prefers_top() : Bool !{} =
 define centred_prefers_middle() : Bool !{} =
     let masses <- top_and_middle(ProbabilityCentred())
     return masses[1] > masses[0]
+
+define off_scale_rating() : Real !{} =
+    let mass <- polar_rating_log_probability(log(0.5), log(0.5), 6, 5, 0.0, 1.0, 0.1, AnswerMixture(), Censor())
+    return exp(mass)
 ```
 
 ```qvr example [numbers=float64]
 expect mixture_prefers_top()
 expect centred_prefers_middle()
-expect polar_rating_log_probability(log(0.5), log(0.5), 6, 5, 0.0, 1.0, 0.1, AnswerMixture(), Censor()) == log_probability(0.0)
+expect off_scale_rating() == 0.0 exactly
 ```

@@ -57,7 +57,7 @@ define unwound() : Bool[Fin 3] * Real !{} =
 ```
 
 ```qvr example
-expect unwound() == ([true, false, true], 2.5)
+expect unwound() == ([true, false, true], 2.5) exactly
 ```
 
 ## References

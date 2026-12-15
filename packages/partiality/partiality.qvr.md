@@ -191,11 +191,17 @@ world, a counterexample settles the universal and a witness the
 existential, while otherwise the undefined instance leaves the sentence
 undefined.
 
+```qvr
+define quantified() : Partial[2] * Partial[2] !{} =
+    let defined = [[false, true], [true, true]]
+    let truth = [[false, true], [false, true]]
+    let every <- universally[2, 2](defined, truth)
+    let some <- existentially[2, 2](defined, truth)
+    return (every, some)
+```
+
 ```qvr example
-let defined = [[false, true], [true, true]]
-let truth = [[false, true], [false, true]]
-expect universally[2, 2](defined, truth) == ([true, true], [false, true])
-expect existentially[2, 2](defined, truth) == ([false, true], [false, true])
+expect quantified() == (([true, true], [false, true]), ([false, true], [false, true]))
 ```
 
 ## References

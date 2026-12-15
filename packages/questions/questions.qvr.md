@@ -100,6 +100,9 @@ define polar_extensions() : Bool[Fin 3] * Bool[Fin 3] * Bool[Fin 3] !{} =
     let true_key <- karttunen_polar_key[3](prejacent)
     return (negative, positive, true_key)
 
+define transposed() : Bool[Fin 2, Fin 2] !{} =
+    karttunen_true_alternatives[2, 2]([[true, false], [true, true]])
+
 define wh_extensions() : Bool[Fin 1, Fin 3] * Bool[Fin 3, Fin 1] !{} =
     let restrictor = [[true, false, true]]
     let scope = [[true, true, false]]
@@ -111,7 +114,7 @@ define wh_extensions() : Bool[Fin 1, Fin 3] * Bool[Fin 3, Fin 1] !{} =
 ```qvr example
 expect polar_extensions() == ([false, true, false], [true, false, true], [true, false, true])
 expect wh_extensions() == ([[true, false, false]], [[true], [false], [false]])
-expect karttunen_true_alternatives[2, 2]([[true, false], [true, true]]) == [[true, true], [false, true]]
+expect transposed() == [[true, true], [false, true]]
 ```
 
 ## Resolving states

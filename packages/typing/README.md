@@ -19,7 +19,7 @@ Install Quivers with the `layers` extra using Python 3.14 or later, and run
 `qvr add` from the directory containing your project's `qvr.toml`.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.90'
+python -m pip install 'quivers[layers]>=0.89'
 qvr add typing
 ```
 

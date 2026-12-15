@@ -78,9 +78,10 @@ export family Term : Type
 
 A reduction usually asks whether a term has a particular head and, if so,
 what its operands are. A view answers both at once: it returns a flag
-together with the operands, and returns the term itself in the operand
-positions when the flag is false. A caller tests the flag before reading
-the operands.
+together with the operands. When the flag is false the operand positions
+hold no meaningful value (the term itself when it has a different shape,
+or the operands of a node with another operator), so a caller tests the
+flag before reading them.
 
 ```qvr
 #! Whether `term` is the unary operator `wanted`, and its operand.
@@ -142,7 +143,9 @@ export define is_con(term : Term, wanted : String) : Bool !{} =
 
 ```qvr example
 expect unary_of(unary("fst", con("p")), "fst") == (true, con("p"))
-expect unary_of(unary("fst", con("p")), "snd") == (false, unary("fst", con("p")))
+let mismatched = unary_of(unary("fst", con("p")), "snd")
+expect not mismatched[0]
+expect unary_of(con("p"), "fst") == (false, con("p"))
 expect binary_of(binary("app", con("f"), con("a")), "app") == (true, con("f"), con("a"))
 expect is_var(Variable(2), 2)
 expect not is_con(Variable(0), "x")

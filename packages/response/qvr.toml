@@ -1,0 +1,8 @@
+[package]
+name = "response"
+version = "0.1.0"
+quivers = ">=0.90"
+modules = ["response", "response.slider", "response.ordered_beta"]
+
+[dependencies]
+discourse = { version = "0.1.0", package = "@did:plc:f5ikyd5ukm7tugfwrqb5mbpq/discourse" }

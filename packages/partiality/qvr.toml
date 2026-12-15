@@ -1,0 +1,5 @@
+[package]
+name = "partiality"
+version = "0.1.0"
+quivers = ">=0.90"
+modules = ["partiality"]

@@ -1,0 +1,22 @@
+[release]
+repository = "quivers-dev/semantics"
+branch = "main"
+publisher = "did:plc:f5ikyd5ukm7tugfwrqb5mbpq"
+index = "did:plc:f5ikyd5ukm7tugfwrqb5mbpq"
+version = "0.1.0"
+workspace = "semantics"
+exact_members = false
+display_name = "Semantics"
+description = "QVR packages for compositional and probabilistic semantics: lambda terms, types, categorial composition, discourse states, response models, questions, and partiality."
+
+[bootstrap.categorial]
+repository = "quivers-dev/categorial"
+commit = "7979a22f74feb42651ce9be190497247f5c6d627"
+
+[bootstrap.grammar]
+repository = "quivers-dev/grammar"
+commit = "b77d07626e33b30714f3151ff0e2f4214d69c93c"
+
+[checks]
+workflow = "check.yml"
+systems = ["ubuntu-latest", "macos-15"]

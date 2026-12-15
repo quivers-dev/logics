@@ -1,0 +1,10 @@
+[workspace]
+members = [
+    "packages/meaning",
+    "packages/typing",
+    "packages/composition",
+    "packages/discourse",
+    "packages/response",
+    "packages/questions",
+    "packages/partiality",
+]

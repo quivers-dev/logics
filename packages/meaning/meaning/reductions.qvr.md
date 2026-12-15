@@ -552,11 +552,11 @@ define product(a : Term, b : Term) : Term !{} =
 ```
 
 ```qvr example
-let quarter <- number(1, 4)
-let half <- number(1, 2)
-let total <- sum(quarter, half)
-let scaled <- product(Number(1, 1), con("x"))
-let cancelled <- product(Number(0, 1), con("x"))
+let quarter = number(1, 4)
+let half = number(1, 2)
+let total = sum(quarter, half)
+let scaled = product(Number(1, 1), con("x"))
+let cancelled = product(Number(0, 1), con("x"))
 expect normalize_primitives(total) == Number(3, 4)
 expect normalize_primitives(scaled) == con("x")
 expect normalize_primitives(cancelled) == Number(0, 1)
@@ -577,7 +577,7 @@ define conjoined_event() : Term !{} =
 ```
 
 ```qvr example
-let event <- conjoined_event()
+let event = conjoined_event()
 expect normalize_primitives(event) == Number(1, 3)
 ```
 
@@ -592,7 +592,7 @@ define failed_branch() : Term !{} =
 ```
 
 ```qvr example
-let mixture <- failed_branch()
+let mixture = failed_branch()
 expect normalize_primitives(mixture) == unary("ret", con("b"))
 ```
 
@@ -614,8 +614,8 @@ define upper_tail() : Term !{} =
 ```
 
 ```qvr example
-let tail <- tail_probability()
-let expected <- upper_tail()
+let tail = tail_probability()
+let expected = upper_tail()
 expect normalize_primitives(tail) == expected
 ```
 
@@ -629,8 +629,8 @@ define written(field : String) : Term !{} =
 ```
 
 ```qvr example
-let same <- written("topic")
-let other <- written("speaker")
+let same = written("topic")
+let other = written("speaker")
 expect normalize_primitives(same) == con("jo")
 expect normalize_primitives(other) == binary("lookup", con("speaker"), con("s0"))
 ```

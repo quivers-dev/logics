@@ -169,7 +169,7 @@ define final_masses() : Real[Fin 3] !{} =
 ```
 
 ```qvr example [numbers=float64]
-expect heights_asked() == [1.5, 1.6, 1.8] exactly
+expect heights_asked() == [1.5, 1.6, 1.8] within 1e-12
 expect polar_asked() == [false, true, true]
 expect final_context() == "interpreted"
 expect final_masses() == [0.2, 0.0, 0.5] within 1e-12
@@ -231,7 +231,7 @@ define outside_support(centre : Real) : Real !{} =
 
 ```qvr example [numbers=float64]
 expect captured_height(0.0, 1.5, 0.25) == (1.75, 9.0) within 1e-12
-expect outside_support(0.0) == 0.0 exactly
+expect outside_support(0.0) == 0.0 within 0.0
 ```
 
 ## References

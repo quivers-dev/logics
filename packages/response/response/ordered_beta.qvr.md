@@ -119,7 +119,7 @@ define off_scale_mass() : Real !{} =
 expect total(100, 1, 0.0) == 1.0 within 1e-10
 expect total(7, 1, 0.0) == 1.0 within 1e-10
 expect ends_cover_atoms()
-expect off_scale_mass() == 0.0 exactly
+expect off_scale_mass() == 0.0 within 0.0
 ```
 
 ## References

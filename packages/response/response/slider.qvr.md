@@ -146,5 +146,5 @@ define off_scale_rating() : Real !{} =
 ```qvr example [numbers=float64]
 expect mixture_prefers_top()
 expect centred_prefers_middle()
-expect off_scale_rating() == 0.0 exactly
+expect off_scale_rating() == 0.0 within 0.0
 ```

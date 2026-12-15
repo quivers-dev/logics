@@ -308,7 +308,7 @@ define contradictory_density(observed : Real) : Real !{} =
 
 ```qvr example [numbers=float64]
 expect report_density(0.4) == expected_density(0.4) within 1e-12
-expect contradictory_density(0.4) == 0.0 exactly
+expect contradictory_density(0.4) == 0.0 within 0.0
 ```
 
 The same law scores a binary judgment when the report law is a Bernoulli

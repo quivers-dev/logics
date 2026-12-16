@@ -3,7 +3,7 @@
 A grammar derivation can return a term of
 [`std.syntax.lambda`](https://quivers.dev/reference/stdlib/syntax/lambda.qvr/).
 `from_lambda` translates this term to the representation in
-[`meaning`](../../meaning/meaning.qvr.md), where it can be normalized with
+[`meaning`](https://github.com/quivers-dev/semantics/blob/main/packages/meaning/meaning.qvr.md), where it can be normalized with
 an analysis's own reductions. Both representations use de Bruijn indices,
 so the translation preserves each variable index, including in the body
 of an abstraction and the continuation of a monadic bind.

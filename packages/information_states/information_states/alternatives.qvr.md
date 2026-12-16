@@ -51,3 +51,22 @@ export define supports_some[n : Nat, k : Nat](scope : Alternatives[n, k]) : S.Is
 export define settles_all[n : Nat, k : Nat](scope : Alternatives[n, k]) : S.Issue[S.WorldSet[n]] !{} =
     return state -> sum(for candidate : Fin k. real((sum(for world : Fin n. real(state[world] && scope[candidate, world])) > 0.0) && (sum(for world : Fin n. real(state[world] && not scope[candidate, world])) > 0.0))) == 0.0
 ```
+
+With no candidate alternatives, the support test is false even at the empty
+state. Settling every candidate is vacuously satisfied there. The distinct
+results let an analysis represent a question with no resolving state and a
+question that imposes no conditions on resolution.
+
+```qvr
+define empty_candidates() : Bool * Bool !{} =
+    let scope : Alternatives[2, 0] = for candidate : Fin 0. for world : Fin 2. false
+    let some <- supports_some[2, 0](scope)
+    let all <- settles_all[2, 0](scope)
+    let supports <- some([false, false])
+    let settles <- all([false, false])
+    return (supports, settles)
+```
+
+```qvr example
+expect empty_candidates() == (false, true)
+```

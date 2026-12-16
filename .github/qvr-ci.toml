@@ -11,27 +11,27 @@ description = "Composable QVR libraries for semantic terms, interpretation, info
 
 [bootstrap.categorial]
 repository = "quivers-dev/grammars"
-commit = "5cfc3b44ad38a6d38fdeaf458608c80c8d3c1e8f"
+commit = "5fca4fb2edf910479d57b386ec15ef168fa8bf6e"
 path = "packages/categorial"
 
 [bootstrap.grammar]
 repository = "quivers-dev/grammars"
-commit = "5cfc3b44ad38a6d38fdeaf458608c80c8d3c1e8f"
+commit = "5fca4fb2edf910479d57b386ec15ef168fa8bf6e"
 path = "packages/grammar"
 
 [bootstrap.ccg]
 repository = "quivers-dev/grammars"
-commit = "5cfc3b44ad38a6d38fdeaf458608c80c8d3c1e8f"
+commit = "5fca4fb2edf910479d57b386ec15ef168fa8bf6e"
 path = "packages/ccg"
 
 [bootstrap.mg]
 repository = "quivers-dev/grammars"
-commit = "5cfc3b44ad38a6d38fdeaf458608c80c8d3c1e8f"
+commit = "5fca4fb2edf910479d57b386ec15ef168fa8bf6e"
 path = "packages/mg"
 
 [bootstrap.tlg]
 repository = "quivers-dev/grammars"
-commit = "5cfc3b44ad38a6d38fdeaf458608c80c8d3c1e8f"
+commit = "5fca4fb2edf910479d57b386ec15ef168fa8bf6e"
 path = "packages/tlg"
 
 [source]

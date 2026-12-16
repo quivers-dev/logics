@@ -8,7 +8,7 @@ A slash is a function type from the argument's type to the result's, so
 $\tau(X/Y) = \tau(X\backslash Y) = \tau(Y) \to \tau(X)$, and the direction
 of the slash, which matters to syntax, is invisible to semantics. Under the
 [Curry–Howard correspondence](https://en.wikipedia.org/wiki/Curry%E2%80%93Howard_correspondence)
-the other connectives of the [`categorial`](https://github.com/quivers-dev/categorial)
+the other connectives of the [`categorial`](https://github.com/quivers-dev/grammars/tree/main/packages/categorial)
 package have their usual types: the product $X \bullet Y$ and the additive
 conjunction $X \wedge Y$ are products, since a proof of either provides
 both components; the additive disjunction $X \vee Y$ is a sum; the unit $I$

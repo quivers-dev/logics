@@ -10,12 +10,14 @@ display_name = "Semantics"
 description = "QVR packages for compositional and probabilistic semantics: lambda terms, types, categorial composition, discourse states, response models, questions, and partiality."
 
 [bootstrap.categorial]
-repository = "quivers-dev/categorial"
-commit = "7979a22f74feb42651ce9be190497247f5c6d627"
+repository = "quivers-dev/grammars"
+commit = "ddae483f32587d4e47e8a39398438b33e063e4d5"
+path = "packages/categorial"
 
 [bootstrap.grammar]
-repository = "quivers-dev/grammar"
-commit = "b77d07626e33b30714f3151ff0e2f4214d69c93c"
+repository = "quivers-dev/grammars"
+commit = "ddae483f32587d4e47e8a39398438b33e063e4d5"
+path = "packages/grammar"
 
 [checks]
 workflow = "check.yml"

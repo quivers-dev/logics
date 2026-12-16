@@ -7,7 +7,7 @@ combinators of application and composition as terms of
 [`meaning`](https://github.com/quivers-dev/semantics/tree/main/packages/meaning),
 their lifting to state-passing meanings with counts of the rules a
 derivation used, a log-linear weighting of those counts, and the semantic
-types of [`categorial`](https://github.com/quivers-dev/categorial)
+types of [`categorial`](https://github.com/quivers-dev/grammars/tree/main/packages/categorial)
 categories as types of
 [`typing`](https://github.com/quivers-dev/semantics/tree/main/packages/typing).
 

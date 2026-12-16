@@ -2,7 +2,7 @@
 name = "composition"
 version = "0.1.0"
 quivers = ">=0.89"
-modules = ["composition", "composition.weights", "composition.types"]
+modules = ["composition", "composition.weights", "composition.types", "composition.lambda"]
 
 [dependencies]
 meaning = { version = "0.1.0", package = "@did:plc:f5ikyd5ukm7tugfwrqb5mbpq/meaning" }

@@ -21,7 +21,7 @@ give the code with examples that `qvr test` checks.
 |---|---|---|
 | [`meaning`](packages/meaning) | `meaning`, `meaning.state`, `meaning.reductions` | lambda terms with de Bruijn indices; normalization with client-supplied delta rules; state-passing composition; reductions of arithmetic, logic, laws, and records |
 | [`typing`](packages/typing) | `typing`, `typing.reduction`, `typing.signatures` | principal type inference; type-level stack reduction; equality up to renaming; tabulated signatures |
-| [`composition`](packages/composition) | `composition`, `composition.weights`, `composition.types` | application and composition combinators; rule-count weights; the semantic types of categories |
+| [`composition`](packages/composition) | `composition`, `composition.weights`, `composition.types`, `composition.lambda` | application and composition combinators; rule-count weights; the semantic types of categories; translation between grammar terms and meanings |
 | [`discourse`](packages/discourse) | `discourse`, `discourse.ground`, `discourse.qud` | discourse states; conditioning a common ground; a typed question stack |
 | [`response`](packages/response) | `response`, `response.slider`, `response.ordered_beta` | answer laws for the question under discussion; slider and ordered beta measurement models |
 | [`questions`](packages/questions) | `questions` | Hamblin, Karttunen, and inquisitive question denotations |

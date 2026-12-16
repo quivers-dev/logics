@@ -32,5 +32,6 @@ qvr add composition
 | [`composition`](composition.qvr.md) | `forward_apply`, `backward_apply`, `forward_compose`, `backward_compose`, `raise`, `compose`, `compose_twice`, `combine` | combinators of categorial grammar; lifting to state-passing meanings |
 | [`composition.weights`](composition/weights.qvr.md) | `rule_log_weight` | log-linear weights of rule counts |
 | [`composition.types`](composition/types.qvr.md) | `semantic_type`, `sum_type` | the type map from categories to semantic types |
+| [`composition.lambda`](composition/lambda.qvr.md) | `from_lambda`, `to_lambda` | translation between grammar terms and meanings |
 
 [MIT license](LICENSE) · [References](REFERENCES.md) · [Changelog](CHANGELOG.md)

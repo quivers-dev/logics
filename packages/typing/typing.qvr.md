@@ -13,8 +13,8 @@ in the style of [Curry](https://en.wikipedia.org/wiki/Simply_typed_lambda_calcul
 terms carry no type annotations, and a term's type is the most general type
 consistent with the types of its constants, its *principal type*
 ([Hindley, 1969](https://doi.org/10.2307/1995158)). The types of constants
-come from a *signature*, supplied by the caller through an effect, so one
-inference procedure serves any semantic theory. We first define the types,
+come from a *signature* that the caller passes through an effect. One
+inference procedure thus serves any semantic theory. We first define the types,
 then the signature interface, then the collection of type equations from a
 term and their solution by [unification](https://en.wikipedia.org/wiki/Unification_(computer_science))
 ([Robinson, 1965](https://doi.org/10.1145/321250.321253)).
@@ -83,7 +83,7 @@ expect law(tcon("t")) == tapp(tcon("P"), tcon("t"))
 A signature assigns each constant a type scheme. A polymorphic constant,
 such as an identity or a conditional, needs fresh type variables at each
 occurrence, so that two uses at different types do not constrain each other.
-The effect `ConstantTypes` therefore receives, along with the name, the
+The effect `ConstantTypes` thus receives, along with the name, the
 next unused type variable, and returns the scheme instantiated from that
 point together with the next variable it leaves unused. `UnknownConstant`
 marks a name the signature does not type, which makes every term containing

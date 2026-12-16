@@ -8,7 +8,7 @@ two meanings that differ only in how they are written should be treated
 alike: $(\lambda x.\ \mathit{sleeps}\ x)\ \mathit{jo}$ and
 $\mathit{sleeps}\ \mathit{jo}$ say the same thing, and so do two terms that
 differ only in the names of their bound variables. A program that compares,
-stores, or scores meanings therefore needs a representation in which such
+stores, or scores meanings thus needs a representation in which such
 terms can be brought to one normal form.
 
 This module provides that representation. Its terms are those of the
@@ -49,8 +49,8 @@ The operator set is open. Six operators belong to the calculus:
 | `ret` | 1 | $\eta\ M$, the unit of the monad | |
 | `bind` | 2 | $M \mathbin{>\!\!>\!\!=} \lambda.\ N$ | its second operand |
 
-Any other name is a non-binding operator whose meaning a client supplies:
-the [record operations](meaning/reductions.qvr.md#record-fields) `lookup`,
+Any other name denotes a non-binding operator whose meaning the client
+defines. The [record operations](meaning/reductions.qvr.md#record-fields) `lookup`,
 `update`, `push`, and `pop`, for instance, are binary operators that the
 normalizer leaves in place until a reduction rewrites them. Because the
 binding structure is that of the calculus, a new operator never requires a
@@ -161,7 +161,7 @@ expect not is_con(Variable(0), "x")
 Probabilities and degrees enter meanings as numbers, and two meanings that
 assign the same probability must compare equal. A floating-point literal
 cannot guarantee that, and it cannot serve as a structural key when
-readings are grouped by their normal forms. Numbers are therefore rationals
+readings are grouped by their normal forms. Numbers are thus rationals
 $p/q$ kept in lowest terms with a positive denominator, so that each rational
 has exactly one representation. `number` performs the reduction. A zero
 denominator yields the constant `#`, which the [standard
@@ -353,13 +353,15 @@ expect not occurs(binary("bind", con("m"), Variable(0)), 0)
 expect weaken(binary("app", Variable(0), con("c"))) == binary("app", Variable(1), con("c"))
 ```
 
-## Reductions supplied by a client
+<a id="reductions-supplied-by-a-client"></a>
+
+## Reductions defined by a client
 
 A semantic theory adds constants, and with them laws: $1/2 + 1/4$ is $3/4$,
 the probability of a Bernoulli event is its parameter, and reading a field
 just written returns the written value. These laws are not part of the
 lambda calculus, and different theories need different ones. The normalizer
-therefore asks an effect, `Delta`, for a reduction at each node after the
+thus asks an effect, `Delta`, for a reduction at each node after the
 structural rules have run there. The handler answers `Keep` to leave the
 node alone or `Rewrite(t)` to replace it with `t`, which the normalizer then
 normalizes in turn, children included. This is the

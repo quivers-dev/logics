@@ -16,7 +16,7 @@ P(1) = \sigma(\eta - k_2),$$
 
 where $\sigma$ is the logistic function. An interior response is then
 distributed as $\mathrm{Beta}(\mu\phi, (1-\mu)\phi)$ with mean
-$\mu = \sigma(\eta)$ and concentration $\phi$. A semantic theory supplies
+$\mu = \sigma(\eta)$ and concentration $\phi$. A semantic theory determines
 $\eta$, for instance as the log odds of the answer *yes*, and the
 cutpoints and concentration describe how participants use the scale.
 

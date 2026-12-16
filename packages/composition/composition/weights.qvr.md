@@ -18,8 +18,8 @@ arguments in surface order.
 
 A rule type that a derivation never uses contributes nothing, even when
 its weight is $-\infty$, which a model uses to exclude a rule type
-entirely. `occurrences` therefore returns zero for a zero count rather than
-computing $0 \cdot (-\infty)$, which is undefined.
+entirely. `occurrences` thus returns zero directly for a zero count. The corresponding
+product $0 \cdot (-\infty)$ is undefined.
 
 ```qvr
 define occurrences(count : Int, log_weight : Real) : Real !{} =

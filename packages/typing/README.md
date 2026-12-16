@@ -5,7 +5,7 @@ a composed meaning can be ill formed in ways that only show up as an
 unexpected reading. `typing` infers the types of the lambda terms of
 [`meaning`](https://github.com/quivers-dev/semantics/tree/main/packages/meaning)
 in [QVR](https://quivers.dev/reference/qvr/): principal types by
-unification, with the types of constants supplied by a signature, type
+unification, with the types of constants given by a signature, type
 reduction for theories that record context in types, and equality of types
 up to renaming.
 

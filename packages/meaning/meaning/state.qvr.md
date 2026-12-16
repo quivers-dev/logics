@@ -5,7 +5,7 @@ a sentence does more than denote a proposition: it changes the context in
 which later sentences are interpreted. Assertions add to a common ground,
 questions are pushed on a stack of questions under discussion, and a
 lexical item may read what the context makes available. In a probabilistic
-dynamic semantics the change is moreover uncertain, so a meaning returns a
+dynamic semantics, the change is uncertain, so a meaning returns a
 probability distribution over values and successor states
 ([Grove & White, 2025](https://doi.org/10.1007/s11050-025-09244-9)).
 
@@ -55,7 +55,7 @@ to the second:
 
 $$F \circledast A = \lambda s.\ F\,s \mathbin{>\!\!>\!\!=} \lambda p.\ A\,(\pi_2 p) \mathbin{>\!\!>\!\!=} \lambda q.\ \eta\,\langle (\pi_1 p)(\pi_1 q), \pi_2 q\rangle.$$
 
-The state therefore passes through the function's meaning before the
+The state thus passes through the function's meaning before the
 argument's. When a combinator is lifted by `pure` and applied in this way
 to the meanings of two constituents in surface order, the state flows from
 left to right through the sentence, whichever constituent is the functor.

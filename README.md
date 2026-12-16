@@ -19,7 +19,7 @@ give the code with examples that `qvr test` checks.
 
 | Package | Modules | Content |
 |---|---|---|
-| [`meaning`](packages/meaning) | `meaning`, `meaning.state`, `meaning.reductions` | lambda terms with de Bruijn indices; normalization with client-supplied delta rules; state-passing composition; reductions of arithmetic, logic, laws, and records |
+| [`meaning`](packages/meaning) | `meaning`, `meaning.state`, `meaning.reductions` | lambda terms with de Bruijn indices; normalization with delta rules defined by the client; state-passing composition; reductions of arithmetic, logic, laws, and records |
 | [`typing`](packages/typing) | `typing`, `typing.reduction`, `typing.signatures` | principal type inference; type-level stack reduction; equality up to renaming; tabulated signatures |
 | [`composition`](packages/composition) | `composition`, `composition.weights`, `composition.types`, `composition.lambda` | application and composition combinators; rule-count weights; the semantic types of categories; translation between grammar terms and meanings |
 | [`discourse`](packages/discourse) | `discourse`, `discourse.ground`, `discourse.qud` | discourse states; conditioning a common ground; a typed question stack |

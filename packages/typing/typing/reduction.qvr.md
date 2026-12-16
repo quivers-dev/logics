@@ -4,7 +4,7 @@ A dynamic semantics often records part of the context in the type of a
 meaning. When a question is put on a stack of questions under discussion,
 the stack's type grows by a frame carrying the question's type, and when
 the question is answered and popped the frame disappears. A type system
-for such meanings must therefore compute with types: the type of "pop the
+for such meanings must thus compute with types. The type of "pop the
 top frame of $\mathit{Stack}\ \sigma\ \rho$" is $\rho$. This module
 provides that computation as rewriting on the types of
 [`typing`](../typing.qvr.md), together with the equality of types up to the
@@ -205,8 +205,8 @@ export define pop_ty(candidate : SemType) : TypeReduction !{} =
 
 ## Reducing a type
 
-`reduce_type` applies a root step, supplied as a function so that a theory
-can add rules of its own, everywhere in a type. A successful step at the
+`reduce_type` applies an extensible root step everywhere in a type. A theory
+can define its own rules in the function passed as the root step. A successful step at the
 root is followed by another attempt at the root. When no root step applies,
 the arguments of the root are reduced once, and the root is not retried
 afterward. This is an outermost strategy that stops at a root whose

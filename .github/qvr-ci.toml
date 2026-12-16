@@ -7,17 +7,35 @@ version = "0.1.0"
 workspace = "semantics"
 exact_members = false
 display_name = "Semantics"
-description = "QVR packages for compositional and probabilistic semantics: lambda terms, types, categorial composition, discourse states, response models, questions, and partiality."
+description = "Composable QVR libraries for semantic terms, interpretation, information states, partial values, and discourse updates."
 
 [bootstrap.categorial]
 repository = "quivers-dev/grammars"
-commit = "ddae483f32587d4e47e8a39398438b33e063e4d5"
+commit = "5cfc3b44ad38a6d38fdeaf458608c80c8d3c1e8f"
 path = "packages/categorial"
 
 [bootstrap.grammar]
 repository = "quivers-dev/grammars"
-commit = "ddae483f32587d4e47e8a39398438b33e063e4d5"
+commit = "5cfc3b44ad38a6d38fdeaf458608c80c8d3c1e8f"
 path = "packages/grammar"
+
+[bootstrap.ccg]
+repository = "quivers-dev/grammars"
+commit = "5cfc3b44ad38a6d38fdeaf458608c80c8d3c1e8f"
+path = "packages/ccg"
+
+[bootstrap.mg]
+repository = "quivers-dev/grammars"
+commit = "5cfc3b44ad38a6d38fdeaf458608c80c8d3c1e8f"
+path = "packages/mg"
+
+[bootstrap.tlg]
+repository = "quivers-dev/grammars"
+commit = "5cfc3b44ad38a6d38fdeaf458608c80c8d3c1e8f"
+path = "packages/tlg"
+
+[source]
+packages = ["checks/grammar_interpretation_checks"]
 
 [checks]
 workflow = "check.yml"

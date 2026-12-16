@@ -1,0 +1,5 @@
+[package]
+name = "context_updates"
+version = "0.1.0"
+quivers = ">=0.89"
+modules = ["context_updates", "context_updates.ground", "context_updates.qud", "context_updates.response", "context_updates.response.slider", "context_updates.response.ordered_beta", "context_updates.update"]

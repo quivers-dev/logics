@@ -1,5 +1,0 @@
-[package]
-name = "discourse"
-version = "0.1.0"
-quivers = ">=0.89"
-modules = ["discourse", "discourse.ground", "discourse.qud"]

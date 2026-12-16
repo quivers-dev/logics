@@ -1,10 +1,8 @@
 [workspace]
 members = [
-    "packages/meaning",
-    "packages/typing",
-    "packages/composition",
-    "packages/discourse",
-    "packages/response",
-    "packages/questions",
-    "packages/partiality",
+    "packages/lambda_calculus",
+    "packages/categorial_semantics",
+    "packages/information_states",
+    "packages/partial_semantics",
+    "packages/context_updates",
 ]

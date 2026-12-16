@@ -1,66 +1,70 @@
 # Semantics
 
-QVR packages for compositional and probabilistic semantics. The members
-cover:
-- a typed lambda calculus for meanings;
-- type inference and the types of categorial grammar;
-- the combinators of semantic composition;
-- discourse states with a probabilistic common ground and a typed stack of questions;
-- response models that link the question under discussion to judgment data;
-- question denotations;
-- partial propositions with presupposition projection.
+QVR packages for constructing semantic interpretations. The workspace
+provides a term language, a bridge from categorial proofs, operations on
+information states and alternatives, partial values, and discourse updates.
+The examples show how semantic accounts can choose and combine these
+operations.
 
-Each member is a [literate
-program](https://quivers.dev/reference/qvr/literate-modules/): its modules
-state the problem they address, define the objects that address it, and
-give the code with examples that `qvr test` checks.
+## Shared representations and composition
 
-## Members
+| Package | Provides |
+| --- | --- |
+| [`lambda_calculus`](packages/lambda_calculus) | Lambda terms, principal type inference, normalization, and rules for terms that pass state |
+| [`categorial_semantics`](packages/categorial_semantics) | Semantic types for categories and composition of meanings along a categorial derivation |
 
-| Package | Modules | Content |
-|---|---|---|
-| [`meaning`](packages/meaning) | `meaning`, `meaning.state`, `meaning.reductions` | lambda terms with de Bruijn indices; normalization with delta rules defined by the client; state-passing composition; reductions of arithmetic, logic, laws, and records |
-| [`typing`](packages/typing) | `typing`, `typing.reduction`, `typing.signatures` | principal type inference; type-level stack reduction; equality up to renaming; tabulated signatures |
-| [`composition`](packages/composition) | `composition`, `composition.weights`, `composition.types`, `composition.lambda` | application and composition combinators; rule-count weights; the semantic types of categories; translation between grammar terms and meanings |
-| [`discourse`](packages/discourse) | `discourse`, `discourse.ground`, `discourse.qud` | discourse states; conditioning a common ground; a typed question stack |
-| [`response`](packages/response) | `response`, `response.slider`, `response.ordered_beta` | answer laws for the question under discussion; slider and ordered beta measurement models |
-| [`questions`](packages/questions) | `questions` | Hamblin, Karttunen, and inquisitive question denotations |
-| [`partiality`](packages/partiality) | `partiality` | partial propositions; strong, left-to-right, and cumulative projection |
+## Semantic operations
 
-```mermaid
-flowchart BT
-    typing["typing"] --> meaning["meaning"]
-    composition["composition"] --> meaning
-    composition --> typing
-    composition --> categorial["categorial (quivers-dev)"]
-    response["response"] --> discourse["discourse"]
-    questions["questions"]
-    partiality["partiality"]
-```
+| Package | Provides |
+| --- | --- |
+| [`information_states`](packages/information_states) | Indexed alternatives, support and settlement, and issue composition |
+| [`partial_semantics`](packages/partial_semantics) | Partial propositions and strong, left-to-right, and cumulative presupposition projection |
+| [`context_updates`](packages/context_updates) | Typed state composition, common-ground restriction, question stacks, and response laws |
 
-An arrow points from a package to one it depends on. `questions` and
-`partiality` stand alone.
+A single family of alternatives can produce a world-indexed answer relation
+or a test for whether an information state settles the issue. A consumer
+chooses which view it needs and can combine issues when their state types
+agree.
 
-## Use
+## Interpret a grammar
 
-Install Quivers with the `layers` extra using Python 3.14 or later, and add
-the members you need from the directory containing your project's
-`qvr.toml`:
+A grammar's interpretation provides the evidence type and the meaning it
+produces. For a grammar that produces categorial signs, use
+[`categorial_semantics.interpretation`](packages/categorial_semantics/categorial_semantics/interpretation.qvr.md).
+For a grammar that produces standard QVR lambda terms, compose its
+interpretation with
+[`lambda_calculus.translation`](packages/lambda_calculus/lambda_calculus/translation.qvr.md).
+An interpretation can also produce a domain-specific value directly, such
+as a set of alternatives or a discourse update.
 
-```sh
-python -m pip install 'quivers[layers]>=0.89'
-qvr add meaning typing composition
-```
+The evidence can contain a TAG derivation and its derived tree, LFG
+structures with their correspondences, or an HPSG feature graph with
+reentrancies. Each grammar defines how that evidence determines its
+meaning. The [integration checks](checks/grammar_interpretation_checks)
+exercise the CCG, TLG, and MG adapters and a graph with two paths to
+the same node.
 
-## Develop
+## Representation laws
 
-Each member is checked against its siblings from source:
+[The Lean checks](checks/lean/SemanticOperations.lean) establish three
+properties of the operations used by the examples. Every downward-closed
+issue is the support predicate of a family of alternatives. Independent
+truth and definedness rules recover any pointwise operation on partial
+truth values. Context-update composition is associative with matching
+intermediate state types. QVR tests exercise the corresponding operations
+and the example analyses.
 
-```sh
-qvr ci layout
-qvr ci source --member typing
-```
+## Use a package
 
-[RELEASING.md](RELEASING.md) describes how the workspace is released.
+Install [Quivers](https://quivers.dev), then run `qvr add` with the member name
+in the project that uses it. Run `qvr add information_states`, for instance,
+then import `information_states` in QVR.
 
-[MIT license](LICENSE)
+## Check the source
+
+With Quivers 0.90.0 installed, run `qvr ci layout`, then run
+`qvr ci source --member lambda_calculus` or substitute another member name.
+The source check links siblings by path and runs the examples in each
+literate module.
+
+[Releasing](RELEASING.md) describes the publication checks.

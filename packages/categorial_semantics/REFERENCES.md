@@ -1,6 +1,6 @@
 # References
 
-The works cited in the `composition` package, each followed by the modules that cite it.
+The works cited in the `categorial_semantics` package, each followed by the modules that cite it.
 
 - Moortgat, M. (1997). Categorial type logics. In J. van Benthem & A. ter Meulen (Eds.), *Handbook of Logic and Language* (pp. 93–177). Elsevier. [doi:10.1016/B978-044481714-3/50005-9](https://doi.org/10.1016/B978-044481714-3/50005-9)
   Cited in [`categorial_semantics.types`](categorial_semantics/types.qvr.md).

@@ -11,20 +11,26 @@ and the meaning of a derivation is obtained by applying the combinator of
 each step to the meanings of its daughters.
 
 This module gives the combinators of application and composition as terms
-of [`lambda_calculus`](https://github.com/quivers-dev/semantics/tree/main/packages/lambda_calculus),
-together with term-level raising and composition, and `combine`, which
-applies a combinator to two state-passing meanings through
-`meaning.state.join` and counts the forward and backward steps of the
-derivation. The counts are what a [rule
-weighting](categorial_semantics/weights.qvr.md) scores. [`categorial_semantics.types`](categorial_semantics/types.qvr.md)
-gives the semantic type of a category.
+of [`lambda_calculus`](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus.qvr.md),
+together with term-level raising and composition. It also gives `combine`,
+which applies a combinator to two [state-passing
+meanings](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus/state.qvr.md)
+and counts the forward and backward steps of the derivation. A [rule
+weighting](categorial_semantics/weights.qvr.md) scores those counts, and
+[`categorial_semantics.types`](categorial_semantics/types.qvr.md) gives the
+semantic type of each category.
 
 ## The combinators
 
 With de Bruijn indices, $\lambda f.\,\lambda x.\,f\,x$ is
 $\lambda.\lambda.\,1\,0$. Each combinator takes the meaning of the left
 daughter first and the right daughter second, so the backward combinators
-take the argument first.
+take the argument first. If $\llbracket\alpha\rrbracket$ and
+$\llbracket\beta\rrbracket$ are the meanings of adjacent constituents and
+$\mathbf{c}$ is the combinator of the rule that joins them, then the meaning
+of the result is
+
+$$\llbracket \alpha\ \beta \rrbracket = \mathbf{c}\ \llbracket\alpha\rrbracket\ \llbracket\beta\rrbracket.$$
 
 | Combinator | Rule | Term |
 | --- | --- | --- |
@@ -56,9 +62,10 @@ export define backward_compose() : M.Term !{} =
     return M.unary("lam", M.unary("lam", M.unary("lam", result)))
 ```
 
-Applying a combinator to two constants and normalizing gives the expected
-term. Composition of *not* and *sleeps* is the property
-$\lambda z.\ \mathit{not}\,(\mathit{sleeps}\,z)$:
+Applying a combinator to two constants and normalizing contracts its
+abstractions. Both composition rules, for instance, give the property
+$\lambda z.\ \mathit{not}\,(\mathit{sleeps}\,z)$ for *not* and *sleeps*, with
+the daughters in opposite orders:
 
 ```qvr
 define applied(combinator : M.Term, left : M.Term, right : M.Term) : M.Term !{} =
@@ -90,9 +97,9 @@ directly rather than through a combinator applied to a meaning. `raise`
 turns $a$ into $\lambda f.\ f\,a$; `compose` builds
 $\lambda z.\ f\,(g\,z)$ from $f$ and $g$; and `compose_twice` builds
 $\lambda y\,z.\ f\,(g\,y\,z)$, the composition with a two-place function
-used by generalized composition ($B^2$). Each weakens its operands by the
-binders it introduces, so free variables of the operands keep their
-referents.
+used by generalized composition ($\mathbf{B}^2$). Each operation weakens its
+operands past the binders it introduces, so that a free variable of an
+operand is not captured.
 
 ```qvr
 define app(function : M.Term, argument : M.Term) : M.Term !{} =
@@ -140,11 +147,19 @@ expect compose_twice(M.con("not"), M.con("sees")) == M.unary("lam", M.unary("lam
 
 In a dynamic semantics the meanings of constituents are functions from a
 discourse state to a law over values and states, and a combinator is lifted
-to act on them by `meaning.state.join`, which threads the state from the
-left daughter to the right. `combine` does this for one derivation step and
-also accumulates two counts, the forward and the backward steps in the
-derivation so far. A meaning under construction is thus a triple of a term
-and its two counts.
+to act on them by
+[`lambda_calculus.state.join`](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus/state.qvr.md#joining-two-meanings),
+which threads the state from the left daughter to the right. `combine` does
+this for one derivation step and also accumulates two counts, the forward
+and the backward steps in the derivation so far. A meaning under construction
+is thus a triple $(m, f, b)$, and a step by the combinator $\mathbf{c}$ gives
+
+$$(m_1, f_1, b_1) \cdot (m_2, f_2, b_2) =
+(\mathsf{join}(\mathbf{c}, m_1, m_2),\ f_1 + f_2 + \delta,\ b_1 + b_2 + 1 - \delta),$$
+
+where $\delta$ is 1 for a forward step and 0 for a backward one. At the root,
+$f + b$ is thus the number of binary steps in the derivation, provided that
+lexical meanings start with counts of zero.
 
 ```qvr
 #! Combine two meanings, each with its forward and backward step counts,

@@ -1,25 +1,33 @@
 # Weighting derivations by their rules
 
 A sentence with several derivations may have several readings, and a
-probabilistic grammar assigns each derivation a weight. The simplest
-weighting that distinguishes derivations by their rules gives each rule
-type a log weight and scores a derivation by the sum of the log weights of
-its rule applications, a [log-linear
+probabilistic grammar assigns each derivation a weight. One simple weighting
+gives each rule type a log weight and scores a derivation by the sum of the
+log weights of its rule applications. This is a [log-linear
 model](https://en.wikipedia.org/wiki/Log-linear_model) whose features are
-rule counts. For a categorial grammar whose combinators are counted by
-direction, as `composition.combine` does, a derivation with $f$ forward and
-$b$ backward steps has log weight
+rule counts. When steps are counted by direction, as
+[`combine`](../categorial_semantics.qvr.md#combining-dynamic-meanings) counts
+them, a derivation $d$ with $f(d)$ forward and $b(d)$ backward steps has the
+log weight
 
-$$f\,w_{\to} + b\,w_{\leftarrow}.$$
+$$\log w(d) = f(d)\,w_{\to} + b(d)\,w_{\leftarrow},$$
 
-Fitting the two weights to data then measures a preference for one
-direction of combination, for instance for derivations that consume
-arguments in surface order.
+and the probability of $d$ among the derivations $D(s)$ of a sentence $s$ is
 
-A rule type that a derivation never uses contributes nothing, even when
-its weight is $-\infty$, which a model uses to exclude a rule type
-entirely. `occurrences` thus returns zero directly for a zero count. The corresponding
-product $0 \cdot (-\infty)$ is undefined.
+$$p(d \mid s) = \frac{w(d)}{\sum_{d' \in D(s)} w(d')}.$$
+
+`rule_log_weight` computes the first quantity and leaves the normalization to
+the chart or model that enumerates $D(s)$. The weights matter only through
+differences among the derivations of one sentence. If every derivation of $s$
+has the same number $n$ of steps, for instance, then $b(d) = n - f(d)$, and
+$p(d \mid s)$ depends only on $w_{\to} - w_{\leftarrow}$. Data from such
+sentences can thus identify a preference for one direction over the other but
+not the two weights separately.
+
+A model can exclude a rule type by giving it the weight $-\infty$. A
+derivation that never uses that type should be unaffected, though the product
+$0 \cdot (-\infty)$ is undefined in floating-point arithmetic. `occurrences`
+thus returns zero for a zero count without multiplying.
 
 ```qvr
 define occurrences(count : Int, log_weight : Real) : Real !{} =

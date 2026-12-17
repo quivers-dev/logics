@@ -4,26 +4,39 @@ A categorial grammar assigns an expression of category $C$ a meaning of
 type $\tau(C)$, and the map $\tau$ is fixed by the categories alone: once
 the types of the atomic categories are chosen, every complex category has
 its type ([van Benthem, 1986](https://doi.org/10.1007/978-94-009-4540-1)).
-A slash is a function type from the argument's type to the result's, so
-$\tau(X/Y) = \tau(X\backslash Y) = \tau(Y) \to \tau(X)$, and the direction
-of the slash, which matters to syntax, is invisible to semantics. Under the
-[Curry–Howard correspondence](https://en.wikipedia.org/wiki/Curry%E2%80%93Howard_correspondence)
-the other connectives of the [`categorial`](https://github.com/quivers-dev/grammars/tree/main/packages/categorial)
-package have their usual types: the product $X \bullet Y$ and the additive
-conjunction $X \wedge Y$ are products, since a proof of either provides
-both components; the additive disjunction $X \vee Y$ is a sum; the unit $I$
-has the unit type; and the unary modalities $\Diamond$ and $\Box$, which
-control structure, leave the type unchanged
+For the connectives of the
+[`categorial`](https://github.com/quivers-dev/grammars/blob/main/packages/categorial/categorial.qvr.md)
+package, it is given by
+
+$$\begin{aligned}
+\tau(X/Y) = \tau(X\backslash Y) &= \tau(Y) \to \tau(X) &
+\tau(X \bullet Y) = \tau(X \wedge Y) &= \tau(X) \times \tau(Y)\\
+\tau(X \vee Y) &= \tau(X) + \tau(Y) &
+\tau(\Diamond X) = \tau(\Box X) &= \tau(X)\\
+\tau(I) &= \mathsf{unit} &
+\tau(p[\phi]) &= \tau(p)
+\end{aligned}$$
+
+for an atom $p$ with features $\phi$. The direction of a slash, which matters
+to syntax, is thus invisible to semantics. The clauses for the product, the
+additive conjunction $\wedge$, and the additive disjunction $\vee$ are those
+of the [Curry–Howard correspondence](https://en.wikipedia.org/wiki/Curry%E2%80%93Howard_correspondence):
+a proof of $X \bullet Y$ or of $X \wedge Y$ provides both components, and a
+proof of $X \vee Y$ provides one of two. The unary modalities control
+structure and leave the type unchanged
 ([Moortgat, 1997](https://doi.org/10.1016/B978-044481714-3/50005-9)).
 
 `semantic_type` computes $\tau$ into the types of
-[`lambda_calculus.typing`](https://github.com/quivers-dev/semantics/tree/main/packages/lambda_calculus),
-with the types of atoms given by a function. Features of an atom do not
-change its type, so $p[\phi]$ has the type of $p$.
+[`lambda_calculus.typing`](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus/typing.qvr.md),
+with the types of atoms given by a function.
 
 ```qvr
 import categorial as C
+import categorial_semantics as Combinators
+import lambda_calculus as M
 import lambda_calculus.typing as Ty
+import lambda_calculus.typing.reduction as Reduction
+import lambda_calculus.typing.signatures as Signatures
 
 #! The sum type left + right.
 export define sum_type(left : Ty.SemType, right : Ty.SemType) : Ty.SemType !{} =
@@ -72,14 +85,60 @@ define product_type(atom_type : String -> Ty.SemType !{}, left : C.Category, rig
     Ty.product(a, b)
 ```
 
-## Example
+## The types of the combinators
+
+The map $\tau$ and the [combinators](../categorial_semantics.qvr.md#the-combinators)
+fit together: if a rule derives $Z$ from $X$ and $Y$, then its combinator has
+the type $\tau(X) \to \tau(Y) \to \tau(Z)$, so that a well-typed lexicon
+yields only well-typed meanings. Forward composition derives $X/Z$ from $X/Y$
+and $Y/Z$, for instance, and the principal type of its combinator is
+
+$$(\beta \to \gamma) \to (\alpha \to \beta) \to \alpha \to \gamma,$$
+
+which is that type with $\alpha$, $\beta$, and $\gamma$ for $\tau(Z)$,
+$\tau(Y)$, and $\tau(X)$. The example infers it and compares the two up to the
+names of their variables.
+
+```qvr
+define variable_type(name : String) : Ty.SemType !{} =
+    case name
+        "X" =>
+            return (Ty.tvar(2) : Ty.SemType)
+        "Y" =>
+            return (Ty.tvar(1) : Ty.SemType)
+        _ =>
+            return (Ty.tvar(0) : Ty.SemType)
+
+define composition_type() : Ty.SemType !{} =
+    let outer <- semantic_type(variable_type, C.Over(C.Atom("X"), C.Atom("Y")))
+    let inner <- semantic_type(variable_type, C.Over(C.Atom("Y"), C.Atom("Z")))
+    let result <- semantic_type(variable_type, C.Over(C.Atom("X"), C.Atom("Z")))
+    let rest <- Ty.arrow(inner, result)
+    Ty.arrow(outer, rest)
+
+define composition_is_typed() : Bool !{} =
+    let combinator <- Combinators.forward_compose()
+    let inferred <- Signatures.table_type(Signatures.NoPrimitives, combinator)
+    let expected <- composition_type()
+    case inferred motive => Bool
+        Ty.NoType =>
+            return false
+        Ty.Principal(actual) =>
+            Reduction.alpha_eq(actual, expected)
+```
+
+```qvr example
+expect composition_is_typed()
+```
+
+## An extensional typing
 
 With extensional types, a noun phrase denotes an entity, a sentence a
 truth value, and a common noun a property. A transitive verb,
 $(S\backslash NP)/NP$, then has type $e \to e \to t$, and the
 type-raised subject $S/(S\backslash NP)$ has type $(e \to t) \to t$. Any
-other atom gets a type variable, so that an untyped atom is visible as
-such rather than silently given a type.
+other atom gets a type variable, so that an atom without an intended type is
+visible in the result.
 
 ```qvr
 define extensional(name : String) : Ty.SemType !{} =

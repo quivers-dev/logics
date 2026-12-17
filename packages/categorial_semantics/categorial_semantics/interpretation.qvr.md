@@ -1,10 +1,25 @@
 # Meanings from categorial interpretations
 
-A categorial grammar can report its category and term together as a sign.
-The grammar interprets its own proof. `meanings` translates the resulting
-term to the shared semantic term language while retaining the grammar's
-diagnostic for rejected evidence. The same adapter works for any grammar
-whose interpretation returns this kind of sign.
+Categorial grammars differ in what they count as a proof: a combinatory
+derivation, a term of a type-logical calculus, and a Minimalist derivation
+are different objects. Where a grammar can interpret its proofs as *signs*,
+pairs $(C, M)$ of a category and a lambda term, a semantics can be stated
+once for all of them.
+
+An interpreter for evidence of type $E$ is a partial function
+$\mathcal{I} : E \rightharpoonup \mathsf{Cat} \times \Lambda$ that returns a
+diagnostic where it is undefined. `meanings` composes it with the
+[translation](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus/translation.qvr.md)
+$\lceil\cdot\rceil$ into the terms of
+[`lambda_calculus`](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus.qvr.md):
+
+$$\mathcal{I}(e) = (C, M) \implies \mathsf{meanings}(\mathcal{I})(e) = \lceil M \rceil.$$
+
+Evidence that the grammar rejects is rejected with the grammar's own
+diagnostic. The grammar remains responsible for checking its proof and for
+pairing the term with the category. The category is available to the
+translation, which does not use it; a caller that needs the type of the
+result computes it with [`semantic_type`](types.qvr.md).
 
 ```qvr
 import categorial as C

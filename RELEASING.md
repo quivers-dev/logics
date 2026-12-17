@@ -47,4 +47,6 @@ match the plan's source and versions.
 Set `QVR_ATPROTO_APP_PASSWORD` as a secret in the `package-index`
 environment using a dedicated app password for `quivers.dev`. Configure the
 environment to require a maintainer's review and permit only version tags.
-Only the publishing step receives the password. [Package publication and grants](https://quivers.dev/reference/qvr/packages/#publish-and-grant-a-name)
+Only the publishing step receives the password. The Quivers reference
+describes [package publication and
+grants](https://quivers.dev/reference/qvr/packages/#publish-and-grant-a-name).

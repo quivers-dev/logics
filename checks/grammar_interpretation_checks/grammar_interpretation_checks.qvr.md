@@ -1,11 +1,27 @@
 # Interpretations across grammar formalisms
 
-The same semantic term, `sleep(ada)`, can be derived from a CCG application,
-a type-logical proof, or a Minimalist Grammar Merge. The example lexicons
-appear in the checks. The interpreters use their native evidence and then
-hand a meaning to the same lambda-term code. Over the same three worlds,
-the derived proposition determines which information states resolve the
-corresponding polar question.
+The clause *Ada sleeps* can be derived by application in a combinatory
+categorial grammar (CCG), by a proof in a type-logical grammar (TLG), or by
+Merge in a Minimalist Grammar (MG). The evidence differs in each case, but the
+meaning should be the same term, $\mathit{sleep}\ \mathit{ada}$. These checks
+derive the clause in all three, starting from a small lexicon for each, and
+compare the results.
+
+Let $\mathcal{I}_F : E_F \rightharpoonup \Lambda$ be the interpretation of
+formalism $F$, a partial function from its evidence to lambda terms. For
+evidence $e_F$ of the clause in each formalism, the checks require
+
+$$\mathcal{I}_{\mathrm{CCG}}(e_{\mathrm{CCG}}) = \mathcal{I}_{\mathrm{TLG}}(e_{\mathrm{TLG}}) = \mathcal{I}_{\mathrm{MG}}(e_{\mathrm{MG}}) = \mathit{sleep}\ \mathit{ada},$$
+
+and they require that invalid evidence be rejected. When the terms agree, the
+check assigns the clause a proposition over three worlds and confirms that the
+corresponding polar question is resolved by a state that supports that
+proposition and left open by one that does not.
+
+## Combinatory categorial grammar
+
+The evidence is a derivation paired with the signs of its words. A derivation
+that does not use every word is rejected.
 
 ```qvr
 import categorial as C
@@ -89,9 +105,13 @@ test "CCG application predicts the shared question denotation" =
     expect ccg_rejects_unused_lexicon() == true
 ```
 
-The type-logical example aligns hypothesis meanings with the antecedent of
-the sequent. A second check uses introduction, where the open lexical
-meaning must remain free under the new binder.
+## Type-logical grammar
+
+The evidence is a sequent, its proof, and a meaning for each formula in the
+antecedent. The second check derives $a \vdash b/(b\backslash a)$, which
+introduces a hypothesis. If the meaning of $a$ is a free variable, then the
+result is $\lambda.\ 0\ 1$: the variable has index 0 outside the new binder
+and index 1 under it.
 
 ```qvr
 define tlg_interpret(goal : T.Sequent, terms : D.List[L.Lambda.Term]) : D.Result[TS.InterpretationProblem, M.Term] !{} =
@@ -134,10 +154,13 @@ test "TLG preserves the shared question denotation and free variables" =
     expect tlg_open() == true
 ```
 
-The Minimalist Grammar's semantic interpretation takes an ordered Merge
-of a selector and its selected argument. The independent checker uses the
-feature stacks to license this combination. The meaning language only needs
-the term formed by application.
+## Minimalist Grammar
+
+The evidence is a derivation tree. The grammar's checker uses the feature
+stacks to decide whether a Merge of a selector and its argument is licensed,
+and the interpretation then applies the meaning of the selector to that of
+the argument. Merging the two in the wrong order is rejected before any
+meaning is computed.
 
 ```qvr
 define mg_terms(tree : MG.Tree) : D.Result[String, L.Lambda.Term] !{} =
@@ -190,10 +213,12 @@ test "MG Merge predicts the shared question denotation" =
     expect mg_rejects_unlicensed_merge() == true
 ```
 
-A reentrant feature graph can itself be the evidence. The two subject paths
-must lead to the same node before this interpretation returns a meaning.
-This check exercises graph identity through the same interface used by the
-proof interpreters.
+## Evidence with shared structure
+
+Evidence need not be a tree. Here it is a rooted feature graph with two
+paths, `subject` and `semantic_subject`, and the interpretation returns a
+meaning only if they lead to the same node. A graph in which the two paths
+lead to different nodes is rejected.
 
 ```qvr
 define graph_read(graph : F.Graph) : D.Result[String, L.Lambda.Term] !{} =

@@ -22,6 +22,7 @@ qvr add substructural_logic
 | Module | Provides | Mathematical content |
 |---|---|---|
 | [`substructural_logic`](substructural_logic.qvr.md) | `Shape`, `Formulas` | the connectives $/, \backslash, \bullet, \Diamond, \Box^{\downarrow}, \mathbf{1}, \wedge, \vee$ as a view of any language of formulas |
+| [`substructural_logic.algebra`](substructural_logic/algebra.qvr.md) | `NL`, `NLP`, `L`, `LP`, `Unital`, `MarkedExchange`, `MeetOrder`, `Residuated`, `Modal` | structural equations and adjunctions checked in finite models, including the product of subsets of a two-element groupoid |
 | [`substructural_logic.sequents`](substructural_logic/sequents.qvr.md) | `Sequents(F)`: `Calculus`, `Structure`, `Sequent`, `steps`, `search`, `prove`, `check`, `diagnose` | cut-free sequent calculi over $\mathbf{NL}$ with structural laws and postulates; proof search; a certificate checker that does not use search |
 | [`substructural_logic.lambek`](substructural_logic/lambek.qvr.md) | `Formula`, `Mode`, `LambekFormulas`, `Calc`, `Groupoid`, `Logic`, `NL`, `Lambek` | multimodal Lambek formulas; $\mathbf{NL}$ and $\mathbf{L}$ as logics; powerset residuated groupoid models |
 | [`substructural_logic.count`](substructural_logic/count.qvr.md) | `Count(F)`: `count`, `order`, `balance`, `search` | count invariance $\sharp_p(\Gamma) = \sharp_p(A)$ and a search screened by it |

@@ -263,8 +263,10 @@ inference variables, or recurses on the immediate parts of two resolved types, w
 nothing; the pair (unbound variables, size) decreases lexicographically, so unification terminates.
 
 ```qvr
-#! An inference variable: the type of the n-th omitted binder of a term in
-#! preorder, or the n-th type that an application or projection introduces.
+#! An inference variable: `Binder(n)` is the type of the n-th omitted binder
+#! of a term in preorder; `Fresh(n)` is the n-th of the variables that
+#! applications and projections introduce, numbered in the order inference
+#! creates them.
 export family Variable : Type deriving (Eq, Show)
     constructor Binder : Int -> Variable
     constructor Fresh : Int -> Variable
@@ -439,8 +441,9 @@ where
 ```
 
 Inference follows the term. The $n$-th omitted binder in preorder (a binder before its body, a function before its
-argument) gets the variable `Binder(n)`, and the $n$-th application or projection gets `Fresh(n)` and the following
-ones it needs, so no two are equal. Elaboration then reads the type of each omitted binder from the solution by its
+argument) gets the variable `Binder(n)`. The `Fresh` variables are numbered by a counter that inference threads through
+the term: an application first infers its function and its argument, then takes one variable for its result, and a
+projection first infers the pair, then takes two, one for each component. No two variables are thus equal. Elaboration then reads the type of each omitted binder from the solution by its
 position alone.
 
 ```qvr
@@ -456,8 +459,8 @@ export family Inference : Type
 Elaboration fills each omitted binder with its solved type, so that the result is a Church term whose erasure is the
 input. A binder's type may contain an inference variable that nothing determines: in $(\lambda f.\, c)\, (\lambda
 y.\, y)$ at type $e$, with $c : e$, the type of $y$ is unconstrained. Any type would do, and elaboration gives each
-such variable a new type variable, named apart from every type variable of the context, the goal and the term's
-annotations. The resulting Church term then has the goal type: the undetermined variables occur neither in the
+such variable a new type variable, named apart from every type variable of the context, the goal, the term's
+annotations and the types of the constants the term uses. The resulting Church term then has the goal type: the undetermined variables occur neither in the
 context nor in the goal, so making them rigid preserves every equation that inference solved.
 
 `fresh` tries the names `t0`, `t1`, ... in order and skips the names in use. It skips at most as many names as are in
@@ -502,6 +505,19 @@ define term_names(t : Lambda.Term, acc : D.List[String]) : D.List[String] !{} =
             term_names(p, acc)
         Snd(p) =>
             term_names(p, acc)
+        _ =>
+            return acc
+
+define rigid_names(t : Inferred, acc : D.List[String]) : D.List[String] !{} =
+    case t
+        Rigid(name) =>
+            return D.Cons(name, acc)
+        ArrowOf(a, b) =>
+            let left <- rigid_names(a, acc)
+            rigid_names(b, left)
+        ProductOf(a, b) =>
+            let left <- rigid_names(a, acc)
+            rigid_names(b, left)
         _ =>
             return acc
 
@@ -818,8 +834,35 @@ export module Typing(Sig : Constants)
             Untypable(p) =>
                 return D.Err(p)
 
+    # The type variables in the types of the constants that `t` uses.
+    define constant_names(t : Lambda.Term, acc : D.List[String]) : D.List[String] !{} =
+        case t
+            Const(name) =>
+                let found <- Sig.constant_type(name)
+                case found
+                    D.Some(a) =>
+                        type_names(a, acc)
+                    D.None =>
+                        return acc
+            Lam(_, body) =>
+                constant_names(body, acc)
+            App(f, x) =>
+                let left <- constant_names(f, acc)
+                constant_names(x, left)
+            Pair(a, b) =>
+                let left <- constant_names(a, acc)
+                constant_names(b, left)
+            Fst(p) =>
+                constant_names(p, acc)
+            Snd(p) =>
+                constant_names(p, acc)
+            _ =>
+                return acc
+
     #! The inferred type of `t`, with each undetermined variable named apart
-    #! from the type variables of the context and the term.
+    #! from the type variables of the context, of the term's annotations, and
+    #! of the resolved type itself, which include those of the constants that
+    #! occur in it.
     export define principal(ctx : D.List[Lambda.Type], t : Lambda.Term) : D.Result[Problem, Lambda.Type] !{} =
         let xs <- lift_all(ctx)
         let result <- infer(xs, t, Solved(D.Nil), 0, 0)
@@ -827,7 +870,8 @@ export module Typing(Sig : Constants)
             Typed(a, s, _, _) =>
                 let solved <- resolve(s, a)
                 let from_context <- context_names(ctx, D.Nil)
-                let used <- term_names(t, from_context)
+                let from_term <- term_names(t, from_context)
+                let used <- rigid_names(solved, from_term)
                 let (ty, _) <- lower(solved, Names(D.Nil, used, 0))
                 return D.Ok(ty)
             Untypable(p) =>
@@ -839,13 +883,17 @@ export module Typing(Sig : Constants)
         D.is_ok[Problem, Solution](found)
 
     #! A Church term of the goal type whose erasure is the erasure of `t`.
+    #! Undetermined binder types become type variables named apart from those
+    #! of the context, the goal, the term's annotations and the types of the
+    #! constants the term uses.
     export define elaborate(ctx : D.List[Lambda.Type], t : Lambda.Term, goal : Lambda.Type) : D.Result[Problem, Lambda.Term] !{} =
         let found <- against(ctx, t, goal)
         case found
             D.Ok(s) =>
                 let from_context <- context_names(ctx, D.Nil)
                 let from_goal <- type_names(goal, from_context)
-                let used <- term_names(t, from_goal)
+                let from_term <- term_names(t, from_goal)
+                let used <- constant_names(t, from_term)
                 let (filled, _, _) <- annotate(t, s, 0, Names(D.Nil, used, 0))
                 return D.Ok(filled)
             D.Err(p) =>
@@ -1287,6 +1335,19 @@ module ChurchVerdicts = L.VerdictLaws(Church)
 module Erasure = T.ProofLaws(Church, Curry, Erase)
 module Elaboration = T.ProofLaws(Curry, Church, Elaborate)
 
+# Constants whose types mention the type variable t0.
+module Generic : Constants
+    export define constant_type(name : String) : D.Option[Lambda.Type] !{} =
+        if name == "c" then
+            return D.Some(Var("t0"))
+        else
+            if name == "d" then
+                return D.Some(Base("e"))
+            else
+                return D.None
+
+module GenericTyping = Typing(Generic)
+
 define a() : Lambda.Type !{} =
     return Base("a")
 
@@ -1602,6 +1663,31 @@ define leftover_avoids() : Bool !{} =
         D.Err(_) =>
             return false
 
+# λx. ⟨x, c⟩ with c : t0 has the principal type t1 → t1 × t0: the type of x
+# is named apart from the constant's t0.
+define principal_with_constant() : Bool !{} =
+    let t = Lam(Omitted, Pair(Lambda.Term.var(0), Const("c")))
+    let found <- GenericTyping.principal(D.Nil, t)
+    case found
+        D.Ok(ty) =>
+            Lambda.Type.eq(ty, Arrow(Var("t1"), Product(Var("t1"), Var("t0"))))
+        D.Err(_) =>
+            return false
+
+# π1 ⟨(λf. d) (λy. y), c⟩ at e, with d : e and c : t0: the undetermined type
+# of y is named t1, apart from the constant's t0, which is not in the goal.
+define elaborate_with_constant() : Bool !{} =
+    let inner = App(Lam(Omitted, Const("d")), Lam(Omitted, Lambda.Term.var(0)))
+    let t = Fst(Pair(inner, Const("c")))
+    let found <- GenericTyping.elaborate(D.Nil, t, Base("e"))
+    let y = Var("t1")
+    let expected = Fst(Pair(App(Lam(Given(Arrow(y, y)), Const("d")), Lam(Given(y), Lambda.Term.var(0))), Const("c")))
+    case found
+        D.Ok(u) =>
+            Lambda.Term.eq(u, expected)
+        D.Err(_) =>
+            return false
+
 define principal_type() : Bool !{} =
     let s <- s_combinator()
     let found <- Pure.principal(D.Nil, s)
@@ -1683,6 +1769,10 @@ test "elaboration names an undetermined binder type apart from those in use" =
 
 test "the principal type of S names its variables" =
     expect principal_type()
+
+test "undetermined variables are named apart from the types of constants" =
+    expect principal_with_constant()
+    expect elaborate_with_constant()
 
 test "the Church checker says why a term has no type" =
     expect church_rejections()

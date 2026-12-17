@@ -10,20 +10,27 @@ its parts are: *if Jo smoked, Jo stopped smoking* presupposes nothing,
 while *Jo stopped smoking and Jo was happy* presupposes that Jo smoked.
 
 [Beaver & Krahmer (2001)](https://doi.org/10.1023/A:1008371413822) show
-that the classical answers correspond to different three-valued
+that several standard answers correspond to different three-valued
 connectives, and that each can be computed by encoding a partial
 proposition as two classical ones: where it is defined, and where it is
-true. This module implements that encoding over $n$ worlds, with three
+true. This module implements that encoding over $n$ worlds. It provides three
 projection policies for the binary connectives, the transplication operator
 that adds a presupposition, and the quantifiers.
 
 ## The encoding
 
-A partial proposition is a pair of Boolean vectors $(d, t)$: $d$ marks the
-worlds where it is defined, and $t$ those where it is true. The encoding
-keeps $t$ false wherever $d$ is, so that the pair has exactly one
-representation for each partial proposition, and every operation below
-preserves this.
+Let $W$ be the set of $n$ worlds. A partial proposition is a partial function
+from $W$ to truth values, and we represent it by a pair $(d, t)$ of subsets of
+$W$: the worlds where it is defined and the worlds where it is true. It is
+false on $d \setminus t$ and undefined on $W \setminus d$. We require
+
+$$t \subseteq d,$$
+
+so that each partial proposition has exactly one representation, and every
+operation below returns a pair that meets the requirement. There are thus
+$3^n$ such pairs, one for each function from $W$ to
+$\{\mathrm{true}, \mathrm{false}, \mathrm{undefined}\}$. The subsets are
+stored as Boolean vectors.
 
 ```qvr
 #! A proposition over `n` worlds.
@@ -36,19 +43,23 @@ export family Partial[n : Nat] : Type = Proposition[n] * Proposition[n]
 
 ## Connectives
 
-Negation keeps the definedness of its argument and flips truth within it.
-Conjunction is defined differently under each policy (Definitions 1, 3, 9,
-11, and 15 of Beaver & Krahmer, 2001):
+Negation keeps the definedness of its argument and flips truth within it:
+$\neg(d, t) = (d, d \setminus t)$. A conjunction is true exactly where both
+conjuncts are, so that $t_{A \wedge B} = t_A \cap t_B$ under every policy. The
+policies differ in where the conjunction is defined (Definitions 1, 3, 9, 11,
+and 15 of Beaver & Krahmer, 2001):
 
-| Policy | $A \wedge B$ is defined when |
-| --- | --- |
-| `Strong` (Strong Kleene) | both are defined, or either is defined and false |
-| `LeftToRight` (Middle Kleene, Peters) | both are defined, or $A$ is defined and false |
-| `Cumulative` (Weak Kleene, Frege) | both are defined |
+| Policy | $A \wedge B$ is defined when | $d_{A \wedge B}$ |
+| --- | --- | --- |
+| `Strong` (Strong Kleene) | both are defined, or either is defined and false | $(d_A \cap d_B) \cup (d_A \setminus t_A) \cup (d_B \setminus t_B)$ |
+| `LeftToRight` (Middle Kleene, Peters) | both are defined, or $A$ is defined and false | $(d_A \cap d_B) \cup (d_A \setminus t_A)$ |
+| `Cumulative` (Weak Kleene, Frege) | both are defined | $d_A \cap d_B$ |
 
-The left-to-right policy lets a false first conjunct settle the
-conjunction regardless of the second, which predicts that presuppositions
-of a second conjunct are filtered by the first. Disjunction and the
+The three domains are nested, with the cumulative one smallest and the strong
+one largest, and the policies agree wherever they are all defined. Under the
+left-to-right policy, a false first conjunct settles the conjunction
+regardless of the second, so the first conjunct filters the presuppositions
+of the second. Disjunction and the
 conditional are defined from conjunction and negation by De Morgan's laws,
 $A \vee B = \neg(\neg A \wedge \neg B)$ and $A \to B = \neg A \vee B$, so the
 policy carries over to them.
@@ -112,16 +123,24 @@ export define imply[n : Nat](policy : Projection, antecedent : Partial[n], conse
     disjunct[n](policy, not_antecedent, consequent)
 ```
 
-The truth and definedness rules can also be composed independently. A
-strict biconditional is defined exactly where both inputs are defined.
-Its truth requires the inputs to agree. An undefined input can thus
-leave the biconditional undefined even when the Boolean inputs agree.
+## Other connectives
 
-Every pointwise binary operation on the three partial truth values can
-be written using the lifting. For each input pair, choose definedness
-according to whether the result is defined and truth according to whether
-the result is true. The lifting gates truth by definedness, so it returns
-the canonical two-mask representation of that operation.
+`lift_binary` builds a connective from two Boolean rules, $D$ for
+definedness and $T$ for truth, each of which may consult the definedness and
+truth of both arguments:
+
+$$\mathrm{lift}(T, D)(A, B) = (D,\ D \cap T),
+\quad\text{with } D \text{ and } T \text{ evaluated at } (d_A, t_A, d_B, t_B).$$
+
+Every pointwise binary operation $\circ$ on the three values has this form.
+Take $D$ to hold of a pair of values just in case $\circ$ is defined there,
+and take $T$ to hold just in case $\circ$ is true there. The intersection
+with $D$ ensures that $t \subseteq d$ whatever $T$ returns where $D$ fails.
+
+A strict biconditional, for instance, is defined where both inputs are and is
+true where they agree. In the second world below, the first input is
+undefined, so the biconditional is undefined there, though the two truth
+vectors agree.
 
 ```qvr
 define agreement(ld : Proposition[2], left : Proposition[2], rd : Proposition[2], right : Proposition[2]) : Proposition[2] !{} =
@@ -143,8 +162,12 @@ expect strict_biconditional() == ([true, false], [true, false])
 ## Adding a presupposition
 
 Transplication, written $A_{P}$, is the sentence that asserts $A$ and
-presupposes $P$: it is defined where $A$ and $P$ are both defined and $P$ is
-true, and there it has the truth value of $A$. A lexical entry with a
+presupposes $P$. It is defined where $A$ is defined and $P$ is true, and
+there it has the truth value of $A$:
+
+$$A_P = (d_A \cap t_P,\ t_A \cap t_P).$$
+
+A lexical entry with a
 presupposition, such as *stop*, is a transplication of its assertion by
 its presupposition.
 
@@ -161,13 +184,17 @@ export define transplication[n : Nat](assertion : Partial[n], presupposition : P
 ## Quantifiers
 
 Over a finite domain of $e$ entities, a quantified sentence takes a matrix
-of definedness and a matrix of truth, one row per entity. A universal is
-true when every entity's instance is defined and true, false when some
-instance is defined and false, and undefined otherwise. An existential is
-true when some instance is defined and true, false when every instance is
-defined and false, and undefined otherwise. These are the Strong Kleene
-quantifiers: a counterexample settles a universal and a witness settles an
-existential, even when other instances are undefined.
+of definedness and a matrix of truth, one row $(d_x, t_x)$ per entity. The
+Strong Kleene quantifiers are the iterated strong conjunction and
+disjunction of these instances:
+
+$$\begin{aligned}
+t_\forall &= \textstyle\bigcap_x t_x & d_\forall &= t_\forall \cup \textstyle\bigcup_x (d_x \setminus t_x)\\
+t_\exists &= \textstyle\bigcup_x t_x & d_\exists &= t_\exists \cup \textstyle\bigcap_x (d_x \setminus t_x).
+\end{aligned}$$
+
+A counterexample thus makes a universal false and a witness makes an
+existential true, even when other instances are undefined.
 
 ```qvr
 #! The universal quantification of the instances over `e` entities.
@@ -191,10 +218,10 @@ that Jo does not smoke now and presupposes that Jo smoked; it is true in
 $w_0$, false in $w_1$, and undefined in $w_2$ and $w_3$.
 
 The conditional *if Jo smoked, Jo stopped smoking* is defined everywhere
-under the left-to-right and strong policies, because where the antecedent
-is false the conditional is settled, which is the filtering that
+under the left-to-right and strong policies, since a false antecedent makes
+it true. This is the filtering that
 [Karttunen (1973)](https://www.jstor.org/stable/4177763) observed. Under
-the cumulative policy, the presupposition projects and the conditional is
+the cumulative policy, the presupposition projects, and the conditional is
 undefined wherever Jo did not smoke.
 
 The two policies that filter differ in order. *Jo stopped smoking or Jo
@@ -231,10 +258,11 @@ expect stopped_or_never(Strong()) == ([true, true, true, true], [true, false, tr
 expect stopped_or_never(LeftToRight()) == ([true, true, false, false], [true, false, false, false])
 ```
 
-Quantifying over two entities, one of whom is undefined in the first
-world, a counterexample settles the universal and a witness the
-existential, while otherwise the undefined instance leaves the sentence
-undefined.
+The last example quantifies over two entities in two worlds. In the first
+world, the first entity's instance is undefined and the second's is false.
+The second is a counterexample, so the universal is false there, while the
+existential has no witness and is undefined. In the second world, both
+instances are true, and so are both sentences.
 
 ```qvr
 define quantified() : Partial[2] * Partial[2] !{} =

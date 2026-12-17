@@ -1,4 +1,7 @@
-# Discourse states
+---
+title: "Discourse states"
+description: "Defines a discourse state of common ground, question stack, and context, with moves for asserting, asking, and popping questions."
+---
 
 A sentence is interpreted against a context and leaves a context behind.
 In the dynamic tradition

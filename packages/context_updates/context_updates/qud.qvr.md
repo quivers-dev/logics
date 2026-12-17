@@ -1,4 +1,7 @@
-# A typed stack of questions under discussion
+---
+title: "A typed stack of questions under discussion"
+description: "Push and pop for a stack holding questions of different types; popping an empty stack fails to type-check."
+---
 
 A discourse is organized by the questions its participants are trying to
 answer. On the view of [Roberts (2012)](https://doi.org/10.3765/sp.5.6),

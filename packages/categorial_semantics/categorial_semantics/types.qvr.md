@@ -1,4 +1,7 @@
-# The semantic types of categories
+---
+title: "The semantic types of categories"
+description: "Maps each category to its semantic type: slashes become function types, products become pairs, and modalities leave the type unchanged."
+---
 
 A categorial grammar assigns an expression of category $C$ a meaning of
 type $\tau(C)$, and the map $\tau$ is fixed by the categories alone: once

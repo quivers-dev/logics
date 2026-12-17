@@ -1,4 +1,7 @@
-# Reductions of arithmetic, logic, probability, and records
+---
+title: "Reductions of arithmetic, logic, probability, and records"
+description: "Delta rules for the constants of Probabilistic Dynamic Semantics as one handler, which another vocabulary's handler can reuse for shared constants."
+---
 
 The [term language](../pds_terms.qvr.md) normalizes the structure of a
 meaning: it contracts abstractions and projections, and it applies the unit

@@ -1,4 +1,7 @@
-# Lambek calculi
+---
+title: "Lambek calculi"
+description: "NL and L over formulas with named modes, modalities, and additives, interpreted in powerset residuated groupoid models."
+---
 
 This module gives a language of formulas with every connective of
 [`substructural_logic`](../substructural_logic.qvr.md), in any number of named modes, and the logics $\mathbf{NL}$

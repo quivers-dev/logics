@@ -1,4 +1,7 @@
-# Meanings from categorial interpretations
+---
+title: "Meanings from categorial interpretations"
+description: "Composes any grammar's interpretation of proofs as signs with the translation into PDS terms, keeping the grammar's rejection diagnostics."
+---
 
 Categorial grammars differ in what they count as a proof: a combinatory
 derivation, a term of a type-logical calculus, and a Minimalist derivation

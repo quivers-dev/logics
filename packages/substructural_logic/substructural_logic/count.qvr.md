@@ -1,4 +1,7 @@
-# Count invariance
+---
+title: "Count invariance"
+description: "Refutes Lambek sequents whose atom counts differ across the turnstile before search begins, using van Benthem's count invariant."
+---
 
 A sequent of a Lambek calculus uses each hypothesis once, so a proof can neither lose an argument that a functor seeks
 nor introduce one that no functor seeks. [van Benthem (1991)](https://doi.org/10.1016/S0049-237X(09)X7024-2) turns

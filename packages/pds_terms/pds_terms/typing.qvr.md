@@ -1,4 +1,7 @@
-# Semantic types and type inference
+---
+title: "Semantic types and type inference"
+description: "Infers principal types of unannotated terms by unification, taking the types of constants from a signature supplied through an effect."
+---
 
 A meaning is well formed when it has a type: a predicate applies to an
 individual, a connective to two truth values, and a draw from a law yields a

@@ -1,4 +1,7 @@
-# Partial propositions and presupposition projection
+---
+title: "Partial propositions and presupposition projection"
+description: "Encodes partial propositions as definedness and truth sets, projecting presuppositions under Strong, Middle, and Weak Kleene connectives."
+---
 
 A sentence with a presupposition, such as *Jo stopped smoking*, is neither
 true nor false in a world where its presupposition fails: if Jo never

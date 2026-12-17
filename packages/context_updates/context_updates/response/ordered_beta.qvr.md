@@ -1,4 +1,7 @@
-# Ordered beta responses
+---
+title: "Ordered beta responses"
+description: "Kubinec's ordered beta law for bounded responses with point masses at both ends, computed stably and binned to recorded slider positions."
+---
 
 Responses on a bounded scale often pile up at its ends, where participants
 move a slider all the way to *certainly not* or *certainly*. A beta law

@@ -1,4 +1,7 @@
-# A probabilistic common ground
+---
+title: "A probabilistic common ground"
+description: "Represents a finite common ground as unnormalized world log masses, conditioned by assertion and readable as an effect inside meanings."
+---
 
 The [common ground](https://plato.stanford.edu/entries/common-ground-pragmatics/)
 of a conversation is the information its participants take to be shared,

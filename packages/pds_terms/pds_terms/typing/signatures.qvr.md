@@ -1,4 +1,7 @@
-# Signatures as tables
+---
+title: "Signatures as tables"
+description: "Monomorphic signatures as lookup tables of constant names and types, with a handler that answers type inference from a table."
+---
 
 Inference in [`pds_terms.typing`](../typing.qvr.md) asks a signature for the type of
 each constant through the effect `ConstantTypes`. Many signatures are

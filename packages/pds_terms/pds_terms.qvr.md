@@ -1,4 +1,7 @@
-# Meanings as lambda terms
+---
+title: "Meanings as lambda terms"
+description: "Moggi's computational lambda calculus with de Bruijn binders and exact rationals, normalized by structural laws and by reductions supplied for constants."
+---
 
 A compositional semantics assigns each expression a meaning and each way of
 combining expressions an operation on meanings. When the meanings are

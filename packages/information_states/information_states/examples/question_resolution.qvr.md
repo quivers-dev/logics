@@ -1,4 +1,7 @@
-# Finite inquisitive questions
+---
+title: "Finite inquisitive questions"
+description: "Computes which information states resolve polar questions, open disjunctions, and mention-some and mention-all wh-questions over finite worlds."
+---
 
 In [inquisitive semantics](https://doi.org/10.1111/lnc3.12037), a question
 denotes the information states that resolve it. This example computes

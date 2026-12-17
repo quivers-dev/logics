@@ -1,4 +1,7 @@
-# Dynamic predicate logic
+---
+title: "Dynamic predicate logic"
+description: "Formulas as relations between assignments, letting an indefinite bind a later pronoun, with entailment as consequence over finite models."
+---
 
 In *a man walks in the park; he whistles*, the pronoun in the second sentence depends on the indefinite in the first,
 though in first-order logic the quantifier of a translation of the first sentence cannot bind a variable of the second.

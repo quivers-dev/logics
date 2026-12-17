@@ -1,4 +1,7 @@
-# Finite alternative semantics
+---
+title: "Finite alternative semantics"
+description: "Builds Hamblin's possible-answer and Karttunen's true-answer denotations for polar and wh-questions over three worlds, and compares them."
+---
 
 [Hamblin (1973)](https://www.jstor.org/stable/25000703) takes a question to
 denote its possible answers, and

@@ -1,4 +1,7 @@
-# The simply typed lambda calculus
+---
+title: "The simply typed lambda calculus"
+description: "Checks Church terms, infers principal types for Curry terms, normalizes, and searches for proofs, reading types as intuitionistic formulas."
+---
 
 The simply typed lambda calculus of [Church (1940)](https://doi.org/10.2307/2266170) has two readings. Read as a
 programming language, its terms reduce to normal forms. Read as a logic, a type is a formula, a context of types is a

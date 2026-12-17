@@ -1,4 +1,7 @@
-# Logics and their parts
+---
+title: "Logics and their parts"
+description: "Separate signatures for formulas, entailment, proofs, search, and models, with checkers for structural laws, soundness, and completeness."
+---
 
 A logic, for this package, is a language of formulas together with whatever of the following it has: a verdict on
 each judgment that some premises entail a conclusion, proofs that a checker accepts or rejects, and models in which

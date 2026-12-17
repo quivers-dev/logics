@@ -1,4 +1,7 @@
-# Higher-order logic in finite models
+---
+title: "Higher-order logic in finite models"
+description: "Evaluates simply typed lambda terms in finite intensional models, with propositions as sets of worlds and entailment over classes of models."
+---
 
 In higher-order logic in the style of [Church (1940)](https://doi.org/10.2307/2266170), a formula is a simply typed
 lambda term of the type of propositions, and its connectives and quantifiers are constants of suitable types. A

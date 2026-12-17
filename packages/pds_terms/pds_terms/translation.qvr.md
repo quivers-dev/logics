@@ -1,4 +1,7 @@
-# Translating lambda terms
+---
+title: "Translating lambda terms"
+description: "Translates std.syntax.lambda terms into PDS terms index for index, with a partial inverse that restores constant types from a function."
+---
 
 A grammar derivation can return a term of
 [`std.syntax.lambda`](https://quivers.dev/reference/stdlib/syntax/lambda.qvr/),

@@ -1,4 +1,7 @@
-# Translations between logics
+---
+title: "Translations between logics"
+description: "Partial translations between logics that say why they refuse, with composition and checkers for whether entailment and proofs are preserved."
+---
 
 A translation maps the formulas and contexts of one logic to those of another. Curry-Howard maps Lambek formulas to
 types, and the translation of [Moot and Piazza (2001)](https://doi.org/10.1023/A:1008399708659) maps them to formulas

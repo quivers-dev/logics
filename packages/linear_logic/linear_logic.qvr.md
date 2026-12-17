@@ -1,4 +1,7 @@
-# First-order linear logic: the language
+---
+title: "First-order linear logic: the language"
+description: "Terms and formulas of MILL1, where predicates take string positions as arguments, and a check that free variables are in scope."
+---
 
 In first-order multiplicative intuitionistic [linear logic](https://ncatlab.org/nlab/show/linear+logic) (MILL1) the
 connectives are the tensor, the linear implication and the two quantifiers, and each hypothesis of a proof is used

@@ -1,4 +1,7 @@
-# Lambek formulas in first-order linear logic
+---
+title: "Lambek formulas in first-order linear logic"
+description: "Moot and Piazza's translation of Lambek judgments into MILL1, placing each formula between string positions and refusing connectives it cannot translate."
+---
 
 [Moot & Piazza (2001)](https://doi.org/10.1023/A:1008399708659) translate the Lambek calculus into
 [MILL1](first_order.qvr.md). A formula that spans the string from position $l$ to position $r$ becomes

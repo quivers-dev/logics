@@ -1,4 +1,7 @@
-# Proofs in first-order linear logic
+---
+title: "Proofs in first-order linear logic"
+description: "A checker for MILL1 natural deductions, covering term constraints and linearity, and a prover using cut-free sequent search with unification."
+---
 
 A proof in MILL1 must meet two independent conditions: the constraints on terms, which quantifier instantiation and
 unification settle, and linearity, the use of each hypothesis exactly once. This module gives a checker for explicit

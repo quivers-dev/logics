@@ -1,4 +1,7 @@
-# Type reduction, named stacks, and equality up to renaming
+---
+title: "Type reduction, named stacks, and equality up to renaming"
+description: "Rewrites types with named stack frames so popping removes the nearest matching frame, and compares types up to variable renaming."
+---
 
 A dynamic semantics often records part of the context in the type of a
 meaning. When a question is put on a stack of questions under discussion,

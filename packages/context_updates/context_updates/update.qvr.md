@@ -1,4 +1,7 @@
-# Typed context updates
+---
+title: "Typed context updates"
+description: "Chains updates whose input and output states differ in type, so reading a referent before its introduction fails to type-check."
+---
 
 A context update takes a state and returns a value with a successor state. In
 many semantic theories the two states differ in kind: introducing a referent

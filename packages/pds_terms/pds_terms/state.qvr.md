@@ -1,4 +1,7 @@
-# Meanings that read and update a state
+---
+title: "Meanings that read and update a state"
+description: "State-passing probabilistic meanings as terms, with the unit and a lifting that lets ordinary combinators thread the discourse state."
+---
 
 In a [dynamic semantics](https://plato.stanford.edu/entries/dynamic-semantics/)
 a sentence changes the context in which later sentences are interpreted.

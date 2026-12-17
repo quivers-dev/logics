@@ -1,4 +1,7 @@
-# Many-valued propositional logics
+---
+title: "Many-valued propositional logics"
+description: "K3, LP, ST, TS, and Bochvar logic, each built from a truth-value algebra and premise and conclusion standards by one functor."
+---
 
 A many-valued logic gives a formula one of several truth values, and its consequence relation says which values the
 premises and the conclusion of a valid judgment must take. Logics of this kind differ in two independent ways: in the

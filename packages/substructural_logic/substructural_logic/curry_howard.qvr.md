@@ -1,4 +1,7 @@
-# Proofs as terms
+---
+title: "Proofs as terms"
+description: "Reads a certificate of the sequent calculi as a Church lambda term, with types that forget slash direction and mode."
+---
 
 Under the [Curry-Howard correspondence](https://ncatlab.org/nlab/show/propositions+as+types), each rule of a Lambek
 calculus is an operation on lambda terms, so that a proof of $A_1, \dots, A_n \vdash C$ determines a term of type $C$

@@ -1,4 +1,7 @@
-# Combinators of categorial composition
+---
+title: "Combinators of categorial composition"
+description: "Application and composition combinators as closed lambda terms, plus type raising and a combination step for state-passing meanings."
+---
 
 In a categorial grammar each rule of syntactic combination has a fixed
 semantic counterpart. Forward application combines $X/Y$ with $Y$ and

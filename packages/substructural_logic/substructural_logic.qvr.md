@@ -1,4 +1,7 @@
-# Substructural logics
+---
+title: "Substructural logics"
+description: "The signature a language of formulas supplies, with a view of each formula's root connective, so sequent calculi stay generic."
+---
 
 A substructural logic restricts the structural rules of a sequent calculus. Without exchange the order of premises
 matters, without weakening every premise must be used, and without contraction none may be used twice. The

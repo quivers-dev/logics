@@ -1,4 +1,7 @@
-# Responses to the question under discussion
+---
+title: "Responses to the question under discussion"
+description: "Pops the question a participant answers, derives the law of its answer from the common ground, and scores or samples reports."
+---
 
 An experiment on meaning asks participants a question about a sentence:
 how likely it is that something holds, how tall someone must be, whether a

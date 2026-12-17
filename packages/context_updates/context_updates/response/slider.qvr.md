@@ -1,4 +1,7 @@
-# Slider responses
+---
+title: "Slider responses"
+description: "Probabilities of slider positions from a normal latent value, censored or truncated at the ends, with two links for polar answers."
+---
 
 Many judgment experiments collect responses on a slider, which a
 participant moves to a point between two labeled ends and which records

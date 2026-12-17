@@ -1,4 +1,7 @@
-# Information states
+---
+title: "Information states"
+description: "Issues as predicates on information states, with conjunction, disjunction, and the support and settling of propositions over finite worlds."
+---
 
 A question can be characterized by the information that resolves it: *did Jo
 leave?* is resolved by any information that establishes that Jo left or

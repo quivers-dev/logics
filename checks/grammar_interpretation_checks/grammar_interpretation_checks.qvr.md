@@ -1,4 +1,7 @@
-# Interpretations across grammar formalisms
+---
+title: "Interpretations across grammar formalisms"
+description: "Derives Ada sleeps in CCG, type-logical grammar, and Minimalist Grammar and checks that all three yield the same lambda term."
+---
 
 The clause *Ada sleeps* can be derived by application in a combinatory
 categorial grammar (CCG), by a proof in a type-logical grammar (TLG), or by

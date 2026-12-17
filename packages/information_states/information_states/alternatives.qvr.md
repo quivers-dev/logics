@@ -1,4 +1,7 @@
-# Indexed alternatives
+---
+title: "Indexed alternatives"
+description: "A family of propositions indexed by candidate answers, read as possible answers, true answers at a world, or resolving states."
+---
 
 Many analyses of questions begin from the same object: a family that assigns
 a proposition to each candidate answer. They differ in what they take the

@@ -1,4 +1,7 @@
-# Sequent calculi with structured antecedents
+---
+title: "Sequent calculi with structured antecedents"
+description: "Cut-free calculi built from NL by adding chosen structural rules and postulates, with proof search and an independent certificate checker."
+---
 
 The calculi of this module are cut-free sequent calculi for the connectives of
 [`substructural_logic`](../substructural_logic.qvr.md), generic in the language of formulas. An antecedent is a tree:

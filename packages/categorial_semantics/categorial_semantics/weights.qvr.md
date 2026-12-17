@@ -1,4 +1,7 @@
-# Weighting derivations by their rules
+---
+title: "Weighting derivations by their rules"
+description: "Scores a categorial derivation by the log weights of its forward and backward steps, for log-linear models over derivations."
+---
 
 A sentence with several derivations may have several readings, and a
 probabilistic grammar assigns each derivation a weight. One simple weighting

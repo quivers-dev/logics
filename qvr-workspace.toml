@@ -1,10 +1,5 @@
 [workspace]
 members = [
-    "packages/pds_terms",
-    "packages/categorial_semantics",
-    "packages/information_states",
-    "packages/partial_semantics",
-    "packages/context_updates",
     "packages/logic",
     "packages/many_valued_logic",
     "packages/dynamic_logic",

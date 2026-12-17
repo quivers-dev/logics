@@ -11,10 +11,9 @@ manifests. The source job builds each member against its path-linked
 siblings and runs its literate checks on Linux and macOS. The setup action
 names the released Quivers version.
 
-The source checks stage the Grammars commit recorded in
-`.github/qvr-ci.toml`. They also test `grammar_interpretation_checks`, a
-private integration package outside the set of published workspace members.
-The release plan uses the published dependencies in the member manifests.
+The members depend only on one another, so the source checks stage no other
+workspace. The release plan uses the published dependencies in the member
+manifests.
 
 ## What happens when I publish a GitHub release?
 

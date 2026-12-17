@@ -7,35 +7,7 @@ version = "0.1.0"
 workspace = "logics"
 exact_members = false
 display_name = "Logics"
-description = "Composable QVR libraries for logics, their proofs and models, translations between them, and semantic interpretation."
-
-[bootstrap.categorial]
-repository = "quivers-dev/grammars"
-commit = "5fca4fb2edf910479d57b386ec15ef168fa8bf6e"
-path = "packages/categorial"
-
-[bootstrap.grammar]
-repository = "quivers-dev/grammars"
-commit = "5fca4fb2edf910479d57b386ec15ef168fa8bf6e"
-path = "packages/grammar"
-
-[bootstrap.ccg]
-repository = "quivers-dev/grammars"
-commit = "5fca4fb2edf910479d57b386ec15ef168fa8bf6e"
-path = "packages/ccg"
-
-[bootstrap.mg]
-repository = "quivers-dev/grammars"
-commit = "5fca4fb2edf910479d57b386ec15ef168fa8bf6e"
-path = "packages/mg"
-
-[bootstrap.tlg]
-repository = "quivers-dev/grammars"
-commit = "5fca4fb2edf910479d57b386ec15ef168fa8bf6e"
-path = "packages/tlg"
-
-[source]
-packages = ["checks/grammar_interpretation_checks"]
+description = "Composable QVR libraries for logics, their proofs and models, and translations between them."
 
 [checks]
 workflow = "check.yml"

@@ -2,14 +2,14 @@
 
 A compositional semantics assigns each expression a meaning and each way of
 combining expressions an operation on meanings. When the meanings are
-written in a typed lambda calculus, as in the tradition of
+written in a typed lambda calculus, as in
 [Montague grammar](https://plato.stanford.edu/entries/montague-semantics/),
-two meanings that differ only in how they are written should be treated
-alike: $(\lambda x.\ \mathit{sleeps}\ x)\ \mathit{jo}$ and
-$\mathit{sleeps}\ \mathit{jo}$ say the same thing, and so do two terms that
-differ only in the names of their bound variables. A program that compares,
-stores, or scores meanings thus needs a representation in which such
-terms can be brought to one normal form.
+the same meaning can be written in many ways:
+$(\lambda x.\ \mathit{sleeps}\ x)\ \mathit{jo}$ and
+$\mathit{sleeps}\ \mathit{jo}$ denote the same truth value, as do any two
+terms that differ only in the names of their bound variables. A program that
+compares, stores, or scores meanings thus needs a representation in which
+such terms can be brought to one normal form.
 
 This module provides that representation. Its terms are those of the
 computational lambda calculus of
@@ -24,8 +24,8 @@ structural laws of the calculus at each node, and an effect lets a client
 add reductions of its own constants without changing the normalizer.
 
 We first define the terms and the views a program uses to inspect them. We
-then give the operations on binders, the structural reductions, and the
-normalizer, and we close with the interface for client reductions. The
+then give the operations on binders, the interface through which a client
+adds reductions, and the normalizer that applies both kinds of law. The
 [state-passing composition](lambda_calculus/state.qvr.md) of meanings and the
 [standard reductions](lambda_calculus/reductions.qvr.md) of arithmetic, logic, and
 probability build on this module.
@@ -48,6 +48,17 @@ The operator set is open. Six operators belong to the calculus:
 | `fst`, `snd` | 1 | $\pi_1 M$, $\pi_2 M$ | |
 | `ret` | 1 | $\eta\ M$, the unit of the monad | |
 | `bind` | 2 | $M \mathbin{>\!\!>\!\!=} \lambda.\ N$ | its second operand |
+
+A closed term of the calculus has no free index. Writing
+$\mathrm{fv}(M)$ for the set of free indices of $M$ and
+$X - 1 = \{i - 1 : i \in X,\ i > 0\}$ for the effect of passing a binder,
+
+$$\begin{aligned}
+\mathrm{fv}(i) &= \{i\}, & \mathrm{fv}(\lambda.\ M) &= \mathrm{fv}(M) - 1, &
+\mathrm{fv}(M \mathbin{>\!\!>\!\!=} \lambda.\ N) &= \mathrm{fv}(M) \cup (\mathrm{fv}(N) - 1),
+\end{aligned}$$
+
+and every other operator takes the union over its operands.
 
 Any other name denotes a non-binding operator whose meaning the client
 defines. The [record operations](lambda_calculus/reductions.qvr.md#record-fields) `lookup`,
@@ -79,9 +90,9 @@ export family Term : Type
 A reduction usually asks whether a term has a particular head and, if so,
 what its operands are. A view answers both at once: it returns a flag
 together with the operands. When the flag is false the operand positions
-hold no meaningful value (the term itself when it has a different shape,
-or the operands of a node with another operator), so a caller tests the
-flag before reading them.
+hold a placeholder (the term itself when it has a different shape, or the
+operands of a node with another operator), so a caller tests the flag
+before reading them.
 
 ```qvr
 #! Whether `term` is the unary operator `wanted`, and its operand.
@@ -244,24 +255,33 @@ expect equal(number(2, 4), number(1, 2))
 
 ## Binders
 
-Three operations on free variables underlie every reduction that crosses a
+Two operations on free variables underlie every reduction that crosses a
 binder ([de Bruijn, 1972](https://doi.org/10.1016/1385-7258(72)90034-0)).
-Write $\uparrow^d_c M$ for the term obtained from $M$ by adding $d$ to every
-index $i \geq c$, and $M[k := N]$ for the substitution of $N$ for the
-variable with index $k$. Under a binder the cutoff rises by one, and the
-substituted term is shifted by one so that its own free variables keep
-pointing outside:
+The first, `shift`, adds $d$ to every free index at or above a cutoff $c$,
+and the cutoff rises by one under a binder:
 
-$$(\lambda.\ M)[k := N] = \lambda.\ M[k+1 := \uparrow^1_0 N].$$
+$$\uparrow^d_c i = \begin{cases} i & i < c\\ i + d & i \geq c\end{cases}
+\qquad
+\uparrow^d_c(\lambda.\ M) = \lambda.\ \uparrow^d_{c+1} M.$$
 
-The same clause applies to the continuation of `bind`, which is the only
+The second, `substitute`, replaces the variable with index $k$ by a term $N$.
+We write it $M[k := N]$. Under a binder the target index rises by one, and
+$N$ is shifted by one so that its own free variables keep pointing outside:
+
+$$i[k := N] = \begin{cases} N & i = k\\ i & i \neq k\end{cases}
+\qquad
+(\lambda.\ M)[k := N] = \lambda.\ M[k+1 := \uparrow^1_0 N].$$
+
+The same clauses apply to the continuation of `bind`, which is the only
 other binding position. Beta reduction then instantiates the body of an
 abstraction at its argument,
 
-$$(\lambda.\ M)\ N \leadsto \uparrow^{-1}_0\big(M[0 := \uparrow^1_0 N]\big),$$
+$$(\lambda.\ M)\ N \leadsto M[N] := \uparrow^{-1}_0\big(M[0 := \uparrow^1_0 N]\big).$$
 
-which is `instantiate`. `weaken` moves a term under one new binder, and
-`strengthen` removes a binder whose variable does not occur in its scope.
+This is `instantiate`. The inner shift protects the free variables of $N$
+while the binder is still present, and the outer shift closes the gap left
+when the binder is removed. `weaken` is $\uparrow^1_0$, which moves a term
+under one new binder.
 
 ```qvr
 #! Add `delta` to every free index of `term` at or above `cutoff`.
@@ -359,9 +379,8 @@ expect weaken(binary("app", Variable(0), con("c"))) == binary("app", Variable(1)
 
 A semantic theory adds constants, and with them laws: $1/2 + 1/4$ is $3/4$,
 the probability of a Bernoulli event is its parameter, and reading a field
-just written returns the written value. These laws are not part of the
-lambda calculus, and different theories need different ones. The normalizer
-thus asks an effect, `Delta`, for a reduction at each node after the
+just written returns the written value. Different theories need different
+laws of this kind. The normalizer thus asks an effect, `Delta`, for a reduction at each node after the
 structural rules have run there. The handler answers `Keep` to leave the
 node alone or `Rewrite(t)` to replace it with `t`, which the normalizer then
 normalizes in turn, children included. This is the
@@ -414,19 +433,27 @@ $$\begin{aligned}
 
 The first row is beta reduction and the pair projections; the second is the
 left unit and associativity of the monad. With extensionality on, three
-further laws apply: eta, $\lambda.\ M\ 0 \leadsto \uparrow^{-1}_0 M$ when 0
-does not occur in $M$; surjective pairing,
+further laws apply: eta, $\lambda.\ M\ 0 \leadsto \uparrow^{-1}_0 M$ when
+$0 \notin \mathrm{fv}(M)$; surjective pairing,
 $\langle \pi_1 M, \pi_2 M\rangle \leadsto M$; and the right unit of the
 monad, $M \mathbin{>\!\!>\!\!=} \lambda.\ \eta\ 0 \leadsto M$.
 
 Normalization proceeds node by node. At a binary node the left operand is
 normalized first, and a redex formed by it and the unnormalized right
-operand is contracted before the right operand is visited, so that an
-argument is normalized once, after it has been substituted, rather than
-once before and again in each place it lands. At every other node the
-operands are normalized and the node is then simplified. `normalize` applies
-all of these laws, `beta_normal` omits the extensional ones, and
-`normalize_with_delta` also asks `Delta` at every node.
+operand is contracted before the right operand is visited. An argument is
+thus normalized only in the places where it lands, and not at all when the
+abstraction discards it. At every other node the operands are normalized and
+the node is then simplified. `normalize` applies all of these laws,
+`beta_normal` omits the extensional ones, and `normalize_with_delta` also
+asks `Delta` at every node.
+
+The normalizer does not check types, and the untyped calculus has terms
+without a normal form: $(\lambda.\ 0\ 0)\ (\lambda.\ 0\ 0)$ contracts to
+itself, and normalizing it does not terminate. [Type
+inference](lambda_calculus/typing.qvr.md) rejects such a term, since
+self-application fails the occurs check. A client's `Delta` rules carry their
+own termination condition, because each `Rewrite` is normalized again: a
+rule that answers $t$ with a term that reduces back to $t$ runs forever.
 
 `normalize` and `beta_normal` need no handler, so they can be called from
 code that must be pure, such as the computation of a key that groups
@@ -602,7 +629,7 @@ expect normalize(binary("pair", unary("fst", con("p")), unary("snd", con("p"))))
 ```
 
 A handler of `Delta` adds laws for constants. The handler below rewrites
-`app(con("double"), n)` to the number $2n$ when $n$ is a number. Because the
+`app(con("double"), n)` to the number $2n$ when $n$ is a number. Since the
 normalizer asks after the operands are normal, the argument of `double` has
 already been reduced when the handler sees it.
 

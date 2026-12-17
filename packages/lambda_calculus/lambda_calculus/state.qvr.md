@@ -1,12 +1,11 @@
 # Meanings that read and update a state
 
 In a [dynamic semantics](https://plato.stanford.edu/entries/dynamic-semantics/)
-a sentence does more than denote a proposition: it changes the context in
-which later sentences are interpreted. Assertions add to a common ground,
-questions are pushed on a stack of questions under discussion, and a
-lexical item may read what the context makes available. In a probabilistic
-dynamic semantics, the change is uncertain, so a meaning returns a
-probability distribution over values and successor states
+a sentence changes the context in which later sentences are interpreted.
+Assertions add to a common ground, questions are added to the questions
+under discussion, and a lexical item may read what the context makes
+available. In a probabilistic dynamic semantics, the change is uncertain, so
+a meaning returns a probability distribution over values and successor states
 ([Grove & White, 2025](https://doi.org/10.1007/s11050-025-09244-9)).
 
 This module represents such meanings in the [term language](../lambda_calculus.qvr.md)
@@ -84,13 +83,19 @@ because it is used under the binders for $s$ and $p$.
 `join(c, l, r)` combines the meanings $l$ and $r$ of two adjacent
 constituents by a closed combinator $c$, such as forward application
 $\lambda f x.\ f\,x$. In general it is
-$(\mathrm{pure}(c) \circledast l) \circledast r$, normalized. When both
-meanings are pure, that is, of the form $\mathrm{pure}(v)$ with $v$ not
-mentioning the state, the monad laws reduce this to
-$\mathrm{pure}(c\,v_l\,v_r)$, and `join` builds that term directly by
-normalizing $c\,v_l\,v_r$ under the shared state binder. The shortcut keeps
-the terms of purely extensional constituents small: no bind is introduced
-and then contracted.
+$(\mathrm{pure}(c) \circledast l) \circledast r$, normalized. One case is
+common enough to build directly. Suppose that each meaning returns the state
+it receives, so that $l = \lambda s.\ \eta\,\langle v_l, s\rangle$ and
+$r = \lambda s.\ \eta\,\langle v_r, s\rangle$, where $v_l$ and $v_r$ may
+themselves mention $s$. Two uses of the left unit law and the projections
+then give
+
+$$(\mathrm{pure}(c) \circledast l) \circledast r \leadsto
+\lambda s.\ \eta\,\langle c\,v_l\,v_r,\ s\rangle,$$
+
+and `join` normalizes $c\,v_l\,v_r$ under the shared state binder without
+introducing any bind. Meanings that change the state go through lifted
+application.
 
 ```qvr
 define pure_value(meaning : M.Term) : Bool * M.Term !{} =
@@ -117,7 +122,7 @@ export define join(combinator : M.Term, left : M.Term, right : M.Term) : M.Term 
         M.normalize(applied)
 ```
 
-For two pure meanings, joining *sleeps* and *jo* by backward application
+Joining *sleeps* and *jo* by backward application
 $\lambda x f.\ f\,x$ (with *jo* on the left) gives the pure meaning of
 $\mathit{sleeps}\ \mathit{jo}$:
 
@@ -136,11 +141,11 @@ define jo_sleeps() : M.Term !{} =
 expect jo_sleeps() == M.unary("lam", M.unary("ret", M.binary("pair", M.binary("app", M.con("sleeps"), M.con("jo")), M.Variable(0))))
 ```
 
-A meaning that reads its state is not pure. Suppose *it* denotes the value
-of the field `topic` of the input state and leaves the state unchanged,
+A meaning can read its state without changing it. Suppose *it* denotes the
+value of the field `topic` of the input state,
 $\lambda s.\ \eta\,\langle \mathsf{lookup}(\mathit{topic}, s), s\rangle$.
-Joining it with *sleeps* goes through lifted application, and normalization
-leaves a meaning that reads the field of the very state it receives:
+Joining it with *sleeps* gives a meaning that reads the field of the state it
+receives:
 
 ```qvr
 define it_sleeps() : M.Term !{} =
@@ -154,6 +159,33 @@ define it_sleeps() : M.Term !{} =
 ```qvr example
 expect it_sleeps() == M.unary("lam", M.unary("ret", M.binary("pair", M.binary("app", M.con("sleeps"), M.binary("lookup", M.con("topic"), M.Variable(0))), M.Variable(0))))
 ```
+
+A name can instead make its referent the topic for what follows,
+$\lambda s.\ \eta\,\langle \mathit{jo},
+\mathsf{update}(\langle \mathit{topic}, \mathit{jo}\rangle, s)\rangle$. This
+meaning changes the state, so its join with *sleeps* goes through lifted
+application, and the result passes on the updated state:
+
+```qvr
+define topic_update(state : M.Term) : M.Term !{} =
+    let entry = (M.binary("pair", M.con("topic"), M.con("jo")) : M.Term)
+    return (M.binary("update", entry, state) : M.Term)
+
+define topical_jo_sleeps() : M.Term !{} =
+    let updated <- topic_update(M.Variable(0))
+    let jo = (M.unary("lam", M.unary("ret", M.binary("pair", M.con("jo"), updated))) : M.Term)
+    let sleeps <- pure(M.con("sleeps"))
+    let combinator <- backward()
+    join(combinator, jo, sleeps)
+```
+
+```qvr example
+let updated = topic_update(M.Variable(0))
+expect topical_jo_sleeps() == M.unary("lam", M.unary("ret", M.binary("pair", M.binary("app", M.con("sleeps"), M.con("jo")), updated)))
+```
+
+The [standard reductions](reductions.qvr.md#record-fields) then let a later
+*it* read the value that the name wrote.
 
 ## References
 

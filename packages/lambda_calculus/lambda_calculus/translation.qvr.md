@@ -1,17 +1,27 @@
 # Translating lambda terms
 
 A grammar derivation can return a term of
-[`std.syntax.lambda`](https://quivers.dev/reference/stdlib/syntax/lambda.qvr/).
-`from_lambda` translates this term to the representation in
-[`lambda_calculus`](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus.qvr.md), where it can be normalized with
-an analysis's own reductions. Both representations use de Bruijn indices,
-so the translation preserves each variable index, including in the body
-of an abstraction and the continuation of a monadic bind.
+[`std.syntax.lambda`](https://quivers.dev/reference/stdlib/syntax/lambda.qvr/),
+whose constants carry types and whose operators are fixed. The terms of
+[`lambda_calculus`](../lambda_calculus.qvr.md) have untyped constants, exact
+numbers, and an open set of operators, and they can be normalized with an
+analysis's own reductions. This module translates between the two.
 
-The table gives the translation for each node. The translation applies
-recursively to every term argument and preserves the order of arguments.
+Write $\lceil \cdot \rceil$ for `from_lambda`. Both representations use de
+Bruijn indices, so the translation is a homomorphism that leaves every index
+alone, including in the body of an abstraction and the continuation of a
+bind:
 
-| Lambda node | Meaning node |
+$$\lceil i \rceil = i, \qquad
+\lceil c_\tau \rceil = c, \qquad
+\lceil \lambda.\ M \rceil = \lambda.\ \lceil M \rceil, \qquad
+\lceil M \mathbin{>\!\!>\!\!=} \lambda.\ N \rceil = \lceil M \rceil \mathbin{>\!\!>\!\!=} \lambda.\ \lceil N \rceil.$$
+
+The table gives the target of each node. The translation applies to every
+term argument and preserves the order of arguments. The only information it
+loses is the type $\tau$ of a constant.
+
+| `std.syntax.lambda` node | `lambda_calculus` node |
 | --- | --- |
 | `Lambda.Term.var(i)` | `Variable(i)` |
 | `Const(name, type)` | `con(name)` |
@@ -23,7 +33,7 @@ import std.data as D
 import std.syntax.lambda as L
 import lambda_calculus as M
 
-#! Translate a lambda term into the term language of meaning.
+#! Translate a standard lambda term into a `lambda_calculus` term.
 export define from_lambda(term : L.Lambda.Term) : M.Term !{} =
     case term
         L.Lambda.Term.var(index) =>
@@ -58,16 +68,22 @@ export define from_lambda(term : L.Lambda.Term) : M.Term !{} =
 
 ## The partial inverse
 
-A constant in `meaning` carries its name, so `to_lambda` takes a function
-that assigns a type to each constant name. Passing the result back through
-`from_lambda` recovers the original meaning term. A round trip beginning
-with a lambda term recovers its constant annotations if the function
-assigns each name its original type. The inverse returns `None` for
-exact numbers, negative variable indices, and operators outside the table,
-including when such a node occurs inside a larger term.
+A constant of `lambda_calculus` carries only its name, so `to_lambda` takes a
+function $\Sigma$ that assigns a type to each constant name. Write
+$\lfloor \cdot \rfloor_\Sigma$ for the result. Where it is defined, it is a
+right inverse of the translation,
+
+$$\lceil \lfloor M \rfloor_\Sigma \rceil = M,$$
+
+and $\lfloor \lceil L \rceil \rfloor_\Sigma = L$ holds for a standard term
+$L$ whenever $\Sigma$ assigns each constant of $L$ the type it carries there.
+In particular, a term in which one name occurs at two types does not survive
+the round trip. The inverse returns `None` for exact numbers, negative
+variable indices, and operators outside the table, including when such a
+node occurs inside a larger term.
 
 ```qvr
-#! Translate a meaning term in the lambda fragment, with types for its constants.
+#! Translate a term in the lambda fragment, with types for its constants.
 export define to_lambda(constant_type : String -> L.Lambda.Type !{}, term : M.Term) : D.Option[L.Lambda.Term] !{} =
     case term
         M.Variable(index) =>
@@ -122,11 +138,12 @@ define rebuild_binary(constant_type : String -> L.Lambda.Type !{}, left : M.Term
 ## Examples
 
 Inside the continuation of
-$lambda x. eta x mathbin{>!!>!!=} lambda y. etalangle x,y
-angle$,
-$x$ has index 1 and $y$ has index 0. Translating the term in either
-direction preserves these indices. Normalizing a translated application
-also agrees with reducing it in the original syntax.
+$\lambda x.\ \eta\,x \mathbin{>\!\!>\!\!=} \lambda y.\ \eta\,\langle x, y\rangle$,
+$x$ has index 1 and $y$ has index 0, and translating the term in either
+direction preserves these indices. The example `projection_agrees` checks one
+instance in which translating and then normalizing gives the same term as
+normalizing in the standard syntax and then translating. The last three
+examples are terms on which the inverse is undefined.
 
 ```qvr
 define entity_type(name : String) : L.Lambda.Type !{} =

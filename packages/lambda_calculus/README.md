@@ -2,13 +2,14 @@
 
 A compositional semantics computes the meaning of a sentence from the
 meanings of its parts, and a program that compares, groups, or scores those
-meanings needs them in a normal form. `lambda_calculus` provides lambda terms for
-that purpose in [QVR](https://quivers.dev/reference/qvr/): the terms of
-the computational lambda calculus with constants and exact rationals,
-structural normalization, a hook through which a semantic theory adds
-reductions of its own constants, the state-passing composition of dynamic
-meanings, and the reductions of a standard probabilistic vocabulary. The
-`lambda_calculus.typing` modules infer principal types under a caller-defined signature.
+meanings needs them in a normal form. `lambda_calculus` provides lambda
+terms for that purpose in [QVR](https://quivers.dev/reference/qvr/). Its
+terms are those of the computational lambda calculus, extended by constants
+and exact rationals, and its normalizer applies the structural laws of the
+calculus together with any laws a semantic theory states for its own
+constants. Further modules compose meanings that pass a state, reduce a
+probabilistic vocabulary, and infer principal types under a signature that
+the caller defines.
 
 Each module is a [literate
 program](https://quivers.dev/reference/qvr/literate-modules/): it states the
@@ -30,12 +31,12 @@ qvr add lambda_calculus
 | Module | Provides | Mathematical content |
 |---|---|---|
 | [`lambda_calculus`](lambda_calculus.qvr.md) | terms, views, exact numbers, binders, normalization, the `Delta` effect | the computational lambda calculus with de Bruijn indices; beta, projection, and monad laws, with eta and surjective pairing on request |
-| [`lambda_calculus.state`](lambda_calculus/state.qvr.md) | `pure` and `join` for meanings that read and update a state | the state monad transformer over a probability monad; lifting a combinator into it |
-| [`lambda_calculus.reductions`](lambda_calculus/reductions.qvr.md) | reductions of arithmetic, logic, laws, probabilities, and records | delta rules; Bernoulli and Normal laws, mixtures, and the laws of a store |
+| [`lambda_calculus.state`](lambda_calculus/state.qvr.md) | `pure` and `join` for meanings that read and update a state | the state monad transformer over a probability monad; lifting a closed combinator into it |
+| [`lambda_calculus.reductions`](lambda_calculus/reductions.qvr.md) | reductions of arithmetic, logic, laws, probabilities, and records | delta rules; Bernoulli and Normal laws, mixtures and conditioning, and the laws of a store |
 | [`lambda_calculus.typing`](lambda_calculus/typing.qvr.md) | types, constant signatures, and principal type inference | unification-based Curry typing for open and closed terms |
-| [`lambda_calculus.typing.reduction`](lambda_calculus/typing/reduction.qvr.md) | type reduction and equality up to renaming | reduction in the presence of named stack frames |
-| [`lambda_calculus.typing.signatures`](lambda_calculus/typing/signatures.qvr.md) | signatures defined by tables | an interpretation of the constant-type effect |
-| [`lambda_calculus.translation`](lambda_calculus/translation.qvr.md) | `from_lambda`, `to_lambda` | exchange terms with grammars that use the standard QVR lambda representation |
+| [`lambda_calculus.typing.reduction`](lambda_calculus/typing/reduction.qvr.md) | type reduction and equality up to renaming | rewriting of types with named stack frames; equality up to a bijection of variables |
+| [`lambda_calculus.typing.signatures`](lambda_calculus/typing/signatures.qvr.md) | signatures defined by tables | finite partial functions from names to types, and their overrides |
+| [`lambda_calculus.translation`](lambda_calculus/translation.qvr.md) | `from_lambda`, `to_lambda` for terms of the standard QVR lambda representation | a homomorphism between two de Bruijn syntaxes and its partial inverse |
 
 ## Writing and normalizing a meaning
 
@@ -58,9 +59,9 @@ a pronoun that reads a field of the state.
 
 ## Related packages
 
-The [categorial semantics package](https://github.com/quivers-dev/semantics/tree/main/packages/categorial_semantics) gives the
-combinators of categorial grammar as terms. The [probabilistic dynamic
-semantics package](https://github.com/quivers-dev/semantics/tree/main/packages/context_updates) defines states that meanings
-can update.
+The [`categorial_semantics`](https://github.com/quivers-dev/semantics/tree/main/packages/categorial_semantics)
+package gives the combinators of categorial grammar as terms, and the
+[`context_updates`](https://github.com/quivers-dev/semantics/tree/main/packages/context_updates)
+package defines context states and their updates.
 
 [MIT license](LICENSE) · [References](REFERENCES.md) · [Changelog](CHANGELOG.md)

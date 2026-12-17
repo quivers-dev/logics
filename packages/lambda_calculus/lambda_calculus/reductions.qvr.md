@@ -1,8 +1,9 @@
 # Reductions of arithmetic, logic, probability, and records
 
-The [term language](../lambda_calculus.qvr.md) normalizes the structure of a meaning:
-it contracts abstractions, projections, and the unit and associativity of
-the monad. A probabilistic semantics also needs its constants to compute.
+The [term language](../lambda_calculus.qvr.md) normalizes the structure of a
+meaning: it contracts abstractions and projections, and it applies the unit
+and associativity laws of the monad. A probabilistic semantics also needs
+its constants to compute.
 The probability that $p$ holds when $p$ is drawn from a Bernoulli law with
 parameter $\theta$ is $\theta$; $1/4 + 1/2$ is $3/4$; a conjunction with a
 false conjunct is false; and reading a field of a state just written
@@ -11,8 +12,9 @@ returns what was written. These are
 reductions attached to constants rather than to the structure of terms.
 
 This module gives the delta rules for the constant vocabulary of
-[Probabilistic Dynamic Semantics](https://doi.org/10.1007/s11050-025-09244-9)
-(PDS) as one handler, `primitive_rules`, of the `Delta` effect, and
+Probabilistic Dynamic Semantics (PDS;
+[Grove & White, 2025](https://doi.org/10.1007/s11050-025-09244-9)) as one
+handler, `primitive_rules`, of the `Delta` effect, and
 `normalize_primitives`, which normalizes a term under them. The vocabulary
 covers rational arithmetic, the Boolean connectives, conditionals,
 Bernoulli and Normal laws and their probabilities, conditioning by
@@ -81,8 +83,9 @@ constant.
 
 Sums and products of two numbers are computed exactly in the rationals.
 When only one operand is a number, the identities $0 + x = x$,
-$1 \cdot x = x$, and $0 \cdot x = 0$ still apply, so that a weight of one
-or zero disappears from a mixture before its other operand is known.
+$1 \cdot x = x$, and $0 \cdot x = 0$ still apply. A weight of one or zero
+thus disappears from the probability of a mixture even when the probability
+of a component is not yet known.
 
 ```qvr
 define pair_arithmetic(op : String, pair : Term) : Reduction !{} =
@@ -130,7 +133,9 @@ A truth value is the constant `T` or `F`. A conjunction with a false
 conjunct is false and one with a true conjunct is the other conjunct;
 dually for disjunction. The rules apply when either operand is known, so a
 connective whose other operand still depends on a bound variable reduces
-as far as its known operand allows.
+as far as its known operand allows. Equality is decided in one direction
+only: $a = b$ becomes `T` when the two terms are identical and otherwise
+stays in place, since two distinct constants may denote the same object.
 
 ```qvr
 define truth(term : Term) : Int !{} =
@@ -197,12 +202,13 @@ in four cases:
 
 1. A Bernoulli draw with parameter $\theta$ becomes the mixture of the
    continuation at `T` and at `F`, with weight $\theta$:
-   $\mathrm{Bernoulli}(\theta) \mathbin{>\!\!>\!\!=} k \leadsto \mathrm{disj}(\theta, k\,\mathrm{T}, k\,\mathrm{F})$.
+   $\mathrm{Bernoulli}(\theta) \mathbin{>\!\!>\!\!=} k \leadsto \mathrm{disj}(\theta, k[\mathrm{T}], k[\mathrm{F}])$.
 2. A draw from a mixture distributes over it:
    $\mathrm{disj}(w, m, n) \mathbin{>\!\!>\!\!=} k \leadsto \mathrm{disj}(w, m \mathbin{>\!\!>\!\!=} k, n \mathbin{>\!\!>\!\!=} k)$.
 3. A draw from a Normal, logit-normal, or truncated law whose value the
-   continuation does not use is dropped. These laws have total mass one,
-   so ignoring the value changes nothing.
+   continuation does not use is dropped. The rule is sound because these
+   laws have total mass one: $\int c\ \mathrm{d}m = c$ for any $c$ that does
+   not depend on the draw.
 4. `observe(T)` passes control to the continuation at the unit value, and
    `observe(F)` fails, yielding `#`.
 
@@ -269,12 +275,26 @@ define distribution_bind(source : Term, continuation : Term) : Reduction !{} =
                     observation(source, continuation)
 ```
 
-A mixture whose two components are equal is that component, and a failed
-component (`#`) drops out, leaving the other. When both components begin
-with the same draw, the draw is factored out of the mixture:
-$\mathrm{disj}(w, m \mathbin{>\!\!>\!\!=} k, m \mathbin{>\!\!>\!\!=} k') \leadsto m \mathbin{>\!\!>\!\!=} \lambda.\ \mathrm{disj}(\uparrow w, k, k')$.
-These coalescences keep the number of mixture components proportional to
-the number of distinct outcomes rather than to the number of paths.
+Three rules simplify a mixture once its components are normal. A mixture of
+two equal components is that component. A failed component (`#`) drops out,
+leaving the other. And when both components begin with the same draw, the
+draw is factored out, since the weight does not depend on it:
+
+$$\mathrm{disj}(w, m \mathbin{>\!\!>\!\!=} k, m \mathbin{>\!\!>\!\!=} k') \leadsto m \mathbin{>\!\!>\!\!=} \lambda.\ \mathrm{disj}(\uparrow^1_0 w, k, k').$$
+
+The rule for a failed component renormalizes the mixture in which the
+failure occurs. Read as a subprobability, $\mathrm{disj}(w, \#, n)$ has mass
+$1 - w$, and the rule returns $n$, its conditional law given that the
+observation succeeds. In a nested mixture this conditioning is local to the
+inner one:
+
+$$\mathrm{disj}(w, \mathrm{disj}(v, \#, m), n) \leadsto \mathrm{disj}(w, m, n),$$
+
+which keeps the weight $w$ for $m$. Conditioning the whole law on success
+would instead give $m$ the weight $w(1 - v)/(1 - wv)$. The two agree when
+the failure is at the outermost mixture, and a theory that needs global
+conditioning elsewhere has to keep the failed mass and normalize once at the
+top, with its own rule for `disj`.
 
 ```qvr
 define coalesce(weight : Term, left : Term, right : Term) : Reduction !{} =
@@ -307,9 +327,16 @@ $\mathrm{Bernoulli}(\theta)$, and for a mixture
 $$\Pr(\mathrm{disj}(w, m, n)) = w\,\Pr(m) + (1 - w)\,\Pr(n).$$
 
 For a Normal draw compared with a bound, the probability is a value of the
-Gaussian distribution function $\Phi$: for $X \sim \mathcal{N}(\mu, \sigma)$,
-$\Pr(X \geq b) = 1 - \Phi_{\mu,\sigma}(b)$ and $\Pr(b \geq X) = \Phi_{\mu,\sigma}(b)$.
-The reduction applies only when the bound $b$ does not depend on the draw.
+Gaussian distribution function. For $X$ with mean $\mu$ and standard
+deviation $\sigma$,
+
+$$\Pr(X \geq b) = 1 - \Phi\!\left(\frac{b - \mu}{\sigma}\right)
+\qquad\text{and}\qquad
+\Pr(b \geq X) = \Phi\!\left(\frac{b - \mu}{\sigma}\right).$$
+
+The reduction applies only when the bound $b$ does not depend on the draw,
+and it leaves the value of $\Phi$ as the constant `Normal_cdf` applied to its
+parameters and the bound.
 
 ```qvr
 define complement(probability : Term) : Term !{} =
@@ -388,11 +415,32 @@ sets the field $f$ of $s$ to $v$; `push(⟨f, v⟩, s)` pushes $v$ onto the
 stack held in the field $f$; `lookup(f, s)` reads a field; and `pop(f, s)`
 returns the top of a stack field paired with the state without it. The field
 is itself a term, so a theory that declares a new field needs no new rule.
-The laws are those of a store
-([Plotkin & Power, 2002](https://doi.org/10.1007/3-540-45931-6_24)):
-a read after a write to the same field returns the written value, a read
-after a write to another field skips the write, two writes to one field keep
-the later, and writing back what was just read changes nothing.
+The laws of `lookup` and `update` are those of a store
+([Plotkin & Power, 2002](https://doi.org/10.1007/3-540-45931-6_24)). For
+distinct fields $f \neq g$,
+
+$$\begin{aligned}
+\mathsf{lookup}(f, \mathsf{update}(\langle f, v\rangle, s)) &\leadsto v &
+\mathsf{lookup}(f, \mathsf{update}(\langle g, v\rangle, s)) &\leadsto \mathsf{lookup}(f, s)\\
+\mathsf{update}(\langle f, v\rangle, \mathsf{update}(\langle f, u\rangle, s)) &\leadsto \mathsf{update}(\langle f, v\rangle, s) &
+\mathsf{update}(\langle f, \mathsf{lookup}(f, s)\rangle, s) &\leadsto s.
+\end{aligned}$$
+
+Stacks obey the analogous law for their top, and a pop that meets a push on
+another field $g$ moves past it and rebuilds it on the remaining state:
+
+$$\begin{aligned}
+\mathsf{pop}(f, \mathsf{push}(\langle f, v\rangle, s)) &\leadsto \langle v, s\rangle\\
+\mathsf{pop}(f, \mathsf{push}(\langle g, v\rangle, s)) &\leadsto
+\langle \pi_1\,\mathsf{pop}(f, s),\ \mathsf{push}(\langle g, v\rangle, \pi_2\,\mathsf{pop}(f, s))\rangle.
+\end{aligned}$$
+
+Two conventions govern the use of these rules. First, a read passes every
+push and a pop passes every update, whatever their fields, so a name should
+be used either for a field that holds one value or for a stack. Second, two
+fields count as distinct when their terms differ, so fields should be
+constants: a field given by a variable could later be instantiated to the
+field it was taken to differ from.
 
 ```qvr
 define read_field(field : Term, state : Term) : Reduction !{} =
@@ -449,10 +497,6 @@ define restore_field(operation : String, field : Term, entry : Term, state : Ter
     let restored = (binary(operation, entry, tail) : Term)
     return (Rewrite((binary("pair", head, restored) : Term)) : Reduction)
 ```
-
-A pop that meets a write to another field moves past it and rebuilds it on
-the remaining state, so that pushes on different stacks commute with each
-other and with updates.
 
 ## The handler
 
@@ -582,18 +626,29 @@ expect normalize_primitives(event) == Number(1, 3)
 ```
 
 Observing a false condition fails, and a mixture with a failed component
-keeps the other:
+keeps the other. The second example nests the failed mixture and shows that
+the outer weight is unchanged:
 
 ```qvr
 define failed_branch() : Term !{} =
     let failing = (binary("bind", binary("app", con("observe"), con("F")), unary("ret", con("a"))) : Term)
     let kept = (unary("ret", con("b")) : Term)
     disjunction((Number(1, 2) : Term), failing, kept)
+
+define nested_failure() : Term !{} =
+    let inner <- failed_branch()
+    disjunction((Number(1, 3) : Term), inner, (unary("ret", con("c")) : Term))
+
+define renormalized() : Term !{} =
+    disjunction((Number(1, 3) : Term), (unary("ret", con("b")) : Term), (unary("ret", con("c")) : Term))
 ```
 
 ```qvr example
 let mixture = failed_branch()
+let nested = nested_failure()
+let expected = renormalized()
 expect normalize_primitives(mixture) == unary("ret", con("b"))
+expect normalize_primitives(nested) == expected
 ```
 
 The probability that a Normal draw exceeds a fixed bound is the upper tail

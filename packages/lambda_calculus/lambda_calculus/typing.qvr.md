@@ -3,13 +3,13 @@
 A meaning is well formed when it has a type: a predicate applies to an
 individual, a connective to two truth values, and a draw from a law yields a
 value of the law's type. In a semantics whose lexicon is written by hand, a
-type error in one lexical entry can silently produce a meaningless reading
-for every sentence that uses it. Checking each entry, and each composed
-meaning, against a type system catches such errors where they arise.
+type error in one entry can produce an uninterpretable reading for every
+sentence that uses it, and nothing in the syntax of the terms signals the
+error. Checking each entry, and each composed meaning, against a type system
+locates it.
 
 This module infers types for the terms of
-[`lambda_calculus`](https://github.com/quivers-dev/semantics/tree/main/packages/lambda_calculus)
-in the style of [Curry](https://en.wikipedia.org/wiki/Simply_typed_lambda_calculus#Intrinsic_vs._extrinsic_interpretations):
+[`lambda_calculus`](../lambda_calculus.qvr.md) in the style of [Curry](https://en.wikipedia.org/wiki/Simply_typed_lambda_calculus#Intrinsic_vs._extrinsic_interpretations):
 terms carry no type annotations, and a term's type is the most general type
 consistent with the types of its constants, its *principal type*
 ([Hindley, 1969](https://doi.org/10.2307/1995158)). The types of constants
@@ -254,7 +254,13 @@ variable and a type not containing it eliminates the variable, substituting
 the type for it in the remaining equations and in the result; one between
 two applications becomes two equations between their parts; and any other
 equation, including one whose variable occurs in its other side, fails.
-The result is the inferred type under the composed substitution.
+The result is the inferred type under the composed substitution. Write $E$
+for the collected equations, $\tau_0$ for the type returned with them, and
+$\theta$ for the [most general
+unifier](https://en.wikipedia.org/wiki/Unification_(computer_science)#Substitution)
+of $E$. The principal type is $\theta(\tau_0)$, and every type $\tau$ that the
+rules assign the term is an instance of it: $\tau = \rho(\theta(\tau_0))$ for
+some substitution $\rho$. When $E$ has no unifier, the term has no type.
 
 ```qvr
 define type_occurs(candidate : SemType, variable : Int) : Bool !{} =
@@ -363,14 +369,14 @@ export define principal_open_type(term : Term) : PrincipalType !{constants} =
 
 ## Solving lazily
 
-Eager elimination rewrites every pending equation at each step. For the
-meaning of a long derivation, the equations collected from its lexical
-entries are many and are generated before most of their variables are
-resolved, so the rewriting dominates. `principal_type_lazy` keeps the
-solved variables in a substitution instead, follows a variable to its
-binding only when an equation needs its root, and applies the substitution
-once to the result. It returns the same principal type as `principal_type`
-up to the naming of the variables left unresolved, and the same failures.
+Eager elimination rewrites every pending equation at each step, which is
+costly for the meaning of a long derivation, whose equations are all
+collected before any is solved. `principal_type_lazy` keeps the solved
+variables in a substitution instead, follows a variable to its binding only
+when an equation needs its root, and applies the substitution once to the
+result. Since most general unifiers are unique up to renaming, it returns the
+same principal type as `principal_type` up to the names of the unresolved
+variables, and it fails on the same terms.
 
 ```qvr
 family Substitutions : Type

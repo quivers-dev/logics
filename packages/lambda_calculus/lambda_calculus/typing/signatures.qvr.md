@@ -3,16 +3,17 @@
 Inference in [`lambda_calculus.typing`](../typing.qvr.md) asks a signature for the type of
 each constant through the effect `ConstantTypes`. Many signatures are
 finite and monomorphic: a model of a fragment names its predicates and
-individuals and gives each one type. Such a signature is most conveniently
-written as data, a table from names to types, which a program can build
-from a model description, extend, and pass around. This module provides
-the table and the handler that answers inference from it.
+individuals and gives each one type. This module represents such a signature
+as data, a table from names to types, which a program can build from the
+description of a model and extend. It also provides the handler that answers
+inference from the table.
 
 ## Tables
 
-A table lists names with their types. Lookup returns the first entry for a
-name, so an entry placed in front of a table overrides a later one with the
-same name. A name the table does not list is `UnknownConstant`, which makes
+A table lists names with their types and stands for a finite partial function
+$\Sigma$ from names to types. Lookup returns the first entry for a name, so
+adding an entry in front of a table computes the override $\Sigma[c \mapsto \tau]$,
+which agrees with $\Sigma$ everywhere but at $c$. A name the table does not list is `UnknownConstant`, which makes
 any term containing it untyped. Since the types in a table are
 monomorphic, a lookup consumes no fresh type variables and returns the
 fresh counter it was given.

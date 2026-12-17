@@ -4,8 +4,9 @@ A dynamic semantics often records part of the context in the type of a
 meaning. When a question is put on a stack of questions under discussion,
 the stack's type grows by a frame carrying the question's type, and when
 the question is answered and popped the frame disappears. A type system
-for such meanings must thus compute with types. The type of "pop the
-top frame of $\mathit{Stack}\ \sigma\ \rho$" is $\rho$. This module
+for such meanings must thus compute with types: popping the top frame of a
+stack of type $c\ \tau\ \rho$, where $\rho$ is the type of the stack beneath
+the frame, should give a stack of type $\rho$. This module
 provides that computation as rewriting on the types of
 [`lambda_calculus.typing`](../typing.qvr.md), together with the equality of types up to the
 renaming of their variables, under which two independently inferred types
@@ -248,7 +249,9 @@ $\alpha_3 \to \alpha_3$ and $\alpha_0 \to \alpha_0$ are the same type while
 $\alpha_0 \to \alpha_1$ is a different one. `alpha_eq` decides this by
 building a bijection between the variables of the two types as it compares
 them: a pair of variables is accepted when neither has been related before,
-or when they were related to each other. `ty_eq` compares two types after
+or when they were related to each other. Thus `alpha_eq` holds of $\tau$ and
+$\tau'$ just in case there is a bijection $\pi$ from the variables of $\tau$
+to those of $\tau'$ with $\pi(\tau) = \tau'$. `ty_eq` compares two types after
 reducing both, and `pop_type_eq` is `ty_eq` with the pop rule.
 
 ```qvr
@@ -353,10 +356,9 @@ define popped(parameter : SemType, popped_parameter : SemType) : SemType !{} =
     reduce_type(request, pop_ty)
 ```
 
-Popping the matching frame leaves the empty stack. A pop whose parameter
-differs leaves the type unchanged, and so does a pop of a frame below an
-unrelated frame when the parameters differ, while a matching frame below an
-unrelated one is removed and the unrelated frame kept.
+Popping the matching frame leaves the empty stack, and a pop whose parameter
+differs leaves the type unchanged. In `layered`, the matching frame lies
+below a frame named `D`: the pop removes it and keeps `D`.
 
 ```qvr
 define layered() : SemType !{} =

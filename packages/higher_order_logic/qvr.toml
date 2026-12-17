@@ -1,0 +1,9 @@
+[package]
+name = "higher_order_logic"
+version = "0.1.0"
+quivers = ">=0.90"
+modules = ["higher_order_logic"]
+
+[dependencies]
+logic = "0.1.0"
+lambda_calculus = "0.1.0"

@@ -2,7 +2,7 @@
 name = "many_valued_logic"
 version = "0.1.0"
 quivers = ">=0.90"
-modules = ["many_valued_logic", "many_valued_logic.propositions"]
+modules = ["many_valued_logic", "many_valued_logic.propositions", "many_valued_logic.algebra"]
 
 [dependencies]
 logic = { version = "0.1.0", package = "@did:plc:f5ikyd5ukm7tugfwrqb5mbpq/logic" }

@@ -32,7 +32,6 @@ which let a bracketed constituent move past its sister.
 ```qvr
 import std.data as D
 import substructural_logic as SL
-open SL
 
 #! Cut-free sequent calculi over a language of formulas.
 export module Sequents(F : Formulas)
@@ -297,34 +296,34 @@ puts each formula in the canonical form of the language.
     define well_formed(calc : Calculus, a : F.Formula) : Bool !{} =
         let shape <- F.view(a)
         case shape
-            Atomic =>
+            SL.Atomic =>
                 return true
-            Unit =>
+            SL.Unit =>
                 let permitted <- enabled(calc, WithUnit)
                 return permitted
-            Diamond(m, x) =>
+            SL.Diamond(m, x) =>
                 let ok <- unary(calc, m, x)
                 return ok
-            Box(m, x) =>
+            SL.Box(m, x) =>
                 let ok <- unary(calc, m, x)
                 return ok
-            Residual(_, m, x, y) =>
+            SL.Residual(_, m, x, y) =>
                 let op_ok <- enabled(calc, BinaryMode(m))
                 let left_ok <- well_formed(calc, x)
                 let right_ok <- well_formed(calc, y)
                 return op_ok && left_ok && right_ok
-            Product(m, x, y) =>
+            SL.Product(m, x, y) =>
                 let ok <- enabled(calc, BinaryMode(m))
                 let forbid <- enabled(calc, ProductFree)
                 let left_ok <- well_formed(calc, x)
                 let right_ok <- well_formed(calc, y)
                 return ok && not forbid && left_ok && right_ok
-            Meet(x, y) =>
+            SL.Meet(x, y) =>
                 let ok <- enabled(calc, Additives)
                 let left_ok <- well_formed(calc, x)
                 let right_ok <- well_formed(calc, y)
                 return ok && left_ok && right_ok
-            Join(x, y) =>
+            SL.Join(x, y) =>
                 let ok <- enabled(calc, Additives)
                 let left_ok <- well_formed(calc, x)
                 let right_ok <- well_formed(calc, y)
@@ -570,7 +569,7 @@ premises. Search uses it.
             Hyp(a) =>
                 let shape <- F.view(a)
                 case shape
-                    Residual(dir, mode, result, expected) =>
+                    SL.Residual(dir, mode, result, expected) =>
                         let same_dir <- F.same_direction(dir, d)
                         let same_mode <- F.same_mode(mode, m)
                         if same_dir && same_mode then
@@ -586,23 +585,23 @@ premises. Search uses it.
     define leaf(calc : Calculus, a : F.Formula, frame : Frame, goal : F.Formula, tail : D.List[Step]) : D.List[Step] !{} =
         let shape <- F.view(a)
         case shape
-            Diamond(m, b) =>
+            SL.Diamond(m, b) =>
                 let x <- plug(frame, Bracket(m, Hyp(b)))
                 return D.Cons(Premise(DiamondL(frame), Entails(x, goal)), tail)
-            Meet(b, c) =>
+            SL.Meet(b, c) =>
                 let x <- plug(frame, Hyp(b))
                 let y <- plug(frame, Hyp(c))
                 let l <- F.leftward()
                 let r <- F.rightward()
                 return D.Cons(Premise(MeetL(l, frame), Entails(x, goal)), D.Cons(Premise(MeetL(r, frame), Entails(y, goal)), tail))
-            Join(b, c) =>
+            SL.Join(b, c) =>
                 let x <- plug(frame, Hyp(b))
                 let y <- plug(frame, Hyp(c))
                 return D.Cons(Premises(JoinL(frame), Entails(x, goal), Entails(y, goal)), tail)
-            Unit =>
+            SL.Unit =>
                 let x <- plug(frame, Empty)
                 return D.Cons(Premise(UnitL(frame), Entails(x, goal)), tail)
-            Product(m, b, c) =>
+            SL.Product(m, b, c) =>
                 let x <- plug(frame, Combine(m, Hyp(b), Hyp(c)))
                 return D.Cons(Premise(ProductL(frame), Entails(x, goal)), tail)
             _ =>
@@ -733,7 +732,7 @@ premises. Search uses it.
                     Hyp(h) =>
                         let shape <- F.view(h)
                         case shape
-                            Box(n, b) =>
+                            SL.Box(n, b) =>
                                 let same <- F.same_mode(m, n)
                                 if same then
                                     let outside <- plug(frame, Hyp(b))
@@ -775,7 +774,7 @@ premises. Search uses it.
     define right_rules(calc : Calculus, x : Structure, goal : F.Formula, tail : D.List[Step]) : D.List[Step] !{} =
         let shape <- F.view(goal)
         case shape
-            Diamond(m, a) =>
+            SL.Diamond(m, a) =>
                 case x
                     Bracket(n, p) =>
                         let same <- F.same_mode(n, m)
@@ -785,27 +784,27 @@ premises. Search uses it.
                             return tail
                     _ =>
                         return tail
-            Box(m, a) =>
+            SL.Box(m, a) =>
                 return D.Cons(Premise(BoxR, Entails(Bracket(m, x), a)), tail)
-            Meet(a, b) =>
+            SL.Meet(a, b) =>
                 return D.Cons(Premises(MeetR, Entails(x, a), Entails(x, b)), tail)
-            Join(a, b) =>
+            SL.Join(a, b) =>
                 let l <- F.leftward()
                 let r <- F.rightward()
                 return D.Cons(Premise(JoinR(l), Entails(x, a)), D.Cons(Premise(JoinR(r), Entails(x, b)), tail))
-            Unit =>
+            SL.Unit =>
                 let empty <- is_empty(x)
                 if empty then
                     return D.Cons(UnitR, tail)
                 else
                     return tail
-            Product(m, a, b) =>
+            SL.Product(m, a, b) =>
                 let xs <- product_right(calc, x, m, a, b, tail)
                 return xs
-            Residual(d, m, a, b) =>
+            SL.Residual(d, m, a, b) =>
                 let p <- extend(d, m, x, Hyp(b))
                 return D.Cons(Premise(DivisionR(d), Entails(p, a)), tail)
-            Atomic =>
+            SL.Atomic =>
                 return tail
 
     define extend(d : F.Direction, m : F.Mode, x : Structure, arg : Structure) : Structure !{} =
@@ -989,7 +988,7 @@ recorded step with a different number of premises than subproofs) and `Unlicense
                     Hyp(a) =>
                         let shape <- F.view(a)
                         case shape
-                            Residual(e, n, result, wanted) =>
+                            SL.Residual(e, n, result, wanted) =>
                                 let direction <- F.same_direction(d, e)
                                 let mode <- F.same_mode(m, n)
                                 let fits <- F.same_formula(wanted, expected)
@@ -1007,7 +1006,7 @@ recorded step with a different number of premises than subproofs) and `Unlicense
                 let p <- F.plain()
                 let shape <- F.view(a)
                 case shape
-                    Residual(e, n, result, wanted) =>
+                    SL.Residual(e, n, result, wanted) =>
                         let direction <- F.same_direction(d, e)
                         let mode <- F.same_mode(n, p)
                         let fits <- F.same_formula(wanted, expected)
@@ -1133,7 +1132,7 @@ recorded step with a different number of premises than subproofs) and `Unlicense
             UnitR =>
                 let empty <- is_empty(x)
                 case shape
-                    Unit =>
+                    SL.Unit =>
                         return empty
                     _ =>
                         return false
@@ -1142,7 +1141,7 @@ recorded step with a different number of premises than subproofs) and `Unlicense
                 case inference
                     DivisionR(d) =>
                         case shape
-                            Residual(e, m, result, argument) =>
+                            SL.Residual(e, m, result, argument) =>
                                 let direction <- F.same_direction(d, e)
                                 let fits <- F.same_formula(c, result)
                                 let extended <- extend(d, m, x, Hyp(argument))
@@ -1152,7 +1151,7 @@ recorded step with a different number of premises than subproofs) and `Unlicense
                                 return false
                     DiamondR =>
                         case (shape, x)
-                            (Diamond(m, a), Bracket(n, inner)) =>
+                            (SL.Diamond(m, a), Bracket(n, inner)) =>
                                 let mode <- F.same_mode(m, n)
                                 let fits <- F.same_formula(c, a)
                                 let ok <- structure_eq(y, inner)
@@ -1161,7 +1160,7 @@ recorded step with a different number of premises than subproofs) and `Unlicense
                                 return false
                     BoxR =>
                         case shape
-                            Box(m, a) =>
+                            SL.Box(m, a) =>
                                 let fits <- F.same_formula(c, a)
                                 let ok <- structure_eq(y, Bracket(m, x))
                                 return fits && ok
@@ -1169,7 +1168,7 @@ recorded step with a different number of premises than subproofs) and `Unlicense
                                 return false
                     JoinR(d) =>
                         case shape
-                            Join(a, b) =>
+                            SL.Join(a, b) =>
                                 let chosen <- pick(d, a, b)
                                 let fits <- F.same_formula(c, chosen)
                                 let ok <- structure_eq(y, x)
@@ -1182,7 +1181,7 @@ recorded step with a different number of premises than subproofs) and `Unlicense
                             D.Some(a) =>
                                 let parts <- F.view(a)
                                 case parts
-                                    Product(m, b, d) =>
+                                    SL.Product(m, b, d) =>
                                         replaced(frame, Combine(m, Hyp(b), Hyp(d)), premise, goal)
                                     _ =>
                                         return false
@@ -1194,7 +1193,7 @@ recorded step with a different number of premises than subproofs) and `Unlicense
                             D.Some(a) =>
                                 let parts <- F.view(a)
                                 case parts
-                                    Diamond(m, b) =>
+                                    SL.Diamond(m, b) =>
                                         replaced(frame, Bracket(m, Hyp(b)), premise, goal)
                                     _ =>
                                         return false
@@ -1206,7 +1205,7 @@ recorded step with a different number of premises than subproofs) and `Unlicense
                             D.Some(a) =>
                                 let parts <- F.view(a)
                                 case parts
-                                    Unit =>
+                                    SL.Unit =>
                                         replaced(frame, Empty, premise, goal)
                                     _ =>
                                         return false
@@ -1218,7 +1217,7 @@ recorded step with a different number of premises than subproofs) and `Unlicense
                             D.Some(a) =>
                                 let parts <- F.view(a)
                                 case parts
-                                    Meet(b, e) =>
+                                    SL.Meet(b, e) =>
                                         let chosen <- pick(d, b, e)
                                         replaced(frame, Hyp(chosen), premise, goal)
                                     _ =>
@@ -1232,7 +1231,7 @@ recorded step with a different number of premises than subproofs) and `Unlicense
                                 let placed <- fills(frame, Bracket(m, Hyp(a)), x)
                                 let parts <- F.view(a)
                                 case parts
-                                    Box(n, b) =>
+                                    SL.Box(n, b) =>
                                         let mode <- F.same_mode(m, n)
                                         let after <- replaced(frame, Hyp(b), premise, goal)
                                         return placed && mode && after
@@ -1262,7 +1261,7 @@ recorded step with a different number of premises than subproofs) and `Unlicense
                         division_licensed(calc, d, frame, x, goal, first, second)
                     ProductR =>
                         case shape
-                            Product(m, a, b) =>
+                            SL.Product(m, a, b) =>
                                 let left <- F.same_formula(a1, a)
                                 let right <- F.same_formula(b1, b)
                                 let ok <- split_licensed(calc, m, x, l, r)
@@ -1271,7 +1270,7 @@ recorded step with a different number of premises than subproofs) and `Unlicense
                                 return false
                     MeetR =>
                         case shape
-                            Meet(a, b) =>
+                            SL.Meet(a, b) =>
                                 let left <- F.same_formula(a1, a)
                                 let right <- F.same_formula(b1, b)
                                 let same_left <- structure_eq(l, x)
@@ -1285,7 +1284,7 @@ recorded step with a different number of premises than subproofs) and `Unlicense
                             D.Some(a) =>
                                 let parts <- F.view(a)
                                 case parts
-                                    Join(b, e) =>
+                                    SL.Join(b, e) =>
                                         let one <- replaced(frame, Hyp(b), first, goal)
                                         let two <- replaced(frame, Hyp(e), second, goal)
                                         return one && two

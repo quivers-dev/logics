@@ -34,7 +34,7 @@ open Lc
 #! The type of each atom of a language of formulas.
 export signature AtomTypes
     family Formula : Type
-    define atom_type(a : Formula) : D.Option[Lambda.Type] !{}
+    define atom_type(a : Formula) : D.Option[Lc.Lambda.Type] !{}
 
 #! Why a formula or a certificate has no term.
 export family Untyped[Fm : Type] : Type
@@ -51,7 +51,7 @@ export module CurryHoward(F : SL.Formulas, A : AtomTypes with family Formula = F
     export module Calc = S.Sequents(F)
 
     #! The type of a formula.
-    export define type_of(a : F.Formula) : D.Result[Untyped[F.Formula], Lambda.Type] !{} =
+    export define type_of(a : F.Formula) : D.Result[Untyped[F.Formula], Lc.Lambda.Type] !{} =
         let shape <- F.view(a)
         case shape
             SL.Atomic =>
@@ -62,7 +62,7 @@ export module CurryHoward(F : SL.Formulas, A : AtomTypes with family Formula = F
                     D.None =>
                         return D.Err(UntypedAtom(a))
             SL.Unit =>
-                return D.Ok(Unit)
+                return D.Ok(Lc.Unit)
             SL.Residual(_, _, result, argument) =>
                 let x <- type_of(argument)
                 let r <- type_of(result)
@@ -82,19 +82,19 @@ export module CurryHoward(F : SL.Formulas, A : AtomTypes with family Formula = F
             SL.Box(_, x) =>
                 type_of(x)
 
-    define arrow(x : D.Result[Untyped[F.Formula], Lambda.Type], r : D.Result[Untyped[F.Formula], Lambda.Type]) : D.Result[Untyped[F.Formula], Lambda.Type] !{} =
+    define arrow(x : D.Result[Untyped[F.Formula], Lc.Lambda.Type], r : D.Result[Untyped[F.Formula], Lc.Lambda.Type]) : D.Result[Untyped[F.Formula], Lc.Lambda.Type] !{} =
         case (x, r)
             (D.Ok(tx), D.Ok(tr)) =>
-                return D.Ok(Arrow(tx, tr))
+                return D.Ok(Lc.Arrow(tx, tr))
             (D.Err(e), _) =>
                 return D.Err(e)
             (_, D.Err(e)) =>
                 return D.Err(e)
 
-    define product(x : D.Result[Untyped[F.Formula], Lambda.Type], y : D.Result[Untyped[F.Formula], Lambda.Type]) : D.Result[Untyped[F.Formula], Lambda.Type] !{} =
+    define product(x : D.Result[Untyped[F.Formula], Lc.Lambda.Type], y : D.Result[Untyped[F.Formula], Lc.Lambda.Type]) : D.Result[Untyped[F.Formula], Lc.Lambda.Type] !{} =
         case (x, y)
             (D.Ok(tx), D.Ok(ty)) =>
-                return D.Ok(Product(tx, ty))
+                return D.Ok(Lc.Product(tx, ty))
             (D.Err(e), _) =>
                 return D.Err(e)
             (_, D.Err(e)) =>
@@ -115,11 +115,11 @@ export module CurryHoward(F : SL.Formulas, A : AtomTypes with family Formula = F
                 leaves(y)
 
     #! The types of an antecedent's hypotheses, left to right.
-    export define context_types(x : Calc.Structure) : D.Result[Untyped[F.Formula], D.List[Lambda.Type]] !{} =
+    export define context_types(x : Calc.Structure) : D.Result[Untyped[F.Formula], D.List[Lc.Lambda.Type]] !{} =
         let ls <- leaves(x)
         each(ls)
     where
-        define each(xs : D.List[F.Formula]) : D.Result[Untyped[F.Formula], D.List[Lambda.Type]] !{} =
+        define each(xs : D.List[F.Formula]) : D.Result[Untyped[F.Formula], D.List[Lc.Lambda.Type]] !{} =
             case xs
                 D.Nil =>
                     return D.Ok(D.Nil)
@@ -189,27 +189,27 @@ terms does not fit the recorded rule, so it does not by itself check a certifica
                 let k <- Calc.width(left)
                 return n + k
 
-    define replace_at(xs : D.List[Lambda.Term], start : Int, n : Int, ys : D.List[Lambda.Term]) : D.List[Lambda.Term] !{} =
-        let prefix <- D.take[Lambda.Term](start, xs)
-        let suffix <- D.drop[Lambda.Term](start + n, xs)
-        let right <- D.append[Lambda.Term](ys, suffix)
-        D.append[Lambda.Term](prefix, right)
+    define replace_at(xs : D.List[Lc.Lambda.Term], start : Int, n : Int, ys : D.List[Lc.Lambda.Term]) : D.List[Lc.Lambda.Term] !{} =
+        let prefix <- D.take[Lc.Lambda.Term](start, xs)
+        let suffix <- D.drop[Lc.Lambda.Term](start + n, xs)
+        let right <- D.append[Lc.Lambda.Term](ys, suffix)
+        D.append[Lc.Lambda.Term](prefix, right)
 
-    define shift_all(xs : D.List[Lambda.Term]) : D.List[Lambda.Term] !{} =
+    define shift_all(xs : D.List[Lc.Lambda.Term]) : D.List[Lc.Lambda.Term] !{} =
         case xs
             D.Nil =>
                 return D.Nil
             D.Cons(t, rest) =>
-                let u <- Lambda.Term.shift(t, 0, 1)
+                let u <- Lc.Lambda.Term.shift(t, 0, 1)
                 let more <- shift_all(rest)
                 return D.Cons(u, more)
 
-    define terms_eq(xs : D.List[Lambda.Term], ys : D.List[Lambda.Term]) : Bool !{} =
+    define terms_eq(xs : D.List[Lc.Lambda.Term], ys : D.List[Lc.Lambda.Term]) : Bool !{} =
         case (xs, ys)
             (D.Nil, D.Nil) =>
                 return true
             (D.Cons(x, more), D.Cons(y, rest)) =>
-                let same <- Lambda.Term.eq(x, y)
+                let same <- Lc.Lambda.Term.eq(x, y)
                 if same then
                     terms_eq(more, rest)
                 else
@@ -217,12 +217,12 @@ terms does not fit the recorded rule, so it does not by itself check a certifica
             _ =>
                 return false
 
-    define permute(order : D.List[Int], xs : D.List[Lambda.Term]) : D.Option[D.List[Lambda.Term]] !{} =
+    define permute(order : D.List[Int], xs : D.List[Lc.Lambda.Term]) : D.Option[D.List[Lc.Lambda.Term]] !{} =
         case order
             D.Nil =>
                 return D.Some(D.Nil)
             D.Cons(i, rest) =>
-                let head <- D.nth[Lambda.Term](xs, i)
+                let head <- D.nth[Lc.Lambda.Term](xs, i)
                 let tail <- permute(rest, xs)
                 case (head, tail)
                     (D.Some(x), D.Some(ys)) =>
@@ -236,10 +236,10 @@ terms does not fit the recorded rule, so it does not by itself check a certifica
 
     # The terms after a structural step, read from conclusion to premise, at
     # position k, where `selected` is the conclusion's structure at the hole.
-    define reorder(law : Calc.Law, k : Int, selected : Calc.Structure, xs : D.List[Lambda.Term]) : D.Result[Untyped[F.Formula], D.List[Lambda.Term]] !{} =
+    define reorder(law : Calc.Law, k : Int, selected : Calc.Structure, xs : D.List[Lc.Lambda.Term]) : D.Result[Untyped[F.Formula], D.List[Lc.Lambda.Term]] !{} =
         let n <- Calc.width(selected)
-        let from_k <- D.drop[Lambda.Term](k, xs)
-        let block <- D.take[Lambda.Term](n, from_k)
+        let from_k <- D.drop[Lc.Lambda.Term](k, xs)
+        let block <- D.take[Lc.Lambda.Term](n, from_k)
         case law
             Calc.Associate(_) =>
                 return D.Ok(xs)
@@ -265,9 +265,9 @@ terms does not fit the recorded rule, so it does not by itself check a certifica
                 case selected
                     Calc.Combine(_, a, _) =>
                         let p <- Calc.width(a)
-                        let l <- D.take[Lambda.Term](p, block)
-                        let r <- D.drop[Lambda.Term](p, block)
-                        let swapped <- D.append[Lambda.Term](r, l)
+                        let l <- D.take[Lc.Lambda.Term](p, block)
+                        let r <- D.drop[Lc.Lambda.Term](p, block)
+                        let swapped <- D.append[Lc.Lambda.Term](r, l)
                         let result <- replace_at(xs, k, n, swapped)
                         return D.Ok(result)
                     _ =>
@@ -289,8 +289,8 @@ terms does not fit the recorded rule, so it does not by itself check a certifica
                 case selected
                     Calc.Combine(_, a, _) =>
                         let p <- Calc.width(a)
-                        let l <- D.take[Lambda.Term](p, block)
-                        let r <- D.drop[Lambda.Term](p, block)
+                        let l <- D.take[Lc.Lambda.Term](p, block)
+                        let r <- D.drop[Lc.Lambda.Term](p, block)
                         let same <- terms_eq(l, r)
                         if same then
                             let merged <- replace_at(xs, k, n, l)
@@ -302,24 +302,24 @@ terms does not fit the recorded rule, so it does not by itself check a certifica
             _ =>
                 return D.Err(NotStructural)
 
-    define project(k : Int, choose : D.Option[Bool], xs : D.List[Lambda.Term]) : D.Result[Untyped[F.Formula], D.List[Lambda.Term]] !{} =
-        let term <- D.nth[Lambda.Term](xs, k)
+    define project(k : Int, choose : D.Option[Bool], xs : D.List[Lc.Lambda.Term]) : D.Result[Untyped[F.Formula], D.List[Lc.Lambda.Term]] !{} =
+        let term <- D.nth[Lc.Lambda.Term](xs, k)
         case (term, choose)
             (D.Some(t), D.None) =>
-                let result <- replace_at(xs, k, 1, D.Cons(Fst(t), D.Cons(Snd(t), D.Nil)))
+                let result <- replace_at(xs, k, 1, D.Cons(Lc.Fst(t), D.Cons(Lc.Snd(t), D.Nil)))
                 return D.Ok(result)
             (D.Some(t), D.Some(true)) =>
-                let result <- replace_at(xs, k, 1, D.Cons(Fst(t), D.Nil))
+                let result <- replace_at(xs, k, 1, D.Cons(Lc.Fst(t), D.Nil))
                 return D.Ok(result)
             (D.Some(t), D.Some(false)) =>
-                let result <- replace_at(xs, k, 1, D.Cons(Snd(t), D.Nil))
+                let result <- replace_at(xs, k, 1, D.Cons(Lc.Snd(t), D.Nil))
                 return D.Ok(result)
             (D.None, _) =>
                 return D.Err(Mismatch)
 
     # The terms of the premise of a one-premise rule other than right
     # division.
-    define transform(inference : Calc.Inference, xs : D.List[Lambda.Term]) : D.Result[Untyped[F.Formula], D.List[Lambda.Term]] !{} =
+    define transform(inference : Calc.Inference, xs : D.List[Lc.Lambda.Term]) : D.Result[Untyped[F.Formula], D.List[Lc.Lambda.Term]] !{} =
         case inference
             Calc.ProductL(frame) =>
                 let k <- offset(frame)
@@ -348,7 +348,7 @@ terms does not fit the recorded rule, so it does not by itself check a certifica
 
     #! The term of a certificate for `s` whose hypotheses, left to right,
     #! denote the terms in `env`.
-    export define interpret(s : Calc.Sequent, p : Calc.Proof, env : D.List[Lambda.Term]) : D.Result[Untyped[F.Formula], Lambda.Term] !{} =
+    export define interpret(s : Calc.Sequent, p : Calc.Proof, env : D.List[Lc.Lambda.Term]) : D.Result[Untyped[F.Formula], Lc.Lambda.Term] !{} =
         let Calc.Entails(_, goal) = s
         case p
             Calc.Close =>
@@ -356,7 +356,7 @@ terms does not fit the recorded rule, so it does not by itself check a certifica
                     D.Cons(t, D.Nil) =>
                         return D.Ok(t)
                     D.Nil =>
-                        return D.Ok(Star)
+                        return D.Ok(Lc.Star)
                     _ =>
                         return D.Err(Mismatch)
             Calc.Apply(Calc.Premise(Calc.DivisionR(d), premise), child) =>
@@ -367,13 +367,13 @@ terms does not fit the recorded rule, so it does not by itself check a certifica
                         case ta
                             D.Ok(t) =>
                                 let shifted <- shift_all(env)
-                                let here = D.Cons(Lambda.Term.var(0), D.Nil)
+                                let here = D.Cons(Lc.Lambda.Term.var(0), D.Nil)
                                 let left <- is_leftward(d)
                                 let extended <- arrange(left, shifted, here)
                                 let body <- interpret(premise, child, extended)
                                 case body
                                     D.Ok(b) =>
-                                        return D.Ok(Lam(Given(t), b))
+                                        return D.Ok(Lc.Lam(Lc.Given(t), b))
                                     D.Err(e) =>
                                         return D.Err(e)
                             D.Err(e) =>
@@ -398,8 +398,8 @@ terms does not fit the recorded rule, so it does not by itself check a certifica
             Calc.Split(Calc.Premises(Calc.ProductR, one, two), first, second) =>
                 let Calc.Entails(l, _) = one
                 let n <- Calc.width(l)
-                let lefts <- D.take[Lambda.Term](n, env)
-                let rights <- D.drop[Lambda.Term](n, env)
+                let lefts <- D.take[Lc.Lambda.Term](n, env)
+                let rights <- D.drop[Lc.Lambda.Term](n, env)
                 paired(one, first, lefts, two, second, rights)
             Calc.Split(Calc.Premises(Calc.MeetR, one, two), first, second) =>
                 paired(one, first, env, two, second, env)
@@ -408,31 +408,31 @@ terms does not fit the recorded rule, so it does not by itself check a certifica
             _ =>
                 return D.Err(Mismatch)
     where
-        define arrange(left : Bool, terms : D.List[Lambda.Term], fresh : D.List[Lambda.Term]) : D.List[Lambda.Term] !{} =
+        define arrange(left : Bool, terms : D.List[Lc.Lambda.Term], fresh : D.List[Lc.Lambda.Term]) : D.List[Lc.Lambda.Term] !{} =
             if left then
-                D.append[Lambda.Term](fresh, terms)
+                D.append[Lc.Lambda.Term](fresh, terms)
             else
-                D.append[Lambda.Term](terms, fresh)
-        define paired(a : Calc.Sequent, pa : Calc.Proof, lefts : D.List[Lambda.Term], b : Calc.Sequent, pb : Calc.Proof, rights : D.List[Lambda.Term]) : D.Result[Untyped[F.Formula], Lambda.Term] !{} =
+                D.append[Lc.Lambda.Term](terms, fresh)
+        define paired(a : Calc.Sequent, pa : Calc.Proof, lefts : D.List[Lc.Lambda.Term], b : Calc.Sequent, pb : Calc.Proof, rights : D.List[Lc.Lambda.Term]) : D.Result[Untyped[F.Formula], Lc.Lambda.Term] !{} =
             let x <- interpret(a, pa, lefts)
             let y <- interpret(b, pb, rights)
             case (x, y)
                 (D.Ok(t), D.Ok(u)) =>
-                    return D.Ok(Pair(t, u))
+                    return D.Ok(Lc.Pair(t, u))
                 (D.Err(e), _) =>
                     return D.Err(e)
                 (_, D.Err(e)) =>
                     return D.Err(e)
-        define applied(left : Bool, start : Int, size : Int, env : D.List[Lambda.Term], minor : Calc.Sequent, minor_proof : Calc.Proof, major : Calc.Sequent, major_proof : Calc.Proof) : D.Result[Untyped[F.Formula], Lambda.Term] !{} =
+        define applied(left : Bool, start : Int, size : Int, env : D.List[Lc.Lambda.Term], minor : Calc.Sequent, minor_proof : Calc.Proof, major : Calc.Sequent, major_proof : Calc.Proof) : D.Result[Untyped[F.Formula], Lc.Lambda.Term] !{} =
             let fpos <- function_at(left, start, size)
             let apos <- argument_at(left, start)
-            let fn <- D.nth[Lambda.Term](env, fpos)
-            let suffix <- D.drop[Lambda.Term](apos, env)
-            let operands <- D.take[Lambda.Term](size, suffix)
+            let fn <- D.nth[Lc.Lambda.Term](env, fpos)
+            let suffix <- D.drop[Lc.Lambda.Term](apos, env)
+            let operands <- D.take[Lc.Lambda.Term](size, suffix)
             let a <- interpret(minor, minor_proof, operands)
             case (fn, a)
                 (D.Some(f), D.Ok(t)) =>
-                    let reduced <- replace_at(env, start, size + 1, D.Cons(App(f, t), D.Nil))
+                    let reduced <- replace_at(env, start, size + 1, D.Cons(Lc.App(f, t), D.Nil))
                     interpret(major, major_proof, reduced)
                 (D.None, _) =>
                     return D.Err(Mismatch)
@@ -449,19 +449,19 @@ terms does not fit the recorded rule, so it does not by itself check a certifica
             else
                 return start + 1
 
-    define variables(i : Int, n : Int) : D.List[Lambda.Term] !{} =
+    define variables(i : Int, n : Int) : D.List[Lc.Lambda.Term] !{} =
         if i >= n then
             return D.Nil
         else
             let rest <- variables(i + 1, n)
-            return D.Cons(Lambda.Term.var(i), rest)
+            return D.Cons(Lc.Lambda.Term.var(i), rest)
 
     #! The term of a certificate in a calculus, with one meaning for each
     #! hypothesis, left to right. The certificate is checked first.
-    export define meaning(calc : Calc.Calculus, s : Calc.Sequent, proof : Calc.Proof, terms : D.List[Lambda.Term]) : D.Result[Untyped[F.Formula], Lambda.Term] !{} =
+    export define meaning(calc : Calc.Calculus, s : Calc.Sequent, proof : Calc.Proof, terms : D.List[Lc.Lambda.Term]) : D.Result[Untyped[F.Formula], Lc.Lambda.Term] !{} =
         let Calc.Entails(x, _) = s
         let n <- Calc.width(x)
-        let k <- D.length[Lambda.Term](terms)
+        let k <- D.length[Lc.Lambda.Term](terms)
         if n != k then
             return D.Err(HypothesisCount(n, k))
         else
@@ -472,7 +472,7 @@ terms does not fit the recorded rule, so it does not by itself check a certifica
                 return D.Err(InvalidProof)
 
     #! The term of a certificate in the variables of its hypotheses.
-    export define term(premises : Calc.Structure, proof : Calc.Proof, conclusion : F.Formula) : D.Result[Untyped[F.Formula], Lambda.Term] !{} =
+    export define term(premises : Calc.Structure, proof : Calc.Proof, conclusion : F.Formula) : D.Result[Untyped[F.Formula], Lc.Lambda.Term] !{} =
         let types <- context_types(premises)
         let goal <- type_of(conclusion)
         case (types, goal)
@@ -496,26 +496,26 @@ to the list of its hypotheses' types, and a certificate to its term. `ToCurry` c
     family LambekContext : Type = Calc.Structure
     family Certificate : Type = Calc.Proof
     family Refusal : Type = Untyped[F.Formula]
-    family ChurchType : Type = Lambda.Type
+    family ChurchType : Type = Lc.Lambda.Type
 
     #! Certificates as Church terms.
     export module ToChurch
         export family Source : Type = LambekSource
         export family Target : Type = ChurchType
         export family SourceContext : Type = LambekContext
-        export family TargetContext : Type = D.List[Lambda.Type]
+        export family TargetContext : Type = D.List[Lc.Lambda.Type]
         export family SourceProof : Type = Certificate
-        export family TargetProof : Type = Lambda.Term
+        export family TargetProof : Type = Lc.Lambda.Term
         export family Problem : Type = Refusal
-        export define formula(a : F.Formula) : D.Result[Untyped[F.Formula], Lambda.Type] !{} =
+        export define formula(a : F.Formula) : D.Result[Untyped[F.Formula], Lc.Lambda.Type] !{} =
             type_of(a)
-        export define context(g : Calc.Structure) : D.Result[Untyped[F.Formula], D.List[Lambda.Type]] !{} =
+        export define context(g : Calc.Structure) : D.Result[Untyped[F.Formula], D.List[Lc.Lambda.Type]] !{} =
             context_types(g)
-        export define proof(g : Calc.Structure, p : Calc.Proof, a : F.Formula) : D.Result[Untyped[F.Formula], Lambda.Term] !{} =
+        export define proof(g : Calc.Structure, p : Calc.Proof, a : F.Formula) : D.Result[Untyped[F.Formula], Lc.Lambda.Term] !{} =
             term(g, p, a)
 
     #! Certificates as Curry terms.
-    export module ToCurry = T.ComposeProofs(ToChurch, Erase)
+    export module ToCurry = T.ComposeProofs(ToChurch, Lc.Erase)
 ```
 
 ## Tests
@@ -528,10 +528,10 @@ family LambekFormula : Type = K.Formula
 
 module LambekAtoms : AtomTypes
     export family Formula : Type = LambekFormula
-    export define atom_type(a : K.Formula) : D.Option[Lambda.Type] !{} =
+    export define atom_type(a : K.Formula) : D.Option[Lc.Lambda.Type] !{} =
         case a
             K.Atom(name) =>
-                return D.Some(Base(name))
+                return D.Some(Lc.Base(name))
             _ =>
                 return D.None
 
@@ -553,7 +553,7 @@ define under(y : K.Formula, x : K.Formula) : K.Formula !{} =
     return K.Slash(K.Leftward, K.Plain, x, y)
 
 # The term of the proof search finds, in the variables of the hypotheses.
-define found(calc : CH.Calc.Calculus, g : CH.Calc.Structure, goal : K.Formula) : D.Result[Untyped[K.Formula], Lambda.Term] !{} =
+define found(calc : CH.Calc.Calculus, g : CH.Calc.Structure, goal : K.Formula) : D.Result[Untyped[K.Formula], Lc.Lambda.Term] !{} =
     let result <- CH.Calc.prove(calc, CH.Calc.Entails(g, goal))
     case result
         CH.Calc.Proved(p) =>
@@ -561,10 +561,10 @@ define found(calc : CH.Calc.Calculus, g : CH.Calc.Structure, goal : K.Formula) :
         _ =>
             return D.Err(InvalidProof)
 
-define is_term(r : D.Result[Untyped[K.Formula], Lambda.Term], expected : Lambda.Term) : Bool !{} =
+define is_term(r : D.Result[Untyped[K.Formula], Lc.Lambda.Term], expected : Lc.Lambda.Term) : Bool !{} =
     case r
         D.Ok(t) =>
-            Lambda.Term.eq(t, expected)
+            Lc.Lambda.Term.eq(t, expected)
         D.Err(_) =>
             return false
 
@@ -575,8 +575,8 @@ define applications() : Bool * Bool !{} =
     let g <- under(y, x)
     let rightward <- found(CH.Calc.NL, CH.Calc.Combine(K.Plain, CH.Calc.Hyp(f), CH.Calc.Hyp(y)), x)
     let leftward <- found(CH.Calc.NL, CH.Calc.Combine(K.Plain, CH.Calc.Hyp(y), CH.Calc.Hyp(g)), x)
-    let one <- is_term(rightward, App(Lambda.Term.var(0), Lambda.Term.var(1)))
-    let two <- is_term(leftward, App(Lambda.Term.var(1), Lambda.Term.var(0)))
+    let one <- is_term(rightward, Lc.App(Lc.Lambda.Term.var(0), Lc.Lambda.Term.var(1)))
+    let two <- is_term(leftward, Lc.App(Lc.Lambda.Term.var(1), Lc.Lambda.Term.var(0)))
     return (one, two)
 
 test "application is application in either direction" =
@@ -595,15 +595,15 @@ define lifting_and_composition() : Bool * Bool !{} =
     let z <- c()
     let lift <- over(y, under(x, y))
     let lifted <- found(CH.Calc.NL, CH.Calc.Hyp(x), lift)
-    let expected = Lam(Given(Arrow(Base("a"), Base("b"))), App(Lambda.Term.var(0), Lambda.Term.var(1)))
+    let expected = Lc.Lam(Lc.Given(Lc.Arrow(Lc.Base("a"), Lc.Base("b"))), Lc.App(Lc.Lambda.Term.var(0), Lc.Lambda.Term.var(1)))
     let one <- is_term(lifted, expected)
     let l <- CH.Calc.associative()
     let f <- over(x, y)
     let g <- over(y, z)
     let fz <- over(x, z)
     let composed <- found(l, CH.Calc.Combine(K.Plain, CH.Calc.Hyp(f), CH.Calc.Hyp(g)), fz)
-    let body = App(Lambda.Term.var(1), App(Lambda.Term.var(2), Lambda.Term.var(0)))
-    let two <- is_term(composed, Lam(Given(Base("c")), body))
+    let body = Lc.App(Lc.Lambda.Term.var(1), Lc.App(Lc.Lambda.Term.var(2), Lc.Lambda.Term.var(0)))
+    let two <- is_term(composed, Lc.Lam(Lc.Given(Lc.Base("c")), body))
     return (one, two)
 
 define products() : Bool * Bool * Bool !{} =
@@ -611,11 +611,11 @@ define products() : Bool * Bool * Bool !{} =
     let y <- b()
     let unital = CH.Calc.With(CH.Calc.WithUnit, CH.Calc.NL)
     let paired <- found(CH.Calc.NL, CH.Calc.Combine(K.Plain, CH.Calc.Hyp(x), CH.Calc.Hyp(y)), K.Times(K.Plain, x, y))
-    let one <- is_term(paired, Pair(Lambda.Term.var(0), Lambda.Term.var(1)))
+    let one <- is_term(paired, Lc.Pair(Lc.Lambda.Term.var(0), Lc.Lambda.Term.var(1)))
     let swapped <- found(CH.Calc.With(CH.Calc.Exchange(K.Plain), CH.Calc.NL), CH.Calc.Hyp(K.Times(K.Plain, x, y)), K.Times(K.Plain, y, x))
-    let two <- is_term(swapped, Pair(Snd(Lambda.Term.var(0)), Fst(Lambda.Term.var(0))))
+    let two <- is_term(swapped, Lc.Pair(Lc.Snd(Lc.Lambda.Term.var(0)), Lc.Fst(Lc.Lambda.Term.var(0))))
     let unit <- found(unital, CH.Calc.Empty, K.One)
-    let three <- is_term(unit, Star)
+    let three <- is_term(unit, Lc.Star)
     return (one, two, three)
 
 define meets() : Bool !{} =
@@ -623,7 +623,7 @@ define meets() : Bool !{} =
     let y <- b()
     let additives = CH.Calc.With(CH.Calc.Additives, CH.Calc.NL)
     let shared <- found(additives, CH.Calc.Hyp(K.Meet(x, y)), K.Meet(y, x))
-    is_term(shared, Pair(Snd(Lambda.Term.var(0)), Fst(Lambda.Term.var(0))))
+    is_term(shared, Lc.Pair(Lc.Snd(Lc.Lambda.Term.var(0)), Lc.Fst(Lc.Lambda.Term.var(0))))
 
 test "lifting abstracts and composition shifts under the binder" =
     expect lifting_and_composition() == (true, true)
@@ -637,17 +637,17 @@ The translation refuses a disjunction and an untyped atom, and an expansion whos
 `meaning` checks the certificate and the number of meanings before it reads a term.
 
 ```qvr
-define disjunction(r : D.Result[Untyped[K.Formula], Lambda.Type]) : Bool !{} =
+define disjunction(r : D.Result[Untyped[K.Formula], Lc.Lambda.Type]) : Bool !{} =
     case r
         D.Err(Disjunction(_)) =>
             return true
         _ =>
             return false
 
-define is_type(r : D.Result[Untyped[K.Formula], Lambda.Type], expected : Lambda.Type) : Bool !{} =
+define is_type(r : D.Result[Untyped[K.Formula], Lc.Lambda.Type], expected : Lc.Lambda.Type) : Bool !{} =
     case r
         D.Ok(t) =>
-            Lambda.Type.eq(t, expected)
+            Lc.Lambda.Type.eq(t, expected)
         D.Err(_) =>
             return false
 
@@ -657,7 +657,7 @@ define refusals() : Bool * Bool * Bool * Bool !{} =
     let join <- CH.type_of(K.Join(x, y))
     let one <- disjunction(join)
     let named <- CH.type_of(K.Times(K.Plain, x, K.Diamond(K.Plain, K.One)))
-    let two <- is_type(named, Product(Base("a"), Unit))
+    let two <- is_type(named, Lc.Product(Lc.Base("a"), Lc.Unit))
     let calc = CH.Calc.With(CH.Calc.Expand(K.Plain), CH.Calc.NL)
     let s = CH.Calc.Entails(CH.Calc.Combine(K.Plain, CH.Calc.Hyp(x), CH.Calc.Hyp(x)), x)
     let result <- CH.Calc.prove(calc, s)
@@ -668,10 +668,10 @@ define refusals() : Bool * Bool * Bool * Bool !{} =
 define unequal(calc : CH.Calc.Calculus, s : CH.Calc.Sequent, result : CH.Calc.Result) : Bool !{} =
     case result
         CH.Calc.Proved(p) =>
-            let different <- CH.meaning(calc, s, p, D.Cons(Const("j"), D.Cons(Const("k"), D.Nil)))
-            let same <- CH.meaning(calc, s, p, D.Cons(Const("j"), D.Cons(Const("j"), D.Nil)))
+            let different <- CH.meaning(calc, s, p, D.Cons(Lc.Const("j"), D.Cons(Lc.Const("k"), D.Nil)))
+            let same <- CH.meaning(calc, s, p, D.Cons(Lc.Const("j"), D.Cons(Lc.Const("j"), D.Nil)))
             case (different, same)
-                (D.Err(UnequalCopies), D.Ok(Const("j"))) =>
+                (D.Err(UnequalCopies), D.Ok(Lc.Const("j"))) =>
                     return true
                 _ =>
                     return false
@@ -681,8 +681,8 @@ define unequal(calc : CH.Calc.Calculus, s : CH.Calc.Sequent, result : CH.Calc.Re
 define miscounted(calc : CH.Calc.Calculus, s : CH.Calc.Sequent, result : CH.Calc.Result) : Bool !{} =
     case result
         CH.Calc.Proved(p) =>
-            let short <- CH.meaning(calc, s, p, D.Cons(Const("j"), D.Nil))
-            let invalid <- CH.meaning(CH.Calc.NL, s, p, D.Cons(Const("j"), D.Cons(Const("j"), D.Nil)))
+            let short <- CH.meaning(calc, s, p, D.Cons(Lc.Const("j"), D.Nil))
+            let invalid <- CH.meaning(CH.Calc.NL, s, p, D.Cons(Lc.Const("j"), D.Cons(Lc.Const("j"), D.Nil)))
             case (short, invalid)
                 (D.Err(HypothesisCount(2, 1)), D.Err(InvalidProof)) =>
                     return true
@@ -702,10 +702,10 @@ its erasure to a Curry proof. Entailment is preserved but not reflected: $b \cir
 $\mathbf{NL}$, and its image $b, b \to a \vdash a$ holds intuitionistically, since the image forgets order.
 
 ```qvr
-module NLToChurch = T.ProofLaws(K.NL, Church, CH.ToChurch)
-module LToChurch = T.ProofLaws(K.Lambek, Church, CH.ToChurch)
-module LToCurry = T.ProofLaws(K.Lambek, Curry, CH.ToCurry)
-module NLEntailment = T.EntailmentLaws(K.NL, Church, CH.ToChurch)
+module NLToChurch = T.ProofLaws(K.NL, Lc.Church, CH.ToChurch)
+module LToChurch = T.ProofLaws(K.Lambek, Lc.Church, CH.ToChurch)
+module LToCurry = T.ProofLaws(K.Lambek, Lc.Curry, CH.ToCurry)
+module NLEntailment = T.EntailmentLaws(K.NL, Lc.Church, CH.ToChurch)
 
 define judgments() : D.List[CH.Calc.Structure * K.Formula] !{} =
     let x <- a()
@@ -770,7 +770,7 @@ define entailment() : Bool * Bool !{} =
     let two <- fails(reflected)
     return (one, two)
 
-test "certificates translate to Church and Curry proofs" =
+test "certificates translate to Lc.Church and Lc.Curry proofs" =
     expect proofs_preserved() == (true, true, true, 5, 6)
 
 test "entailment is preserved and not reflected" =

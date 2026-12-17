@@ -5,5 +5,5 @@ quivers = ">=0.90"
 modules = ["linear_logic", "linear_logic.first_order", "linear_logic.lambek"]
 
 [dependencies]
-logic = "0.1.0"
-substructural_logic = "0.1.0"
+logic = { version = "0.1.0", package = "@did:plc:f5ikyd5ukm7tugfwrqb5mbpq/logic" }
+substructural_logic = { version = "0.1.0", package = "@did:plc:f5ikyd5ukm7tugfwrqb5mbpq/substructural_logic" }

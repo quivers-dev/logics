@@ -1,5 +1,7 @@
 # References
 
+- Atkey, R. (2009). Parameterised notions of computation. *Journal of Functional Programming*, 19(3–4), 335–376. [doi:10.1017/S095679680900728X](https://doi.org/10.1017/S095679680900728X)
+  Cited in [`context_updates.update`](context_updates/update.qvr.md).
 - Groenendijk, J., & Stokhof, M. (1991). Dynamic predicate logic. *Linguistics and Philosophy*, 14(1), 39–100. [doi:10.1007/BF00628304](https://doi.org/10.1007/BF00628304)
   Cited in [`context_updates`](context_updates.qvr.md).
 - Grove, J., & White, A. S. (2025). Factivity, presupposition projection, and the role of discrete knowledge in gradient inference judgments. *Natural Language Semantics*, 34(1), 1–45. [doi:10.1007/s11050-025-09244-9](https://doi.org/10.1007/s11050-025-09244-9)

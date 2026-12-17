@@ -1,16 +1,41 @@
 # Typed context updates
 
-A context update takes a state and returns a value with a successor
-state. The input and output can have different types. For instance,
-introducing a referent or opening a question can add a field to the
-state that a subsequent update can read. The result type keeps the
-value and the state in separate fields even if either is a product.
+A context update takes a state and returns a value with a successor state. In
+many semantic theories the two states differ in kind: introducing a referent
+or asking a question makes available something that was not available before,
+and an expression that depends on it is interpretable only afterwards. This
+module records the difference in the types of updates, so that an update
+that needs a referent cannot be composed with a state that lacks one.
 
-Two updates compose when the first update's successor type agrees with
-the second update's input type. The continuation can use both the first
-value and its successor state. The same composition works for a finite
-world model or for a state that contains a law or a grammar-specific
-record.
+An update from states of type $\sigma$ to states of type $\sigma'$ that
+returns a value of type $\alpha$ has the type
+
+$$\mathcal{U}(\sigma, \sigma', \alpha) = \sigma \to \alpha \times \sigma'.$$
+
+This is the state monad of the [dynamic
+meanings](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus/state.qvr.md)
+in `lambda_calculus`, without the probability monad and with separate types
+for the two states. [Atkey (2009)](https://doi.org/10.1017/S095679680900728X)
+calls such structures *parameterised monads*.
+
+## Composing updates
+
+Two updates compose when the successor type of the first is the input type of
+the second. The second may depend on the value the first returns, so it is
+given as a function $k$ from that value to an update:
+
+$$(u \mathbin{;} k)(s) = k(a)(s'), \quad\text{where } u(s) = (a, s').$$
+
+This is `then_with`. `map_value` applies a function to the returned value and
+leaves the successor state alone. Composition is associative,
+
+$$(u \mathbin{;} k) \mathbin{;} l = u \mathbin{;} (\lambda a.\ k(a) \mathbin{;} l),$$
+
+so the meaning of a discourse does not depend on how its updates are grouped,
+whatever the types of the intermediate states. The workspace's [Lean
+development](https://github.com/quivers-dev/semantics/blob/main/checks/lean/SemanticOperations.lean)
+proves this law. Nothing in the definitions restricts what a state contains:
+it can be a set of worlds, a law, or a record specific to a grammar.
 
 ```qvr
 #! A returned value and the state that would be available to the next update.
@@ -45,10 +70,12 @@ where
         continuation(middle)
 ```
 
-A grammar may introduce a name into the state, and an interpretation can
-consult it in the next update. Here the first transition introduces a
-referent into a typed context. The continuation compares the referent
-with the name it was given and records whether they agree.
+## Example
+
+In the example, the first update introduces a referent, and so takes an empty
+context to one with a referent. The second compares that referent with the
+name returned by the first and records whether they agree. Running the second
+on the empty context would be a type error.
 
 ```qvr
 family Empty : Type
@@ -81,3 +108,7 @@ define sample() : Bool !{} =
 ```qvr example
 expect sample() == true
 ```
+
+## References
+
+- Atkey, R. (2009). Parameterised notions of computation. *Journal of Functional Programming*, 19(3–4), 335–376. [doi:10.1017/S095679680900728X](https://doi.org/10.1017/S095679680900728X)

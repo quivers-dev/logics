@@ -13,22 +13,32 @@ This module represents a finite common ground as a vector of world log
 masses that need not be normalized. Conditioning on a proposition sets the
 mass of every excluded world to zero ($-\infty$ in log space) and leaves the
 others as they are. Normalization is deferred to the point where a
-probability is read, so a sequence of assertions costs one pass over the
-worlds each and no division. The conversation's operations are exposed as
-an effect, `Ground`, so that a meaning can read and update the common
-ground without receiving it as an argument, and two handlers interpret the
-effect.
+probability is read. The conversation's operations are also available as an
+effect, `Ground`, through which a meaning can read and update the common
+ground without receiving it as an argument.
 
 ## Conditioning
 
 `restrict_weights` conditions log masses on a proposition, given as a
-Boolean vector over worlds. `conditional_mass` reads the probability of an
-event given the evidence: it returns the log of the evidence's total mass
-and the log of the event's conditional probability, or `Impossible` when the
-evidence has no mass, so that a caller can tell a contradictory context
-apart from an improbable event.
+Boolean vector over worlds. For a mass function $m$ and a proposition $A$, it
+returns
 
-$$\log P(E \mid A) = \log \sum_{w \in A \cap E} m(w) - \log \sum_{w \in A} m(w)$$
+$$(m|_A)(w) = \begin{cases} m(w) & w \in A\\ 0 & w \notin A.\end{cases}$$
+
+Since $(m|_A)|_B = m|_{A \cap B}$, a sequence of assertions has the same effect
+in any order, and asserting a proposition twice has the effect of asserting
+it once, as on the set-based view of the common ground. Where $m$ gives
+positive mass to every world, the worlds with positive mass after the
+assertions are exactly those in the intersection of the asserted
+propositions.
+
+`conditional_mass` reads the probability of an event $E$ given evidence $A$,
+
+$$\log P(E \mid A) = \log \sum_{w \in A \cap E} m(w) - \log \sum_{w \in A} m(w).$$
+
+It returns the log of the evidence's total mass together with this value, or
+`Impossible` when the evidence has no mass, so that a caller can tell a
+contradictory context apart from an improbable event.
 
 ```qvr
 #! Condition the world log masses `weights` on `evidence`.
@@ -117,8 +127,8 @@ export effect Ground[n : Nat, Question : Type, Lexical : Type]
 `update` interprets the effect by state passing: it holds the current
 masses, answers `read` with them, and conditions them on each assertion.
 `audit` does the same and also counts the assertions, returning the count
-with the result, which a test or a model comparison can use to check how
-many updates an interpretation performed.
+with the result, so that a test can check how many updates an interpretation
+performed.
 
 ```qvr
 #! Interpret `Ground` by conditioning the held masses on each assertion.

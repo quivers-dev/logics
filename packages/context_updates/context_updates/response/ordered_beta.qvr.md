@@ -1,6 +1,6 @@
 # Ordered beta responses
 
-A bounded response scale piles up mass at its ends: many participants
+Responses on a bounded scale often pile up at its ends, where participants
 move a slider all the way to *certainly not* or *certainly*. A beta law
 cannot represent this, since it gives each end probability zero, and a
 censored normal law, as in the [slider module](slider.qvr.md), ties the
@@ -16,7 +16,8 @@ P(1) = \sigma(\eta - k_2),$$
 
 where $\sigma$ is the logistic function. An interior response is then
 distributed as $\mathrm{Beta}(\mu\phi, (1-\mu)\phi)$ with mean
-$\mu = \sigma(\eta)$ and concentration $\phi$. A semantic theory determines
+$\mu = \sigma(\eta)$ and concentration $\phi$, so that a single predictor moves
+both the point masses and the interior mean. A semantic theory determines
 $\eta$, for instance as the log odds of the answer *yes*, and the
 cutpoints and concentration describe how participants use the scale.
 

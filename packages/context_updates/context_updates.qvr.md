@@ -14,19 +14,19 @@ discussion](context_updates/qud.qvr.md); and whatever further information the
 interpretation of a particular fragment needs, such as the referents
 available to pronouns or the standards of gradable adjectives.
 
-This module defines the discourse state and the three moves that change it:
+This module defines the discourse state and three moves that change it:
 assertion, which conditions the common ground on what is asserted; asking,
 which pushes a question; and popping a question once it has been answered.
 Each part of the state has a type parameter, so the same moves serve a
 common ground of finitely many weighted worlds and one given by a
-continuous law, and the type of the question stack records every question
-on it.
+continuous law. The type of the question stack records every question on it.
 
 ## The state
 
 `State[Worlds, Stack, Context]` holds a common ground of type `Worlds`, a
-question stack of type `Stack`, and a context of type `Context`. `initial`
-starts a discourse with an empty stack.
+question stack of type `Stack`, and a context of type `Context`. We write a
+state as a triple $\langle m, q, \kappa\rangle$ and the empty stack as
+$\varepsilon$, so that `initial` returns $\langle m, \varepsilon, \kappa\rangle$.
 
 ```qvr
 import context_updates.ground as Ground
@@ -44,15 +44,20 @@ export define initial[Worlds : Type, Context : Type](worlds : Worlds, context : 
 ## Asserting
 
 An assertion is interpreted in the current state, and its meaning may
-change the state as it is interpreted: a pronoun may introduce a referent,
-an embedded question may be pushed. `assert` takes the meaning as a
-function from a state to evidence and a successor state, then conditions
-the common ground of the successor on the evidence. How the common ground
-is conditioned depends on what the common ground is, so `assert` also
-takes the restriction as a function: for finite worlds it is
-`Ground.restrict_weights`, and for a continuous law it might restrict the
-law's support. Because the meaning may push or pop questions, the stack
-type after the assertion, `After`, may differ from the type before it.
+change the state as it is interpreted: an indefinite may introduce a
+referent, for instance. `assert` takes the meaning $\varphi$ as a function from
+a state to evidence $E$ and a successor state, then conditions the common
+ground of the successor on the evidence:
+
+$$\frac{\varphi(c) = (E,\ \langle m, q, \kappa\rangle)}
+{\mathsf{assert}(c, \varphi, \rho) = \langle \rho(m, E),\ q,\ \kappa\rangle}$$
+
+How the common ground is conditioned depends on what it is, so `assert` also
+takes the restriction $\rho$ as a function. For finite worlds, $\rho$ is
+[`restrict_weights`](context_updates/ground.qvr.md#conditioning), and for a
+continuous law it might restrict the law's support. Since the meaning may
+push or pop questions, the stack type after the assertion, `After`, may
+differ from the type before it.
 
 `assert_mask` is the special case of a finite common ground and a
 proposition that is already known, which conditions without interpreting
@@ -85,8 +90,12 @@ export define assert[Worlds : Type, Evidence : Type, Before : Type, After : Type
 Asking interprets a question meaning in the current state and pushes its
 denotation on the stack of the state that meaning returns. The stack's type
 grows by a frame of the question's type. Popping returns the top question
-and the state without it; a response model pops the question a participant
-answers and reads its answer from the common ground.
+and the state without it, so that popping undoes pushing:
+
+$$\mathsf{pop}(\mathsf{push}(\langle m, q, \kappa\rangle, Q)) = (Q, \langle m, q, \kappa\rangle).$$
+
+A [response model](context_updates/response.qvr.md) pops the question that a
+participant answers and reads its answer from the common ground.
 
 ```qvr
 #! Push `question` on the stack of `state`.
@@ -115,12 +124,13 @@ export define pop_question[Worlds : Type, Top : Type, Stack : Type, Context : Ty
 
 ## A finite discourse
 
-The discourse below has three worlds. A polar question, *is it $w_1$ or
-$w_2$?*, is pushed; then an assertion that excludes $w_1$ is interpreted,
-and its meaning also records in the context that it has been interpreted;
-then a question whose denotation is a real number per world is asked. The
-stack ends with two frames of different types, and unwinding it returns both
-questions at their own types and the context the assertion left.
+The discourse below has three worlds and three moves. First, a polar
+question, *is it $w_1$ or $w_2$?*, is pushed. Second, an assertion that
+excludes $w_1$ is interpreted, and its meaning also records in the context
+that it has been interpreted. Third, a question whose denotation assigns a
+real number to each world is asked. The stack ends with two frames of
+different types, and unwinding it returns both questions at their own types,
+together with the context that the assertion left.
 
 ```qvr
 family PolarStack : Type = Qud.Frame[Bool[Fin 3], Qud.Empty]
@@ -181,9 +191,13 @@ The same moves apply when the common ground is a law over a continuous
 quantity. Below, the common ground is a normal law over a height; the
 question asked is a function of the height that reads an offset from the
 context when it is asked; and the assertion that the height lies in
-$[0, 1]$ conditions the law by restricting and renormalizing it. The popped
-question keeps the offset it captured, even though the assertion changed the
-context afterwards.
+$[0, 1]$ conditions the law by restricting and renormalizing it,
+
+$$\rho(p, [a, b])(h) = \frac{p(h)\,[a \leq h \leq b]}{\int_a^b p(h')\,\mathrm{d}h'}.$$
+
+The finite case instead leaves the masses unnormalized. The popped question
+keeps the offset it captured, though the assertion changed the context
+afterwards.
 
 ```qvr
 family Interval : Type

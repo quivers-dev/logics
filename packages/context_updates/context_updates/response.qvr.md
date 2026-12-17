@@ -12,27 +12,27 @@ part, which pops the question and reads its answer at each world the common
 ground supports; and a measurement part, a law over observed reports given
 an answer, which describes how participants use the response scale.
 
-This module provides both parts for the [discourse states](https://github.com/quivers-dev/semantics/tree/main/packages/context_updates)
-of the `discourse` package. For a finite common ground and a degree
-question, `respond` turns the final state into a law over degrees, and
-`response_log_density` and `sample_response` score and generate reports
-under it. For a common ground given by a continuous law and a question
-given by a function of the world, `world_report_log_density` and
-`sample_world_report` do the same jointly with the world. The measurement
-part is any function from an answer to a law, so the same semantics can be
-fit with a [slider](response/slider.qvr.md), an [ordered beta
+This module reads the semantic part from a [discourse
+state](../context_updates.qvr.md) and takes the measurement part as a
+parameter, any function from an answer to a law. For a finite common ground
+and a degree question, `respond` turns the final state into a law over
+degrees, and `response_log_density` and `sample_response` score and generate
+reports under it. For a common ground given by a continuous law and a
+question given by a function of the world, `world_report_log_density` and
+`sample_world_report` do the same jointly with the world. The same semantics
+can thus be fit with a [slider](response/slider.qvr.md), an [ordered beta
 law](response/ordered_beta.qvr.md), or a binary judgment.
 
 ## Mixing in log space
 
 A finite response law is a mixture over worlds, and its density is a sum
 of products of world masses and report densities. In log space the sum is
-a [log-sum-exp](https://en.wikipedia.org/wiki/LogSumExp). `log_add` adds two
-log masses, and treats the log of zero as the identity, so that a world
-without mass contributes nothing and never evaluates its report law. This
-matters when a world's degree would give the report law an invalid
-parameter, such as a negative scale: the world has been excluded, and its
-parameter must not be computed with.
+a [log-sum-exp](https://en.wikipedia.org/wiki/LogSumExp). `log_add` computes
+it for two terms,
+
+$$\log(e^a + e^b) = \max(a, b) + \log\!\big(1 + e^{-|a - b|}\big),$$
+
+and treats $-\infty$, the log of zero, as the identity.
 
 ```qvr
 import context_updates as D
@@ -70,9 +70,14 @@ expect zero_plus_half() == 0.5 within 1e-12
 A degree question asks for the greatest degree $d$ such that something
 holds to degree $d$, as in *how tall is Jo?* or *how likely is it that Jo
 left?*. Over finitely many worlds, the question is determined by its
-answer in each world, a vector of bounds, and it denotes the family of
-propositions $\{w : \mathit{bound}(w) \geq d\}$ indexed by $d$.
-`holds` computes the proposition for one degree.
+answer in each world, a vector $\delta$ of bounds, and it denotes the family
+of propositions
+
+$$d \mapsto \{w : \delta(w) \geq d\},$$
+
+whose members shrink as $d$ grows. The answer is recovered from the family as
+$\delta(w) = \max\{d : w \in \{w' : \delta(w') \geq d\}\}$. `holds` computes the
+proposition for one degree.
 
 ```qvr
 #! A degree question over `n` worlds, given by its answer in each world.
@@ -98,11 +103,14 @@ expect at_least_half() == [false, true, true]
 ## The law of the answer
 
 `respond` pops a degree question from a discourse state and pairs the
-answer in each world with that world's normalized log mass. The result is
-a law over degrees in which worlds with equal answers contribute to the
-same degree. When the common ground has no mass, as after contradictory
-assertions, the result is `NoWorlds`, which assigns every report
-probability zero.
+answer in each world with that world's normalized log mass. The result
+represents the [pushforward](https://en.wikipedia.org/wiki/Pushforward_measure)
+of the common ground $m$ along $\delta$,
+
+$$P(d) = \sum_{w\,:\,\delta(w) = d} \frac{m(w)}{\sum_{w'} m(w')}.$$
+
+When the common ground has no mass, as after contradictory assertions, the
+result is `NoWorlds`, which assigns every report probability zero.
 
 ```qvr
 #! A law over degrees: the answer in each world and its log probability,
@@ -129,9 +137,11 @@ export define respond[n : Nat, Rest : Type, Context : Type](state : D.State[Real
 Given a law over degrees and a report law for each degree, the density of
 an observed report $y$ marginalizes the worlds:
 
-$$p(y) = \sum_{w} P(w)\, p(y \mid \mathit{bound}(w)).$$
+$$p(y) = \sum_{w} P(w)\, p(y \mid \delta(w)).$$
 
-`response_log_density` computes its log, skipping worlds of zero mass.
+`response_log_density` computes its log. It skips a world of zero mass without
+building its report law, since an excluded world's degree may be an invalid
+parameter for that law, such as a negative scale.
 `sample_response` generates a report by drawing a world from the common
 ground and then a report from that world's law, at two named sites, so that
 an inference algorithm can condition on either. The draws are performed

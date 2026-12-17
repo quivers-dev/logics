@@ -8,19 +8,30 @@ needs a law over recorded positions given that quantity. This module
 gives such a law for a slider with `levels` positions $1, \ldots, L$, read
 as the points $0, 1/(L-1), \ldots, 1$ of the unit interval.
 
-A recorded position $r$ stands for the bin of latent values nearest to its
-point, the interval $[(r - 1.5)/(L-1), (r - 0.5)/(L-1)]$. The latent value
-is normal around the predicted location, and the probability of $r$ is the
-mass of its bin. The two ends of the scale need a decision about the
-latent mass outside $[0, 1]$, and the module offers two:
+## Recorded positions
 
-- **Censoring.** The ends absorb the tails: position $1$ receives all mass
-  below its upper edge, and position $L$ all mass above its lower edge. This
-  models a slider that stops at its ends, so that a participant who would
-  have gone further records an end.
+A recorded position $r$ stands for the bin of latent values nearest to its
+point, the interval $[a_r, b_r]$ with
+
+$$a_r = \frac{r - 1.5}{L - 1} \qquad\text{and}\qquad b_r = \frac{r - 0.5}{L - 1}.$$
+
+The latent value is normal with mean $\mu$, the predicted location, and
+standard deviation $\sigma$, and the probability of $r$ is the mass of its
+bin. Write $F(x) = \Phi((x - \mu)/\sigma)$. The latent law gives some mass to
+values outside $[0, 1]$, and the module offers two treatments of it:
+
+- **Censoring.** The ends absorb the tails:
+
+  $$P(r) = \begin{cases} F(b_1) & r = 1\\ F(b_r) - F(a_r) & 1 < r < L\\ 1 - F(a_L) & r = L.\end{cases}$$
+
+  This models a slider that stops at its ends, so that a participant who
+  would have gone further records an end.
 - **Truncation.** The latent law is restricted to $[0, 1]$ and
-  renormalized, and each bin is clipped to the interval. This models
-  participants who never intend a value outside the scale.
+  renormalized, and each bin is clipped to the interval:
+
+  $$P(r) = \frac{F(\min(1, b_r)) - F(\max(0, a_r))}{F(1) - F(0)}.$$
+
+  This models participants who never intend a value outside the scale.
 
 ```qvr
 import context_updates.response as R
@@ -53,10 +64,10 @@ export define bin_mass(rating : Int, levels : Int, mean : Real, scale : Real, bo
             return weight_value(log_mass(Restrict(base=base, low=lower, high=upper))) - support
 ```
 
-Under censoring the masses of all positions sum to one, because the bins
-and the two tails partition the real line. Under truncation they also sum
-to one, because the clipped bins partition $[0, 1]$. The examples check
-both on a five-position slider.
+The masses of all positions sum to one in both cases, since the bins and the
+two tails cover the real line without overlap and the clipped bins cover
+$[0, 1]$. The examples check both on a five-position slider, and censoring on
+one with a hundred positions.
 
 ```qvr
 define total(levels : Int, mean : Real, scale : Real, bounds : Bounds, rating : Int, accumulated : Real) : Real !{} =
@@ -82,13 +93,16 @@ When the question is polar, the semantic law is a pair of log masses for
 
 - **Answer mixture.** The participant answers the question, *no* or *yes*,
   with the semantic probabilities, and reports around the location for that
-  answer. The law of a rating is a two-component mixture.
+  answer: $P(r) = P(\mathit{no})\,P(r \mid \mu = \mathit{low}) + P(\mathit{yes})\,P(r \mid \mu = \mathit{high})$.
 - **Probability centred.** The participant reports the probability of
-  *yes*, placed between the two locations, as
-  $\mathit{low} + P(\mathit{yes})(\mathit{high} - \mathit{low})$.
+  *yes*, placed between the two locations:
+  $\mu = \mathit{low} + P(\mathit{yes})(\mathit{high} - \mathit{low})$.
 
-The two links make different predictions about the shape of the response
-distribution, bimodal or unimodal, and so can be compared on data. A
+The two links can be compared on data, since they differ in the shape they
+predict. When the two locations are far apart relative to $\sigma$ and both
+answers have substantial probability, the latent value has a peak near each
+location under the mixture, while under the centred link it has a single peak
+between them. A
 rating outside the scale, a non-positive scale, or `low` above `high` has
 probability zero.
 

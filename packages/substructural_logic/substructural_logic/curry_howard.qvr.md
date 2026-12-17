@@ -614,8 +614,8 @@ define products() : Bool * Bool * Bool !{} =
     let one <- is_term(paired, Lc.Pair(Lc.Lambda.Term.var(0), Lc.Lambda.Term.var(1)))
     let swapped <- found(CH.Calc.With(CH.Calc.Exchange(K.Plain), CH.Calc.NL), CH.Calc.Hyp(K.Times(K.Plain, x, y)), K.Times(K.Plain, y, x))
     let two <- is_term(swapped, Lc.Pair(Lc.Snd(Lc.Lambda.Term.var(0)), Lc.Fst(Lc.Lambda.Term.var(0))))
-    let unit <- found(unital, CH.Calc.Empty, K.One)
-    let three <- is_term(unit, Lc.Star)
+    let star <- found(unital, CH.Calc.Empty, K.One)
+    let three <- is_term(star, Lc.Star)
     return (one, two, three)
 
 define meets() : Bool !{} =

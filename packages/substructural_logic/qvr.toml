@@ -2,7 +2,8 @@
 name = "substructural_logic"
 version = "0.1.0"
 quivers = ">=0.90"
-modules = ["substructural_logic", "substructural_logic.sequents", "substructural_logic.lambek"]
+modules = ["substructural_logic", "substructural_logic.sequents", "substructural_logic.lambek", "substructural_logic.count", "substructural_logic.curry_howard"]
 
 [dependencies]
 logic = "0.1.0"
+lambda_calculus = "0.1.0"

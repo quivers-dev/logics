@@ -135,6 +135,14 @@ define points(vals : D.List[String * D.List[Int]], name : String) : D.Option[D.L
             else
                 points(rest, name)
 
+# i divided by a positive n, rounded down, by repeated subtraction.
+define quotient(i : Int, n : Int) : Int !{} =
+    if i < n then
+        return 0
+    else
+        let rest <- quotient(i - n, n)
+        return rest + 1
+
 define both(x : D.Option[Bool], y : D.Option[Bool]) : D.Option[Bool] !{} =
     case (x, y)
         (D.Some(a), D.Some(b)) =>
@@ -213,7 +221,7 @@ define some_split(m : Groupoid, x : Formula, y : Formula, z : Int, i : Int, n : 
     if i >= n * n then
         return D.Some(false)
     else
-        let p = i / n
+        let p <- quotient(i, n)
         let q = i % n
         let hit <- times(m, p, q)
         let left <- inside(m, x, p)
@@ -240,7 +248,7 @@ where
         if i >= size * size then
             return D.Some(false)
         else
-            let p = i / size
+            let p <- quotient(i, size)
             let q = i % size
             let hit <- times(g, p, q)
             let left <- inside_structure(g, l, p)

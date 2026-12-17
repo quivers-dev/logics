@@ -34,7 +34,7 @@ import std.data as D
 import substructural_logic as SL
 
 #! Cut-free sequent calculi over a language of formulas.
-export module Sequents(F : Formulas)
+export module Sequents(F : SL.Formulas)
     export family Pattern : Type
         constructor Slot : Int -> Pattern
         constructor Fork : F.Mode * Pattern * Pattern -> Pattern
@@ -1302,8 +1302,8 @@ recorded step with a different number of premises than subproofs) and `Unlicense
         case proof
             Close =>
                 let identity <- licensed(calc, s, Identity)
-                let unit <- licensed(calc, s, UnitR)
-                if identity || unit then
+                let empty_unit <- licensed(calc, s, UnitR)
+                if identity || empty_unit then
                     return D.None
                 else
                     return D.Some(At(path, s, CannotClose))

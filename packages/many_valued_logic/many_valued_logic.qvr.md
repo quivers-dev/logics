@@ -3,11 +3,12 @@
 A many-valued logic gives a formula one of several truth values, and its consequence relation says which values the
 premises and the conclusion of a valid judgment must take. Logics of this kind differ in two independent ways: in the
 algebra of truth values that interprets the connectives, and in the *standards* a premise and a conclusion must meet.
-Strong Kleene logic K3 requires every premise and the conclusion to be true. The logic of paradox LP requires only
-that none of them be false. The mixed logics ST and TS of
+Strong Kleene logic K3, whose connectives are those of [Kleene (1938)](https://doi.org/10.2307/2267778), requires every
+premise and the conclusion to be true. The logic of paradox LP of
+[Priest (1979)](https://doi.org/10.1007/BF00258428) requires only that none of them be false. The mixed logics ST and TS of
 [Cobreros, Égré, Ripley and van Rooij (2012)](https://doi.org/10.1007/s10992-010-9165-z) take the strict standard on
-one side of the turnstile and the tolerant one on the other. Bochvar's logic keeps K3's standards and changes the
-algebra, so that an undefined part makes the whole compound undefined.
+one side of the turnstile and the tolerant one on the other. The logic of [Bochvar (1981)](https://doi.org/10.1080/01445348108837023), first published in 1938, keeps the standards
+of K3 and changes the algebra, so that a compound with an undefined part is itself undefined.
 
 This module separates the formulas, the algebra and the standards, so that each of these five logics is one
 application of the functor `Mixed`.
@@ -425,8 +426,7 @@ export module KleeneFormulas = Propositional(KleeneSet)
 ## The five logics compared
 
 Let $p, q$ be atoms and $u$ the constant for $\tfrac12$. K3 has no excluded middle ($\nvdash p \vee \neg p$, false at
-$p = \tfrac12$) and is explosive ($p \wedge \neg p \vdash q$, since no valuation makes $p \wedge \neg p$ true). LP is
-the reverse. ST is reflexive and not transitive: $\vdash u$ and $u \vdash q$ hold, since $u$ is tolerantly true and
+$p = \tfrac12$) and is explosive ($p \wedge \neg p \vdash q$, since no valuation makes $p \wedge \neg p$ true). In LP, excluded middle holds and explosion fails. ST is reflexive and not transitive: $\vdash u$ and $u \vdash q$ hold, since $u$ is tolerantly true and
 never strictly true, while $\vdash q$ fails. TS is not reflexive: $p \vdash p$ fails at $p = \tfrac12$. Disjunction
 introduction $p \vdash p \vee q$ holds in K3 and fails in Bochvar's logic at $p = 1$, $q = \tfrac12$.
 

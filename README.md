@@ -1,23 +1,13 @@
-# Semantics
+# Logics
 
-A semantic theory has to say what expressions denote, how the denotations of
-parts combine, and how an utterance bears on the context in which it is used.
-Theories that answer these questions differently nonetheless share much of
-their machinery: terms and their types, sets of worlds, alternatives,
-undefinedness, and changes of state. This workspace provides that machinery
-as [QVR](https://quivers.dev/reference/qvr/) packages, so that an analysis can
-be stated as a choice and combination of operations and then tested or fit to
-data.
+Formal theories in linguistics, philosophy, and computer science use many logics, which differ in what counts as a formula, what a proof or a model is, and which steps of reasoning are allowed. This workspace provides several of them as [QVR](https://quivers.dev/reference/qvr/) packages. Each can be used alone, for instance to search for a proof in the Lambek calculus or to evaluate a formula in a finite model.
+
+The packages share the signatures of `logic`, so that logics can also be compared and connected. The same tests check whether entailment in each logic is reflexive, monotone, and transitive, and a translation from one logic to another can be tested for whether it preserves entailments and proofs.
 
 ## Packages
 
 | Package | Provides | Mathematical content |
 | --- | --- | --- |
-| [`pds_terms`](packages/pds_terms) | terms, normalization, principal type inference, and the composition of meanings that pass a state | the computational lambda calculus; delta rules; unification-based typing |
-| [`categorial_semantics`](packages/categorial_semantics) | the combinators of categorial grammar and the semantic types of categories | the map $\tau(X/Y) = \tau(Y) \to \tau(X)$ from categories to types; log-linear weights of derivations |
-| [`information_states`](packages/information_states) | families of alternatives, support and settlement, and the combination of issues | downward-closed predicates of states; $s \models p \iff s \subseteq p$ |
-| [`partial_semantics`](packages/partial_semantics) | partial propositions, presupposition projection, and quantifiers | Strong, Middle, and Weak Kleene connectives on pairs $t \subseteq d$ |
-| [`context_updates`](packages/context_updates) | discourse states, a probabilistic common ground, questions under discussion, and laws of experimental responses | conditioning of measures; state transitions with typed intermediate states |
 | [`logic`](packages/logic) | signatures for logics (entailment, verdicts, contexts, proofs, models), laws checked on samples, consequence over a class of models, and translations between logics | reflexivity, monotonicity and transitivity of $\vdash$; $\Gamma \vDash A$ over a class; preservation and reflection of entailment by a translation |
 | [`many_valued_logic`](packages/many_valued_logic) | truth-value algebras and mixed consequence, with K3, LP, ST, TS and Bochvar | De Morgan algebras; $\Gamma \vDash_{S,T} A$ with premise and conclusion standards |
 | [`dynamic_logic`](packages/dynamic_logic) | dynamic predicate logic in finite models | formulas as relations between assignments |
@@ -26,32 +16,32 @@ data.
 | [`substructural_logic`](packages/substructural_logic) | sequent calculi with structured antecedents, the Lambek calculi, count invariance, and proofs as terms | $\mathbf{NL}$ with structural laws and postulates; residuated groupoids; the Curry-Howard translation |
 | [`linear_logic`](packages/linear_logic) | first-order multiplicative intuitionistic linear logic and the translation of Lambek formulas into it | natural deduction and sequent search with unification; string positions as terms |
 
-`categorial_semantics` depends on `pds_terms` and on the
-[`grammar`](https://github.com/quivers-dev/grammars/tree/main/packages/grammar)
-and
-[`categorial`](https://github.com/quivers-dev/grammars/tree/main/packages/categorial)
-packages. `information_states`, `partial_semantics` and `context_updates` have
-no dependencies on the others and can be used alone. The logic packages depend
-on `logic`; `higher_order_logic` also depends on `lambda_calculus`,
-`substructural_logic.curry_howard` on `lambda_calculus`, and `linear_logic` on
-`substructural_logic`.
-
-Particular theories appear in the packages as examples. Those of
-`information_states`, for instance, build the possible answers of Hamblin, the
-true answers of Karttunen, and the resolving states of inquisitive semantics
-from the same family of alternatives.
+Each logic depends on `logic`. In addition, `higher_order_logic` and `substructural_logic` depend on `lambda_calculus`, and `linear_logic` depends on `substructural_logic`.
 
 ## Use a package
 
-Install Quivers with the `layers` extra, then run `qvr add` with the name of a
-package from the directory that contains your project's `qvr.toml`.
+Install Quivers with the `layers` extra, then run `qvr add` with the name of a package from the directory that contains your project's `qvr.toml`.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.89'
-qvr add information_states
+python -m pip install 'quivers[layers]>=0.90'
+qvr add lambda_calculus
 ```
 
-## Interpret a grammar
+## Semantic packages
+
+The workspace also contains packages for semantic theories, which have to say what expressions denote, how the denotations of parts combine, and how an utterance changes the context in which it is used.
+
+| Package | Provides | Mathematical content |
+| --- | --- | --- |
+| [`pds_terms`](packages/pds_terms) | terms, normalization, principal type inference, and the composition of meanings that pass a state | the computational lambda calculus; delta rules; unification-based typing |
+| [`categorial_semantics`](packages/categorial_semantics) | the combinators of categorial grammar and the semantic types of categories | the map $\tau(X/Y) = \tau(Y) \to \tau(X)$ from categories to types; log-linear weights of derivations |
+| [`information_states`](packages/information_states) | families of alternatives, support and settlement, and the combination of issues | downward-closed predicates of states; $s \models p \iff s \subseteq p$ |
+| [`partial_semantics`](packages/partial_semantics) | partial propositions, presupposition projection, and quantifiers | Strong, Middle, and Weak Kleene connectives on pairs $t \subseteq d$ |
+| [`context_updates`](packages/context_updates) | discourse states, a probabilistic common ground, questions under discussion, and laws of experimental responses | conditioning of measures; state transitions with typed intermediate states |
+
+`categorial_semantics` depends on `pds_terms` and on the [`grammar`](https://github.com/quivers-dev/grammars/tree/main/packages/grammar) and [`categorial`](https://github.com/quivers-dev/grammars/tree/main/packages/categorial) packages. The other four have no dependencies in the workspace.
+
+### Interpret a grammar
 
 Grammar formalisms differ in what they count as evidence that an expression is
 well formed: a combinatory derivation, a proof in a type logic, or a sequence

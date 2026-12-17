@@ -377,8 +377,8 @@ export module Lambek = Logic(LCalculus)
 
 ## Conformance
 
-Each section below states a contrast: a sequent that holds and a variant, of a premise, an order, a modality or a
-structural permission, that does not. `proved` requires a certificate from search that `Calc.check` accepts.
+Each test below states a contrast between a sequent that holds and one that does not, where the two differ in a premise, an
+order, a modality or a structural permission. `proved` requires a certificate from search that `Calc.check` accepts.
 `refuted` requires that search exhaust the alternatives, and `invalid` that the sequent be outside the calculus.
 
 ```qvr

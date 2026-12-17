@@ -337,10 +337,11 @@ test "the position translation distinguishes two occurrences of np" =
 
 ## The translation against the laws
 
-The translation preserves the entailments of $\mathbf{L}$ on the samples. It does not reflect them. MILL1 is
-commutative inside the positions only up to what the positions allow, which is associativity: $a/b \circ b/c \vdash
-a/c$ is refuted in $\mathbf{NL}$ and its image is provable. And MILL1 can discharge its last hypothesis, so $b/b$ is
-provable from nothing, and $a/(b/b) \vdash a$, refuted in $\mathbf{L}$, has a provable image. The translation
+The translation preserves the entailments of $\mathbf{L}$ on the samples. It does not reflect them, for
+two reasons. First, the translation forgets the bracketing of the antecedent, so that $a/b \circ b/c \vdash a/c$ is refuted in
+$\mathbf{NL}$ and has a provable image. Second, MILL1 allows an implication to be proved from no hypotheses. The image of
+$b/b$ over an empty span is provable for this reason, and so $a/(b/b) \vdash a$, which is refuted in $\mathbf{L}$, has a
+provable image. The translation
 refuses an antecedent with a bracket and a formula with the unit.
 
 ```qvr

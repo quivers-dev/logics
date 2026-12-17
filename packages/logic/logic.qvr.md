@@ -1,4 +1,4 @@
-# Logics and their facets
+# Logics and their parts
 
 A logic, for this package, is a language of formulas together with whatever of the following it has: a verdict on
 each judgment that some premises entail a conclusion, proofs that a checker accepts or rejects, and models in which
@@ -8,9 +8,8 @@ predicate logic the premises are a sequence of updates, and some formulas do not
 formula takes one of three values, a formula of dynamic predicate logic denotes a relation between assignments, and the
 verdict of a proof search may be that the search ran out of budget.
 
-This module states each part as a separate signature, a *facet*, so that a logic supplies the facets it has and no
-others. It assumes nothing about the shape of premises, about the values of formulas, or about what a verdict is. The
-familiar structural properties of entailment (reflexivity, monotonicity, transitivity) are not part of any facet.
+This module states each part as a separate signature, so that a logic supplies the parts it has and no others. It assumes nothing about the shape of premises, about the values of formulas, or about what a verdict is. The
+familiar structural properties of entailment (reflexivity, monotonicity, transitivity) belong to none of these signatures.
 They are *laws*, stated once below as checkers that a logic may run on itself. The approach follows the general logics
 of [Meseguer (1989)](https://doi.org/10.1016/S0049-237X(08)70132-0), without his requirement that entailment be
 reflexive, monotone and transitive.
@@ -183,7 +182,7 @@ export signature SoundSearch
 
 A logic with models and no decision procedure of its own, such as first-order dynamic predicate logic, can still give
 verdicts relative to a finite class $K$ of models: $\Gamma \vDash_K A$ when $\Gamma \vdash A$ is satisfied in every
-member of $K$. `Consequence` builds this entailment facet. Its verdict is `Valid`, `Countermodel(M)` for the first
+member of $K$. `Consequence` builds this entailment. Its verdict is `Valid`, `Countermodel(M)` for the first
 member $M$ in which the judgment is unsatisfied, or `Unvalued(M)` for the first member in which it has no value when no
 member is a countermodel. The verdict holds only when it is `Valid`, and it is refuted only by a countermodel. The
 verdict is relative to $K$: it says nothing about models outside the class.
@@ -322,7 +321,7 @@ need the requirement that no verdict does both, which `VerdictLaws.exclusive` ch
 ## Structural laws
 
 Let $v$ be the verdicts of a logic, and say that $\Gamma \vdash A$ holds, is refuted, or is undecided as $v(\Gamma, A)$
-is. The three laws are these.
+is. We check three laws.
 
 - *Reflexivity*: $A \vdash A$ for each sample formula $A$. A sample whose judgment is refuted fails the law.
 - *Monotonicity*: if $\Gamma \vdash B$, then $\Gamma' \vdash B$ for every weakening $\Gamma'$ of $\Gamma$ by an extra
@@ -331,7 +330,7 @@ is. The three laws are these.
 - *Transitivity*: if $\Delta \vdash A$ and $\Gamma \vdash B$, then $\Gamma[\Delta/A] \vdash B$ for every cut of
   $\Delta$ into an occurrence of $A$ in $\Gamma$. An instance is given as $(\Delta, A, \Gamma, B)$.
 
-`Laws` takes the entailment facet and the context facet as separate parameters that share their formulas and contexts,
+`Laws` takes the entailment and the context operations as separate parameters that share their formulas and contexts,
 since a logic may get them from different places: dynamic predicate logic gets its entailment from `Consequence` and
 its contexts from `ListContexts`.
 
@@ -457,7 +456,7 @@ export module Laws(E : Decided, C : Contexts with family Formula = E.Formula wit
 
 ## Search against checking, and against models
 
-For a logic with search and models there are three more laws.
+A logic with search and models can be checked against three further laws.
 
 - *Agreement*: a verdict carries a proof exactly when it holds, and the checker accepts that proof for the judgment.
 - *Soundness*: a judgment whose verdict holds is satisfied in every model given. A model with no value for the

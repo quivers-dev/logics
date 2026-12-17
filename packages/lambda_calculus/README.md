@@ -1,9 +1,8 @@
 # Lambda calculus
 
-The simply typed lambda calculus is both a programming language, whose terms reduce to normal forms, and a logic,
-whose types are formulas and whose terms are proofs. `lambda_calculus` gives both readings in
-[QVR](https://quivers.dev/reference/qvr/), with products and a unit type, for terms whose binders carry their types
-(Church) or leave them out (Curry).
+The simply typed lambda calculus is a small language of functions in which every term has a type. It is used to compose meanings from the meanings of parts, and it is also a logic: reading types as formulas, a term of a type is a proof of that formula.
+
+`lambda_calculus` provides the calculus in [QVR](https://quivers.dev/reference/qvr/), with products and a unit type. It can check or infer the type of a term, reduce a term to its normal form, and search for a term of a given type, which amounts to searching for a proof. Terms may carry the types of their bound variables, as in Church's formulation, or omit them, as in Curry's, and the package translates between the two. Other packages use it as a target: [`substructural_logic`](https://github.com/quivers-dev/logics/tree/main/packages/substructural_logic) translates its proofs to lambda terms, and [`higher_order_logic`](https://github.com/quivers-dev/logics/tree/main/packages/higher_order_logic) evaluates lambda terms in models.
 
 Each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose examples `qvr test`
 checks.

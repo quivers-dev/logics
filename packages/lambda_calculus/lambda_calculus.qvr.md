@@ -443,7 +443,7 @@ where
 Inference follows the term. The $n$-th omitted binder in preorder (a binder before its body, a function before its
 argument) gets the variable `Binder(n)`. The `Fresh` variables are numbered by a counter that inference threads through
 the term: an application first infers its function and its argument, then takes one variable for its result, and a
-projection first infers the pair, then takes two, one for each component. No two variables are thus equal. Elaboration then reads the type of each omitted binder from the solution by its
+projection first infers the pair, then takes two, one for each component. Thus no two of these variables are equal, and elaboration reads the type of each omitted binder from the solution by its
 position alone.
 
 ```qvr
@@ -926,8 +926,7 @@ hypothesis followed by a *spine* of eliminations (applications to proved argumen
 goal. Uniform proofs are complete for the intuitionistic logic of $\to$, $\times$ and $\mathbf{1}$.
 
 A branch of the search that meets a goal it is already pursuing in a context with the same set of types is
-abandoned. This loses no proof: the shortest proof never repeats a judgment along a branch, since the upper occurrence
-can replace the lower one. Every type in a context or goal on a branch is a subformula of the judgment searched, so
+abandoned. This loses no proof: the shortest proof never repeats a judgment along a branch, since the proof of the lower occurrence could replace that of the upper one. Every type in a context or goal on a branch is a subformula of the judgment searched, so
 there are finitely many such judgments; each call adds a new one to the branch, and the number not yet on it
 decreases. The search thus terminates, and decides inhabitation.
 

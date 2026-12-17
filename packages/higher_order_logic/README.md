@@ -1,8 +1,8 @@
 # Higher-order logic
 
-In higher-order logic a formula is a typed lambda term of the type of propositions. `higher_order_logic` evaluates
-such formulas in finite intensional models in [QVR](https://quivers.dev/reference/qvr/): a model has finitely many
-worlds and entities, and a formula denotes the set of worlds where it is true.
+Semantic theories often represent the meaning of a sentence as a lambda term built from constants for words, connectives, and quantifiers. To ask whether the sentence is true in a situation, or whether one sentence entails another, such a term has to be evaluated in a model.
+
+`higher_order_logic` provides this evaluation in [QVR](https://quivers.dev/reference/qvr/). A model has finitely many possible worlds and entities and says what each constant denotes, and a sentence denotes the set of worlds at which it is true. One sentence entails another in a model if the second is true at every world at which the first is. The user supplies the vocabulary of constants with their types, and the package checks that a term is well typed and that the model interprets its constants before it evaluates the term.
 
 Each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose examples `qvr test`
 checks.

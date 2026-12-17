@@ -1,9 +1,8 @@
 # Dynamic logic
 
-In dynamic predicate logic a formula denotes a relation between assignments, so that an existential quantifier in one
-sentence can bind a pronoun in the next. `dynamic_logic` provides its formulas, finite models and entailment in
-[QVR](https://quivers.dev/reference/qvr/), and shows that this entailment is neither reflexive, monotone nor
-transitive.
+A pronoun can refer back to an indefinite in an earlier sentence, as in *A man walks in the park. He whistles.* In first-order logic, the quantifier that translates *a man* cannot bind a variable in the translation of the second sentence. Dynamic predicate logic ([Groenendijk and Stokhof, 1991](https://doi.org/10.1007/BF00628304)) accounts for such cases by letting a formula change the assignment of values to variables, so that a later formula can use a value that an earlier one introduced.
+
+`dynamic_logic` provides dynamic predicate logic in [QVR](https://quivers.dev/reference/qvr/): its formulas, finite models in which they are interpreted, and its notion of entailment. Because the order of premises matters in this logic, entailment lacks several of the familiar structural properties. The package includes examples in which reflexivity, monotonicity, and transitivity each fail.
 
 Each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose examples `qvr test`
 checks.

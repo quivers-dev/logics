@@ -1,9 +1,8 @@
 # Many-valued logic
 
-A many-valued logic gives formulas more than two truth values, and its consequence relation says which values the
-premises and the conclusion of a valid judgment must take. `many_valued_logic` provides propositional many-valued
-logics in [QVR](https://quivers.dev/reference/qvr/), varying the algebra of truth values and the standards of premises
-and conclusions independently, and gives five three-valued logics as instances.
+In classical logic every sentence is true or false. Many-valued logics add further truth values, for instance one for sentences that are undefined because a presupposition fails, or one for borderline cases of a vague predicate. Such a logic must say how the connectives treat the added values, and which values the premises and the conclusion of a valid argument may take.
+
+`many_valued_logic` provides propositional logics of this kind in [QVR](https://quivers.dev/reference/qvr/). The truth values, the connectives, and the standards for premises and conclusions are separate parameters, so that logics that differ in one of them can be compared with the others held fixed. The package includes five three-valued logics: the strong Kleene logic K3, the logic of paradox LP, the mixed logics ST and TS, and Bochvar's logic. Entailment in each is decided by truth tables.
 
 Each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose examples `qvr test`
 checks.

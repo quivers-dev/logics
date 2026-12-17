@@ -7,7 +7,7 @@ relation between assignments, the inputs from which it can be processed and the 
 existential quantifier sets a variable in its outputs, which a later formula can read.
 
 This module defines the formulas and finite models of dynamic predicate logic and its notion of entailment. The logic
-has models and no decision procedure, so its entailment facet is consequence over a given finite class of models,
+has models and no decision procedure, so its entailment is consequence over a given finite class of models,
 built by `logic.Consequence`. It is not reflexive, monotone, or transitive, which the tests below exhibit.
 
 ## Formulas and models
@@ -335,8 +335,9 @@ $$
 M \vDash A_1, \dots, A_n \vdash B \iff \forall g, h\, \bigl((g, h) \in [\![A_1]\!] \mathbin{;} \dots \mathbin{;} [\![A_n]\!] \Rightarrow \exists k\, (h, k) \in [\![B]\!]\bigr).
 $$
 
-This is the dynamic entailment of Groenendijk and Stokhof (1991, §2.3). The value of a formula in a model is the
-relation it denotes, listed as pairs of assignments to its own variables.
+This is the dynamic entailment of Groenendijk and Stokhof (1991). The value of a formula in a model is the relation it
+denotes, listed as pairs of assignments to its own variables. A pair appears once for each way of reaching its output, so
+the list may repeat a pair, as when two nested quantifiers bind the same variable.
 
 ```qvr
 define variables(a : Formula, acc : D.List[String]) : D.List[String] !{} =

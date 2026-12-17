@@ -34,7 +34,8 @@ $$
 [\![\forall f]\!]_w = \min_{e < k} [\![f(e)]\!]_w,
 $$
 
-and likewise for disjunction, implication and the existential quantifier.
+and likewise for disjunction, implication and the existential quantifier. The quantifiers range over entities only: a model
+cannot give a constant the meaning of quantification over propositions or functions.
 
 ```qvr
 import std.data as D
@@ -398,7 +399,7 @@ where
                     return false
 ```
 
-## The models facet
+## Formulas, contexts and models
 
 `Logic(V)` is higher-order logic over the vocabulary `V`, with formulas, list contexts and finite models. The value of
 a formula is its proposition, or the reason it has none: it does not have the type of propositions under `V`, or the
@@ -409,7 +410,9 @@ $$
 M \vDash \Gamma \vdash A \iff \bigcap_{B \in \Gamma} [\![B]\!]_M \subseteq [\![A]\!]_M,
 $$
 
-when every formula has a value in $M$, with the empty intersection the set of all worlds.
+when every formula has a value in $M$, with the empty intersection the set of all worlds. Two formulas are equal when they
+differ at most in the names of bound variables, so a term with an annotated binder is distinct from the same term without
+the annotation, and equality does not reduce either side.
 
 ```qvr
 family HigherFormula : Type = C.Lambda.Term

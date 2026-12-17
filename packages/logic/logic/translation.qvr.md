@@ -221,8 +221,13 @@ Let $F$ translate a logic $S$ into a logic $T$, and write $F(\Gamma \vdash A)$ f
   $\Gamma \vdash A$ in $S$.
 
 A judgment or proof that $F$ does not translate is no counterexample to any of these. Each checker reports it as
-`Untranslated`, below a counterexample and an undecided instance in precedence, so that a refusal never passes for a
-failure of the law. An instance whose verdicts in $S$ or $T$ are neither holding nor refuted is `Undecided`.
+`Untranslated`, below a counterexample and an undecided instance in precedence, so that a refusal is never reported as a
+failure of the law.
+
+A verdict may be neither holding nor refuted, and the two checkers of entailment treat such verdicts as follows. The
+checker of preservation passes a judgment refuted in $S$, and reports `Undecided` when the verdict in $S$ is undecided,
+or when it holds and the verdict on the image is undecided. The checker of reflection passes a judgment that holds in
+$S$ or whose image is refuted in $T$, and reports `Undecided` when any other judgment is not a counterexample.
 
 ```qvr
 #! Preservation and reflection of entailment by a translation.

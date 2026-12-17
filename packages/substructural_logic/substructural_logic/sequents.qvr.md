@@ -1362,8 +1362,8 @@ and returns the first certificate found. If the same sequent occurs twice along 
 the second occurrence suffices for the first, so search abandons a branch on which a sequent recurs. No rule other
 than contraction increases the number of connectives, forks and brackets of a sequent, and every formula in a premise
 is a subformula of one in the conclusion, so without contraction the set of sequents reachable from the goal is
-finite. Each step of search adds one of them to the branch, and their number not yet on it decreases, so search ends,
-and its answer is a decision.
+finite. Each step of search adds one of them to the branch, which lowers the number that are not yet on it, so search ends and its
+answer decides the sequent.
 
 Contraction is bounded instead: each backward contraction spends one unit of a budget, which applies to each branch
 separately and is zero in `prove`. `Proved` returns a certificate, `Refuted` reports that search exhausted the

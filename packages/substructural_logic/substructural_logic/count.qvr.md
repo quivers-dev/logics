@@ -297,7 +297,7 @@ o(A \bullet B) = o(A \wedge B) = o(A \vee B) = \max\bigl(o(A),\ o(B)\bigr),
 $$
 
 and $o(\Diamond A) = o(\Box^{\downarrow} A) = o(A)$. A formula of order one is used by application alone; one of order
-two or more has an argument that a proof must build by the right rule for division.
+two or more takes a functor as an argument, which a proof may have to build by the right rule for division.
 
 ```qvr
     define larger(i : Int, j : Int) : Int !{} =

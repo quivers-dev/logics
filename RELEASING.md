@@ -28,9 +28,9 @@ The release plan uses the published dependencies in the member manifests.
    and use these commands.
 
    ```sh
-   git tag -a v0.1.0 -m "semantics 0.1.0"
+   git tag -a v0.1.0 -m "logics 0.1.0"
    git push origin v0.1.0
-   gh release create v0.1.0 --verify-tag --title "semantics 0.1.0" --notes-file release-notes.md
+   gh release create v0.1.0 --verify-tag --title "logics 0.1.0" --notes-file release-notes.md
    ```
 
 4. Inspect the publication plan from the verified-tag job, then approve

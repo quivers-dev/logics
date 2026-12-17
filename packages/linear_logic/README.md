@@ -1,9 +1,8 @@
 # Linear logic
 
-In linear logic each hypothesis of a proof is used exactly once. `linear_logic` gives first-order multiplicative
-intuitionistic linear logic (MILL1) in [QVR](https://quivers.dev/reference/qvr/): its formulas, a checker for natural
-deductions, a prover that decides provability, and the translation of Lambek formulas into MILL1, in which word order
-becomes a matter of string positions.
+Linear logic treats premises as resources: a proof must use each of them exactly once. Its first-order version can also state where a premise applies. If each word is a premise that mentions the string positions it spans, then a proof can combine two words only if their positions fit, which makes the logic useful for describing word order, including discontinuous constituents.
+
+`linear_logic` provides first-order multiplicative intuitionistic linear logic (MILL1) in [QVR](https://quivers.dev/reference/qvr/). It includes the formulas, a checker for natural deduction proofs, a prover that decides whether a conclusion follows from its premises, and the translation of the Lambek calculus into MILL1 due to [Moot and Piazza (2001)](https://doi.org/10.1023/A:1008399708659).
 
 Each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose examples `qvr test`
 checks.

@@ -4,10 +4,10 @@ branch = "main"
 publisher = "did:plc:f5ikyd5ukm7tugfwrqb5mbpq"
 index = "did:plc:f5ikyd5ukm7tugfwrqb5mbpq"
 version = "0.1.0"
-workspace = "semantics"
+workspace = "logics"
 exact_members = false
-display_name = "Semantics"
-description = "Composable QVR libraries for semantic terms, interpretation, information states, partial values, and discourse updates."
+display_name = "Logics"
+description = "Composable QVR libraries for logics, their proofs and models, translations between them, and semantic interpretation."
 
 [bootstrap.categorial]
 repository = "quivers-dev/grammars"

@@ -1,9 +1,8 @@
 # Substructural logic
 
-A substructural logic drops some of the structural rules of classical sequent calculus: weakening, contraction,
-exchange or association. `substructural_logic` gives, in [QVR](https://quivers.dev/reference/qvr/), sequent calculi in
-which the antecedent is a tree and each structural rule is an option, generic in the language of formulas, with the
-multimodal Lambek calculi as the main instance.
+In classical logic, premises can be reordered, reused, or ignored. Substructural logics restrict these operations. The Lambek calculi do so to model grammar: if words are premises and their categories are formulas, a sentence is well formed when its category can be proved from the categories of its words, each used once and in order.
+
+`substructural_logic` provides proof systems of this kind in [QVR](https://quivers.dev/reference/qvr/). The most restrictive one treats the premises as a tree, and operations such as reordering or regrouping can be added one at a time, for all premises or only for marked ones. The package searches for proofs, checks a proof independently of the search, and translates proofs to lambda terms, which gives each derivation a meaning. The proof systems apply to any language of formulas with the connectives they need, and a language of multimodal Lambek formulas is included.
 
 Each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose examples `qvr test`
 checks.

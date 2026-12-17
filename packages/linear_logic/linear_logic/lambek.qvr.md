@@ -216,8 +216,10 @@ boundary of a product spanning 4 to 6 is existentially bound. A slash of a named
 with no predicate.
 
 ```qvr
+family LambekAtom : Type = K.Formula
+
 module LambekPredicates : AtomPredicates
-    export family Formula : Type = K.LambekFormula
+    export family Formula : Type = LambekAtom
     export define predicate(a : K.Formula) : D.Option[String] !{} =
         case a
             K.Atom(name) =>
@@ -399,11 +401,11 @@ define laws() : Bool * Bool * Bool * Bool !{} =
     let composed <- NLEntailment.reflected(D.Cons(comp, D.Nil))
     let empty <- LEntailment.reflected(D.Cons((Q.Calc.Hyp(lifted), x), D.Nil))
     let bracketed <- Q.ToMILL1.context(Q.Calc.Bracket(K.Named("island"), Q.Calc.Hyp(x)))
-    let unit <- Q.ToMILL1.formula(K.One)
+    let one_refused <- Q.ToMILL1.formula(K.One)
     let one <- is_holds(preserved)
     let two <- fails(composed)
     let three <- fails(empty)
-    let four <- refusals(bracketed, unit)
+    let four <- refusals(bracketed, one_refused)
     return (one, two, three, four)
 
 define refusals(x : D.Result[Unplaced[K.Formula], D.List[M.Logic.Formula]], y : D.Result[Unplaced[K.Formula], M.Logic.Formula]) : Bool !{} =

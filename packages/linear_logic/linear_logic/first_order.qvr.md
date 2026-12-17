@@ -609,7 +609,8 @@ define fresh_eigen(s : State) : Instance * State !{} =
 define splits(xs : D.List[Goal]) : D.List[D.List[Goal] * D.List[Goal]] !{} =
     case xs
         D.Nil =>
-            return D.Cons((D.Nil, D.Nil), D.Nil)
+            let none = (D.Nil : D.List[Goal])
+            return D.Cons((none, none), D.Nil)
         D.Cons(x, rest) =>
             let smaller <- splits(rest)
             let left <- place_left(x, smaller)
@@ -685,8 +686,8 @@ define choices(ctx : D.List[Goal], goal : Goal, s : State) : D.List[State] !{} =
     let right <- by_right(ctx, goal, s)
     let hyps <- picks(D.Nil, ctx)
     let left <- by_left(hyps, goal, s)
-    let some <- D.append[State](right, left)
-    D.append[State](axiom, some)
+    let later <- D.append[State](right, left)
+    D.append[State](axiom, later)
 
 define by_axiom(ctx : D.List[Goal], goal : Goal, s : State) : D.List[State] !{} =
     case (ctx, goal)

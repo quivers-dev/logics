@@ -26,8 +26,8 @@ add reductions of its own constants without changing the normalizer.
 We first define the terms and the views a program uses to inspect them. We
 then give the operations on binders, the interface through which a client
 adds reductions, and the normalizer that applies both kinds of law. The
-[state-passing composition](lambda_calculus/state.qvr.md) of meanings and the
-[standard reductions](lambda_calculus/reductions.qvr.md) of arithmetic, logic, and
+[state-passing composition](pds_terms/state.qvr.md) of meanings and the
+[standard reductions](pds_terms/reductions.qvr.md) of arithmetic, logic, and
 probability build on this module.
 
 ## Terms
@@ -61,7 +61,7 @@ $$\begin{aligned}
 and every other operator takes the union over its operands.
 
 Any other name denotes a non-binding operator whose meaning the client
-defines. The [record operations](lambda_calculus/reductions.qvr.md#record-fields) `lookup`,
+defines. The [record operations](pds_terms/reductions.qvr.md#record-fields) `lookup`,
 `update`, `push`, and `pop`, for instance, are binary operators that the
 normalizer leaves in place until a reduction rewrites them. Because the
 binding structure is that of the calculus, a new operator never requires a
@@ -176,7 +176,7 @@ readings are grouped by their normal forms. Numbers are thus rationals
 $p/q$ kept in lowest terms with a positive denominator, so that each rational
 has exactly one representation. `number` performs the reduction. A zero
 denominator yields the constant `#`, which the [standard
-reductions](lambda_calculus/reductions.qvr.md) use for an undefined value.
+reductions](pds_terms/reductions.qvr.md) use for an undefined value.
 
 ```qvr
 #! The rational numerator / denominator in lowest terms with a positive
@@ -389,7 +389,7 @@ of a calculus with constants, with the rules given by a handler.
 
 `strengthen` is the reduction that removes a binder whose variable is
 absent, which several laws of the [standard
-reductions](lambda_calculus/reductions.qvr.md) need: a draw whose value the
+reductions](pds_terms/reductions.qvr.md) need: a draw whose value the
 continuation ignores can be dropped when the law has total mass one.
 
 ```qvr
@@ -450,7 +450,7 @@ asks `Delta` at every node.
 The normalizer does not check types, and the untyped calculus has terms
 without a normal form: $(\lambda.\ 0\ 0)\ (\lambda.\ 0\ 0)$ contracts to
 itself, and normalizing it does not terminate. [Type
-inference](lambda_calculus/typing.qvr.md) rejects such a term, since
+inference](pds_terms/typing.qvr.md) rejects such a term, since
 self-application fails the occurs check. A client's `Delta` rules carry their
 own termination condition, because each `Rewrite` is normalized again: a
 rule that answers $t$ with a term that reduces back to $t$ runs forever.

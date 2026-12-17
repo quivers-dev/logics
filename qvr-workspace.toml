@@ -1,6 +1,6 @@
 [workspace]
 members = [
-    "packages/lambda_calculus",
+    "packages/pds_terms",
     "packages/categorial_semantics",
     "packages/information_states",
     "packages/partial_semantics",

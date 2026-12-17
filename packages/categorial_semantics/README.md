@@ -4,7 +4,7 @@ In a categorial grammar each rule of combination has a fixed semantic
 counterpart, and each category a fixed semantic type. `categorial_semantics`
 gives both for [QVR](https://quivers.dev/reference/qvr/) programs. It writes
 the combinators of application and composition as terms of
-[`lambda_calculus`](https://github.com/quivers-dev/semantics/tree/main/packages/lambda_calculus)
+[`pds_terms`](https://github.com/quivers-dev/semantics/tree/main/packages/pds_terms)
 and maps the categories of
 [`categorial`](https://github.com/quivers-dev/grammars/tree/main/packages/categorial)
 to semantic types. It also lifts the combinators to meanings that pass a

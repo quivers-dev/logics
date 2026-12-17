@@ -8,7 +8,7 @@ available. In a probabilistic dynamic semantics, the change is uncertain, so
 a meaning returns a probability distribution over values and successor states
 ([Grove & White, 2025](https://doi.org/10.1007/s11050-025-09244-9)).
 
-This module represents such meanings in the [term language](../lambda_calculus.qvr.md)
+This module represents such meanings in the [term language](../pds_terms.qvr.md)
 as functions from a state to a law over pairs of a value and a state,
 
 $$\mathcal{M}(\alpha) = \sigma \to \mathsf{P}(\alpha \times \sigma),$$
@@ -31,7 +31,7 @@ Since the abstraction over $s$ is a new binder, $v$ is weakened by one under
 it.
 
 ```qvr
-import lambda_calculus as M
+import pds_terms as M
 
 #! The meaning that returns `value` and keeps the state: λs. η⟨value, s⟩.
 export define pure(value : M.Term) : M.Term !{} =

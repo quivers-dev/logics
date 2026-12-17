@@ -1,6 +1,6 @@
 # Reductions of arithmetic, logic, probability, and records
 
-The [term language](../lambda_calculus.qvr.md) normalizes the structure of a
+The [term language](../pds_terms.qvr.md) normalizes the structure of a
 meaning: it contracts abstractions and projections, and it applies the unit
 and associativity laws of the monad. A probabilistic semantics also needs
 its constants to compute.
@@ -50,7 +50,7 @@ each constant with the term shape it reduces in.
 | `lookup`, `update`, `pop`, `push` | binary operators | fields of a record state |
 
 ```qvr
-import lambda_calculus as T
+import pds_terms as T
 open T
 
 define apply_named(name : String, arg : Term) : Term !{} =

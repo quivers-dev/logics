@@ -1,0 +1,5 @@
+[package]
+name = "pds_terms"
+version = "0.1.0"
+quivers = ">=0.89"
+modules = ["pds_terms", "pds_terms.state", "pds_terms.reductions", "pds_terms.typing", "pds_terms.typing.reduction", "pds_terms.typing.signatures", "pds_terms.translation"]

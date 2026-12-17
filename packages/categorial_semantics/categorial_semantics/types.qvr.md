@@ -27,16 +27,16 @@ structure and leave the type unchanged
 ([Moortgat, 1997](https://doi.org/10.1016/B978-044481714-3/50005-9)).
 
 `semantic_type` computes $\tau$ into the types of
-[`lambda_calculus.typing`](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus/typing.qvr.md),
+[`pds_terms.typing`](https://github.com/quivers-dev/semantics/blob/main/packages/pds_terms/pds_terms/typing.qvr.md),
 with the types of atoms given by a function.
 
 ```qvr
 import categorial as C
 import categorial_semantics as Combinators
-import lambda_calculus as M
-import lambda_calculus.typing as Ty
-import lambda_calculus.typing.reduction as Reduction
-import lambda_calculus.typing.signatures as Signatures
+import pds_terms as M
+import pds_terms.typing as Ty
+import pds_terms.typing.reduction as Reduction
+import pds_terms.typing.signatures as Signatures
 
 #! The sum type left + right.
 export define sum_type(left : Ty.SemType, right : Ty.SemType) : Ty.SemType !{} =

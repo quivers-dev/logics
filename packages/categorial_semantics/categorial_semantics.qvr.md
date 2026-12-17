@@ -11,10 +11,10 @@ and the meaning of a derivation is obtained by applying the combinator of
 each step to the meanings of its daughters.
 
 This module gives the combinators of application and composition as terms
-of [`lambda_calculus`](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus.qvr.md),
+of [`pds_terms`](https://github.com/quivers-dev/semantics/blob/main/packages/pds_terms/pds_terms.qvr.md),
 together with term-level raising and composition. It also gives `combine`,
 which applies a combinator to two [state-passing
-meanings](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus/state.qvr.md)
+meanings](https://github.com/quivers-dev/semantics/blob/main/packages/pds_terms/pds_terms/state.qvr.md)
 and counts the forward and backward steps of the derivation. A [rule
 weighting](categorial_semantics/weights.qvr.md) scores those counts, and
 [`categorial_semantics.types`](categorial_semantics/types.qvr.md) gives the
@@ -40,8 +40,8 @@ $$\llbracket \alpha\ \beta \rrbracket = \mathbf{c}\ \llbracket\alpha\rrbracket\ 
 | `backward_compose` | $Y\backslash Z \quad X\backslash Y \Rightarrow X\backslash Z$ | $\lambda g\,f\,z.\ f\,(g\,z)$ |
 
 ```qvr
-import lambda_calculus as M
-import lambda_calculus.state as State
+import pds_terms as M
+import pds_terms.state as State
 
 #! Forward application, λf x. f x.
 export define forward_apply() : M.Term !{} =
@@ -148,7 +148,7 @@ expect compose_twice(M.con("not"), M.con("sees")) == M.unary("lam", M.unary("lam
 In a dynamic semantics the meanings of constituents are functions from a
 discourse state to a law over values and states, and a combinator is lifted
 to act on them by
-[`lambda_calculus.state.join`](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus/state.qvr.md#joining-two-meanings),
+[`pds_terms.state.join`](https://github.com/quivers-dev/semantics/blob/main/packages/pds_terms/pds_terms/state.qvr.md#joining-two-meanings),
 which threads the state from the left daughter to the right. `combine` does
 this for one derivation step and also accumulates two counts, the forward
 and the backward steps in the derivation so far. A meaning under construction

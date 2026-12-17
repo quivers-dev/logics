@@ -9,9 +9,9 @@ once for all of them.
 An interpreter for evidence of type $E$ is a partial function
 $\mathcal{I} : E \rightharpoonup \mathsf{Cat} \times \Lambda$ that returns a
 diagnostic where it is undefined. `meanings` composes it with the
-[translation](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus/translation.qvr.md)
+[translation](https://github.com/quivers-dev/semantics/blob/main/packages/pds_terms/pds_terms/translation.qvr.md)
 $\lceil\cdot\rceil$ into the terms of
-[`lambda_calculus`](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus.qvr.md):
+[`pds_terms`](https://github.com/quivers-dev/semantics/blob/main/packages/pds_terms/pds_terms.qvr.md):
 
 $$\mathcal{I}(e) = (C, M) \implies \mathsf{meanings}(\mathcal{I})(e) = \lceil M \rceil.$$
 
@@ -26,8 +26,8 @@ import categorial as C
 import categorial.interpretation as CI
 import grammar.interpretation as I
 import grammar.sign as G
-import lambda_calculus as M
-import lambda_calculus.translation as T
+import pds_terms as M
+import pds_terms.translation as T
 import std.syntax.lambda as L
 
 #! Translate the meaning of a checked sign into the semantic term language.

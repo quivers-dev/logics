@@ -9,7 +9,7 @@ error. Checking each entry, and each composed meaning, against a type system
 locates it.
 
 This module infers types for the terms of
-[`lambda_calculus`](../lambda_calculus.qvr.md) in the style of [Curry](https://en.wikipedia.org/wiki/Simply_typed_lambda_calculus#Intrinsic_vs._extrinsic_interpretations):
+[`pds_terms`](../pds_terms.qvr.md) in the style of [Curry](https://en.wikipedia.org/wiki/Simply_typed_lambda_calculus#Intrinsic_vs._extrinsic_interpretations):
 terms carry no type annotations, and a term's type is the most general type
 consistent with the types of its constants, its *principal type*
 ([Hindley, 1969](https://doi.org/10.2307/1995158)). The types of constants
@@ -33,11 +33,11 @@ $(\to\ \alpha)\ \beta$, $\alpha \times \beta$ is $(\times\ \alpha)\ \beta$,
 and $\mathsf{P}\,\alpha$, the type of laws over $\alpha$, is
 $\mathsf{P}\ \alpha$. Writing every constructor as an application lets a
 theory add its own, such as the stack types of
-[`lambda_calculus.typing.reduction`](typing/reduction.qvr.md), without extending the
+[`pds_terms.typing.reduction`](typing/reduction.qvr.md), without extending the
 family.
 
 ```qvr
-import lambda_calculus as Terms
+import pds_terms as Terms
 open Terms
 
 #! A type variable, a type constant, or the application of one type to

@@ -8,7 +8,7 @@ for such meanings must thus compute with types: popping the top frame of a
 stack of type $c\ \tau\ \rho$, where $\rho$ is the type of the stack beneath
 the frame, should give a stack of type $\rho$. This module
 provides that computation as rewriting on the types of
-[`lambda_calculus.typing`](../typing.qvr.md), together with the equality of types up to the
+[`pds_terms.typing`](../typing.qvr.md), together with the equality of types up to the
 renaming of their variables, under which two independently inferred types
 are compared.
 
@@ -36,7 +36,7 @@ which is the rule of the reference implementation of
 [Probabilistic Dynamic Semantics](https://doi.org/10.1007/s11050-025-09244-9).
 
 ```qvr
-import lambda_calculus.typing as Types
+import pds_terms.typing as Types
 open Types
 
 #! A list of type arguments.

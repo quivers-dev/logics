@@ -1,6 +1,6 @@
 # Signatures as tables
 
-Inference in [`lambda_calculus.typing`](../typing.qvr.md) asks a signature for the type of
+Inference in [`pds_terms.typing`](../typing.qvr.md) asks a signature for the type of
 each constant through the effect `ConstantTypes`. Many signatures are
 finite and monomorphic: a model of a fragment names its predicates and
 individuals and gives each one type. This module represents such a signature
@@ -19,8 +19,8 @@ monomorphic, a lookup consumes no fresh type variables and returns the
 fresh counter it was given.
 
 ```qvr
-import lambda_calculus as M
-import lambda_calculus.typing as Ty
+import pds_terms as M
+import pds_terms.typing as Ty
 
 #! A finite signature: names with monomorphic types, the first entry for a
 #! name taking precedence.

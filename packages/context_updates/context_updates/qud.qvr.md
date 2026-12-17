@@ -26,7 +26,7 @@ $$\mathsf{push} : \tau \times \rho \to \tau \cdot \rho
 
 `pop` thus returns the top question at its own type, and it has no type at
 the empty stack. The module
-[`lambda_calculus.typing.reduction`](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus/typing/reduction.qvr.md)
+[`pds_terms.typing.reduction`](https://github.com/quivers-dev/semantics/blob/main/packages/pds_terms/pds_terms/typing/reduction.qvr.md)
 computes with analogous stack types inside an object language of lambda terms.
 
 ```qvr

@@ -33,8 +33,8 @@ import grammar.interpretation as I
 import grammar.sign as G
 import grammar.structures as F
 import information_states as Q
-import lambda_calculus as M
-import lambda_calculus.translation as MT
+import pds_terms as M
+import pds_terms.translation as MT
 import mg.chains as MC
 import mg.derivations as MG
 import std.data as D

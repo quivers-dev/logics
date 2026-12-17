@@ -1,5 +1,0 @@
-[package]
-name = "lambda_calculus"
-version = "0.1.0"
-quivers = ">=0.89"
-modules = ["lambda_calculus", "lambda_calculus.state", "lambda_calculus.reductions", "lambda_calculus.typing", "lambda_calculus.typing.reduction", "lambda_calculus.typing.signatures", "lambda_calculus.translation"]

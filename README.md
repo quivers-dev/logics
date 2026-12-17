@@ -13,13 +13,13 @@ data.
 
 | Package | Provides | Mathematical content |
 | --- | --- | --- |
-| [`lambda_calculus`](packages/lambda_calculus) | terms, normalization, principal type inference, and the composition of meanings that pass a state | the computational lambda calculus; delta rules; unification-based typing |
+| [`pds_terms`](packages/pds_terms) | terms, normalization, principal type inference, and the composition of meanings that pass a state | the computational lambda calculus; delta rules; unification-based typing |
 | [`categorial_semantics`](packages/categorial_semantics) | the combinators of categorial grammar and the semantic types of categories | the map $\tau(X/Y) = \tau(Y) \to \tau(X)$ from categories to types; log-linear weights of derivations |
 | [`information_states`](packages/information_states) | families of alternatives, support and settlement, and the combination of issues | downward-closed predicates of states; $s \models p \iff s \subseteq p$ |
 | [`partial_semantics`](packages/partial_semantics) | partial propositions, presupposition projection, and quantifiers | Strong, Middle, and Weak Kleene connectives on pairs $t \subseteq d$ |
 | [`context_updates`](packages/context_updates) | discourse states, a probabilistic common ground, questions under discussion, and laws of experimental responses | conditioning of measures; state transitions with typed intermediate states |
 
-`categorial_semantics` depends on `lambda_calculus` and on the
+`categorial_semantics` depends on `pds_terms` and on the
 [`grammar`](https://github.com/quivers-dev/grammars/tree/main/packages/grammar)
 and
 [`categorial`](https://github.com/quivers-dev/grammars/tree/main/packages/categorial)
@@ -53,7 +53,7 @@ workspace connects to such interpretations at two points:
    compose it with
    [`categorial_semantics.interpretation`](packages/categorial_semantics/categorial_semantics/interpretation.qvr.md).
 2. If it returns a lambda term alone, compose it with
-   [`lambda_calculus.translation`](packages/lambda_calculus/lambda_calculus/translation.qvr.md).
+   [`pds_terms.translation`](packages/pds_terms/pds_terms/translation.qvr.md).
 
 An interpretation may also return another kind of value directly, such as a
 set of alternatives or a discourse update.
@@ -72,7 +72,7 @@ the workspace provides no adapter for such a formalism.
 ## Check the source
 
 With Quivers 0.90.0 installed, run `qvr ci layout`, then run
-`qvr ci source --member lambda_calculus` or substitute another member name.
+`qvr ci source --member pds_terms` or substitute another member name.
 The source check links siblings by path and runs the examples in each
 literate module.
 

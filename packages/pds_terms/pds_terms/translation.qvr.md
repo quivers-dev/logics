@@ -3,7 +3,7 @@
 A grammar derivation can return a term of
 [`std.syntax.lambda`](https://quivers.dev/reference/stdlib/syntax/lambda.qvr/),
 whose constants carry types and whose operators are fixed. The terms of
-[`lambda_calculus`](../lambda_calculus.qvr.md) have untyped constants, exact
+[`pds_terms`](../pds_terms.qvr.md) have untyped constants, exact
 numbers, and an open set of operators, and they can be normalized with an
 analysis's own reductions. This module translates between the two.
 
@@ -21,7 +21,7 @@ The table gives the target of each node. The translation applies to every
 term argument and preserves the order of arguments. The only information it
 loses is the type $\tau$ of a constant.
 
-| `std.syntax.lambda` node | `lambda_calculus` node |
+| `std.syntax.lambda` node | `pds_terms` node |
 | --- | --- |
 | `Lambda.Term.var(i)` | `Variable(i)` |
 | `Const(name, type)` | `con(name)` |
@@ -31,9 +31,9 @@ loses is the type $\tau$ of a constant.
 ```qvr
 import std.data as D
 import std.syntax.lambda as L
-import lambda_calculus as M
+import pds_terms as M
 
-#! Translate a standard lambda term into a `lambda_calculus` term.
+#! Translate a standard lambda term into a `pds_terms` term.
 export define from_lambda(term : L.Lambda.Term) : M.Term !{} =
     case term
         L.Lambda.Term.var(index) =>
@@ -68,7 +68,7 @@ export define from_lambda(term : L.Lambda.Term) : M.Term !{} =
 
 ## The partial inverse
 
-A constant of `lambda_calculus` carries only its name, so `to_lambda` takes a
+A constant of `pds_terms` carries only its name, so `to_lambda` takes a
 function $\Sigma$ that assigns a type to each constant name. Write
 $\lfloor \cdot \rfloor_\Sigma$ for the result. Where it is defined, it is a
 right inverse of the translation,

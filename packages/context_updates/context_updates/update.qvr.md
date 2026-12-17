@@ -13,8 +13,8 @@ returns a value of type $\alpha$ has the type
 $$\mathcal{U}(\sigma, \sigma', \alpha) = \sigma \to \alpha \times \sigma'.$$
 
 This is the state monad of the [dynamic
-meanings](https://github.com/quivers-dev/semantics/blob/main/packages/lambda_calculus/lambda_calculus/state.qvr.md)
-in `lambda_calculus`, without the probability monad and with separate types
+meanings](https://github.com/quivers-dev/semantics/blob/main/packages/pds_terms/pds_terms/state.qvr.md)
+in `pds_terms`, without the probability monad and with separate types
 for the two states. [Atkey (2009)](https://doi.org/10.1017/S095679680900728X)
 calls such structures *parameterised monads*.
 

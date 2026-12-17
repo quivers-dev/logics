@@ -32,9 +32,8 @@ leaves the successor state alone. Composition is associative,
 $$(u \mathbin{;} k) \mathbin{;} l = u \mathbin{;} (\lambda a.\ k(a) \mathbin{;} l),$$
 
 so the meaning of a discourse does not depend on how its updates are grouped,
-whatever the types of the intermediate states. The workspace's [Lean
-development](https://github.com/quivers-dev/semantics/blob/main/checks/lean/SemanticOperations.lean)
-proves this law. Nothing in the definitions restricts what a state contains:
+whatever the types of the intermediate states: if $u(s) = (a, s')$ and
+$k(a)(s') = (b, s'')$, then both sides take $s$ to $l(b)(s'')$. Nothing in the definitions restricts what a state contains:
 it can be a set of worlds, a law, or a record specific to a grammar.
 
 ```qvr

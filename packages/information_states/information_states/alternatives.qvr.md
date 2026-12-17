@@ -28,11 +28,9 @@ $\mathsf{supports\_some}(A)$ for some family $A$, namely the family of its
 maximal states. If $s$ resolves the issue, then $s$ is included in a maximal
 resolving state, since $W$ is finite. Conversely, if $s \subseteq A_i$ for a
 resolving state $A_i$, then $s$ resolves the issue by downward closure. The
-issue that no state resolves corresponds to the empty family. The workspace's
-[Lean
-development](https://github.com/quivers-dev/semantics/blob/main/checks/lean/SemanticOperations.lean)
-proves the representation with all resolving states as the family, which
-holds without the assumption that $W$ is finite.
+issue that no state resolves corresponds to the empty family. Taking all
+resolving states as the family, rather than only the maximal ones, gives a
+representation that does not require $W$ to be finite.
 
 The issue determines only the maximal propositions of a family. If
 $A_i \subseteq A_j$, then removing $A_i$ leaves $\mathsf{supports\_some}(A)$

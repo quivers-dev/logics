@@ -69,21 +69,6 @@ graph in which two paths lead to the same node. This sharing is what a
 formalism with reentrant structures would require of the interface, though
 the workspace provides no adapter for such a formalism.
 
-## Laws
-
-A [Lean development](checks/lean/SemanticOperations.lean) proves three laws of
-the operations:
-
-1. Every downward-closed issue is the support predicate of a family of
-   alternatives.
-2. Every pointwise binary operation on three truth values is the lifting of a
-   rule for truth and a rule for definedness.
-3. Composition of context updates is associative, whatever the types of the
-   intermediate states.
-
-The proofs concern the mathematical definitions. The QVR implementations are
-checked by the tests in each module.
-
 ## Check the source
 
 With Quivers 0.90.0 installed, run `qvr ci layout`, then run

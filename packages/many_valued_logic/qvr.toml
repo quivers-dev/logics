@@ -1,0 +1,8 @@
+[package]
+name = "many_valued_logic"
+version = "0.1.0"
+quivers = ">=0.90"
+modules = ["many_valued_logic"]
+
+[dependencies]
+logic = "0.1.0"

@@ -1,0 +1,5 @@
+# Changelog
+
+## 0.1.0
+
+- Add `many_valued_logic`: finite value sets, algebras of truth values with the laws of a De Morgan algebra, designation standards, propositional formulas with a constant for each value, valuations, mixed consequence, the strong and weak Kleene operations, and the logics K3, LP, ST, TS and Bochvar's logic.

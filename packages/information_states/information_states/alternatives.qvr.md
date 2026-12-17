@@ -1,21 +1,43 @@
 # Indexed alternatives
 
-A family of alternatives assigns a proposition to each candidate. Several
-operations can use this family. A restriction can remove worlds separately
-for each candidate. A world-indexed view gives the alternatives that it
-verifies. State-level views can ask whether some alternative is supported
-or every alternative is settled. The operations can use the same family
-independently, or compose as part of a semantic analysis.
+Many analyses of questions begin from the same object: a family that assigns
+a proposition to each candidate answer. They differ in what they take the
+question to denote. A possible-answer analysis uses the propositions
+themselves, a true-answer analysis the propositions that hold at a world, and
+an information-state analysis the states that resolve the question. This
+module represents the family and gives each of these views of it.
 
-Over a finite world set, every downward-closed family of information
-states is the set of states supported by at least one of its maximal
-members, where a state is supported by a member when it is a subset of
-that member. Each member contains all its subsets by downward closure,
-and every state in the family is contained in a maximal member by
-finiteness. Thus `supports_some` can represent any such family with
-its maximal members as the alternatives. A world-indexed operation can
-use the same propositions without imposing downward closure on
-its answer relation.
+Let $A = (A_1, \ldots, A_k)$ be a family of propositions over a finite set $W$
+of worlds. The operations are
+
+$$\begin{aligned}
+\mathsf{restrict}(L, A)_i &= L_i \cap A_i\\
+\mathsf{verified}(A)(w) &= \{i : w \in A_i\}\\
+\mathsf{union}(A) &= \textstyle\bigcup_i A_i\\
+\mathsf{supports\_some}(A)(s) &\iff \exists i.\ s \subseteq A_i\\
+\mathsf{settles\_all}(A)(s) &\iff \forall i.\ s \subseteq A_i \ \text{ or }\ s \subseteq W \setminus A_i,
+\end{aligned}$$
+
+where the last two use the [support and
+settlement](../information_states.qvr.md#support) of states.
+
+## Alternatives and downward-closed issues
+
+Every nonempty downward-closed issue over a finite $W$ is
+$\mathsf{supports\_some}(A)$ for some family $A$, namely the family of its
+maximal states. If $s$ resolves the issue, then $s$ is included in a maximal
+resolving state, since $W$ is finite. Conversely, if $s \subseteq A_i$ for a
+resolving state $A_i$, then $s$ resolves the issue by downward closure. The
+issue that no state resolves corresponds to the empty family. The workspace's
+[Lean
+development](https://github.com/quivers-dev/semantics/blob/main/checks/lean/SemanticOperations.lean)
+proves the representation with all resolving states as the family, which
+holds without the assumption that $W$ is finite.
+
+The issue determines only the maximal propositions of a family. If
+$A_i \subseteq A_j$, then removing $A_i$ leaves $\mathsf{supports\_some}(A)$
+unchanged, while $\mathsf{verified}(A)$ still distinguishes the two
+candidates.
 
 ```qvr
 import information_states as S
@@ -52,10 +74,10 @@ export define settles_all[n : Nat, k : Nat](scope : Alternatives[n, k]) : S.Issu
     return state -> sum(for candidate : Fin k. real((sum(for world : Fin n. real(state[world] && scope[candidate, world])) > 0.0) && (sum(for world : Fin n. real(state[world] && not scope[candidate, world])) > 0.0))) == 0.0
 ```
 
-With no candidate alternatives, the support test is false even at the empty
-state. Settling every candidate is vacuously satisfied there. The distinct
-results let an analysis represent a question with no resolving state and a
-question that imposes no conditions on resolution.
+With no candidates, the two state-level views come apart: no state supports
+some alternative, not even the empty one, while every state settles every
+alternative. The first is a question with no resolving state, and the second
+is one that every state resolves.
 
 ```qvr
 define empty_candidates() : Bool * Bool !{} =

@@ -1,10 +1,15 @@
 # Finite alternative semantics
 
-A question's alternatives are proposition-sized answers evaluated over a
-common finite set of worlds. This module gives the possible-answer and
-true-answer constructions for polar and *wh*-questions. Propositions
-are Boolean vectors over worlds. For a *wh*-question, each row of the
-scope matrix is the scope proposition for an individual.
+[Hamblin (1973)](https://www.jstor.org/stable/25000703) takes a question to
+denote its possible answers, and
+[Karttunen (1977)](https://doi.org/10.1007/BF00351935) takes it to denote, at
+each world, its true ones. This example builds finite versions of both, for
+polar and *wh*-questions, from the operations of
+[`information_states.alternatives`](../alternatives.qvr.md). Propositions are
+Boolean vectors over worlds. For a *wh*-question, row $x$ of the scope matrix
+is the proposition $S_x$ that individual $x$ satisfies the scope, and row $x$
+of the restrictor matrix is the proposition $R_x$ that $x$ satisfies the
+restrictor.
 
 ```qvr
 import information_states as S
@@ -18,12 +23,11 @@ family Polar[n : Nat] : Type = Bool -> Proposition[n] !{}
 ## Possible answers
 
 A polar question *whether p* has two possible answers, $p$ and its
-negation ([Hamblin, 1973](https://www.jstor.org/stable/25000703), p. 50,
-(3Q)). `hamblin_polar` returns them as a function from a polarity to the
-corresponding answer. A *wh*-question *who is R and S* has, for each
-individual, the possible answer that the individual is both R and S (pp. 48
-and 51, (11Q)); `hamblin_wh` intersects the restrictor with the scope row
-by row.
+negation (Hamblin, 1973, p. 50, (3Q)). `hamblin_polar` returns them as a
+function from a polarity to the corresponding answer. A *wh*-question *who is
+R and S* has, for each individual, the possible answer that the individual is
+both R and S (pp. 48 and 51, (11Q)), so that its denotation is
+$\{R_x \cap S_x : x\}$. `hamblin_wh` computes the intersection row by row.
 
 ```qvr
 #! The possible answers of *whether* `prejacent`, keyed by polarity.
@@ -39,16 +43,18 @@ define hamblin_wh[n : Nat, k : Nat](
 
 ## True answers
 
-[Karttunen (1977)](https://doi.org/10.1007/BF00351935) takes a question to
-denote, at each world, its set of true answers. For a polar question, the
-true answer at a world is the prejacent if it holds there and its negation
-otherwise, so the prejacent itself serves as the key that selects it (§2.3,
-(26)). For a question whose candidate answers are given, the true answers at
-a world are those that hold there ((23)–(24)), which is the transpose of the
-candidate matrix. For a *wh*-question, the true answers at a world are the
-scope propositions of the individuals that satisfy both the restrictor and
-the scope there (§2.5, (32)–(34)): the restrictor is tested at the world,
-but the answer proposition is the scope's.
+For a polar question, the true answer at a world is the prejacent if it holds
+there and its negation otherwise, so the prejacent itself serves as the key
+that selects the answer (Karttunen, 1977, §2.3, (26)). For a question whose
+candidate answers are given, the true answers at a world are those that hold
+there ((23)–(24)), which is the transpose of the candidate matrix. For a
+*wh*-question, the denotation at $w$ is
+
+$$\{S_x : w \in R_x \cap S_x\}$$
+
+(§2.5, (32)–(34)): the restrictor is tested at the world, but the answer
+proposition is that of the scope alone. `karttunen_wh_active` returns the
+individuals $x$ that contribute an answer at each world.
 
 ```qvr
 #! The key selecting the true answer of *whether* `prejacent`.

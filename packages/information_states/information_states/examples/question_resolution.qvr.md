@@ -1,10 +1,13 @@
 # Finite inquisitive questions
 
-An inquisitive question denotes the information states that resolve it.
-This module computes resolution for polar questions, open disjunctions,
-and mention-some and mention-all *wh*-questions. A Boolean vector over
-worlds can represent a proposition or the worlds an information state
-leaves open.
+In [inquisitive semantics](https://doi.org/10.1111/lnc3.12037), a question
+denotes the information states that resolve it. This example computes
+resolution for polar questions, open disjunctions, and mention-some and
+mention-all *wh*-questions over a finite set $W$ of worlds, using the
+operations of [`information_states`](../../information_states.qvr.md) and
+[`information_states.alternatives`](../alternatives.qvr.md). A Boolean vector
+over worlds represents either a proposition or the worlds that an information
+state leaves open.
 
 ```qvr
 import information_states as S
@@ -17,11 +20,8 @@ family Inquisitive[n : Nat] : Type = S.Issue[Proposition[n]]
 
 ## Resolving states
 
-In [inquisitive semantics](https://doi.org/10.1111/lnc3.12037) a question
-is the set of information states that resolve it, and a state *supports* a
-proposition when every world it leaves open is in the proposition. A polar
-question is resolved by any state that supports the prejacent or supports
-its negation ([Theiler, Roelofsen, & Aloni, 2017](https://doi.org/10.3765/salt.v27i0.4125),
+A polar question is resolved by any state that supports the prejacent or
+supports its negation ([Theiler, Roelofsen, & Aloni, 2017](https://doi.org/10.3765/salt.v27i0.4125),
 §§2.1–2.3 and (27)). An open disjunction is resolved by a state that
 supports one disjunct ([Ciardelli, Groenendijk, & Roelofsen, 2013](https://doi.org/10.1111/lnc3.12037),
 §5, Fig. 1c).
@@ -32,9 +32,17 @@ scope proposition, or that supports the proposition that no one satisfies
 the scope (Theiler, Roelofsen, & Aloni, 2017, (6), (18), (27)). A
 *mention-all* question is resolved only by a state that settles, for every
 individual, whether that individual satisfies the scope (Ciardelli,
-Groenendijk, & Roelofsen, 2013, Fig. 1e). Support is computed by counting
-the open worlds outside a proposition, so a state with no open worlds
-supports everything, as in inquisitive semantics.
+Groenendijk, & Roelofsen, 2013, Fig. 1e). Writing $S_x$ for the proposition
+that $x$ satisfies the scope, we thus have
+
+$$\begin{aligned}
+s \models \textit{mention-some} &\iff (\exists x.\ s \subseteq S_x)\ \text{ or }\ s \subseteq W \setminus \textstyle\bigcup_x S_x\\
+s \models \textit{mention-all} &\iff \forall x.\ s \subseteq S_x \ \text{ or }\ s \subseteq W \setminus S_x.
+\end{aligned}$$
+
+A state that resolves the mention-all question thus also resolves the
+mention-some question: it settles every $S_x$, so it either
+supports one of them or supports the complement of all.
 
 ```qvr
 #! The states that settle *whether* `prejacent`.
@@ -68,8 +76,9 @@ four-world model with two individuals, a state in which the first
 individual satisfies the scope everywhere resolves the mention-some
 question but not the mention-all one, since it leaves the second
 individual unsettled. A state in which no one satisfies the scope resolves
-the mention-some question by its negative answer, and a state with two
-different witnesses in different worlds resolves neither.
+the mention-some question by its negative answer. A state with different
+witnesses in different worlds does not resolve the mention-some question, and
+so, by the entailment above, does not resolve the mention-all one.
 
 ```qvr
 define polar_support() : Bool * Bool * Bool !{} =

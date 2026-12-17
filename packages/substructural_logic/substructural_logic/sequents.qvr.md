@@ -1447,7 +1447,7 @@ alternatives, `Incomplete` that it exhausted the contraction budget on some bran
 
 ## Contexts
 
-The structural laws of [`logic`](../../logic/logic.qvr.md) need
+The structural laws of [`logic`](https://github.com/quivers-dev/logics/blob/main/packages/logic/logic.qvr.md) need
 the contexts obtained by adding a hypothesis to an antecedent and by cutting a structure in for a hypothesis. A
 hypothesis can be added as either sister of any subtree, and a structure can replace any occurrence of the hypothesis.
 

@@ -24,9 +24,9 @@ qvr add linear_logic
 |---|---|---|
 | [`linear_logic`](linear_logic.qvr.md) | `Logic`, `constant`, `span`, `scoped` | formulas $P(\vec t) \mid A \otimes B \mid A \multimap B \mid \forall x.\, A \mid \exists x.\, A$ over first-order terms |
 | [`linear_logic.first_order`](linear_logic/first_order.qvr.md) | `Proof`, `infer`, `check`, `solve`, `decide`, `MILL1` | natural deductions with eigenvariable conditions; cut-free sequent search with unification, a decision procedure |
-| [`linear_logic.lambek`](linear_logic/lambek.qvr.md) | `Positions(F, P)`: `place`, `context_of`, `goal_of`, `ToMILL1` | $\lVert A/B\rVert^{l,r} = \forall x.\, \lVert B\rVert^{r,x} \multimap \lVert A\rVert^{l,x}$ and the other clauses, for any language of [`substructural_logic`](../substructural_logic) formulas |
+| [`linear_logic.lambek`](linear_logic/lambek.qvr.md) | `Positions(F, P)`: `place`, `context_of`, `goal_of`, `ToMILL1` | $\lVert A/B\rVert^{l,r} = \forall x.\, \lVert B\rVert^{r,x} \multimap \lVert A\rVert^{l,x}$ and the other clauses, for any language of [`substructural_logic`](https://github.com/quivers-dev/logics/tree/main/packages/substructural_logic) formulas |
 
-`MILL1` matches the signatures of the [`logic`](../logic) package, and the translation is tested against
+`MILL1` matches the signatures of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package, and the translation is tested against
 `logic.translation.EntailmentLaws`.
 
 [MIT license](LICENSE) · [References](REFERENCES.md) · [Changelog](CHANGELOG.md)

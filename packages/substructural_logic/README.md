@@ -26,8 +26,8 @@ qvr add substructural_logic
 | [`substructural_logic.sequents`](substructural_logic/sequents.qvr.md) | `Sequents(F)`: `Calculus`, `Structure`, `Sequent`, `steps`, `search`, `prove`, `check`, `diagnose` | cut-free sequent calculi over $\mathbf{NL}$ with structural laws and postulates; proof search; a certificate checker that does not use search |
 | [`substructural_logic.lambek`](substructural_logic/lambek.qvr.md) | `Formula`, `Mode`, `LambekFormulas`, `Calc`, `Groupoid`, `Logic`, `NL`, `Lambek` | multimodal Lambek formulas; $\mathbf{NL}$ and $\mathbf{L}$ as logics; powerset residuated groupoid models |
 | [`substructural_logic.count`](substructural_logic/count.qvr.md) | `Count(F)`: `count`, `order`, `balance`, `search` | count invariance $\sharp_p(\Gamma) = \sharp_p(A)$ and a search screened by it |
-| [`substructural_logic.curry_howard`](substructural_logic/curry_howard.qvr.md) | `CurryHoward(F, A)`: `type_of`, `term`, `meaning`, `ToChurch`, `ToCurry` | certificates as typed lambda terms, a proof translation into [`lambda_calculus`](../lambda_calculus) |
+| [`substructural_logic.curry_howard`](substructural_logic/curry_howard.qvr.md) | `CurryHoward(F, A)`: `type_of`, `term`, `meaning`, `ToChurch`, `ToCurry` | certificates as typed lambda terms, a proof translation into [`lambda_calculus`](https://github.com/quivers-dev/logics/tree/main/packages/lambda_calculus) |
 
-The logics match the signatures of the [`logic`](../logic) package, which states the laws they are tested against.
+The logics match the signatures of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package, which states the laws they are tested against.
 
 [MIT license](LICENSE) · [References](REFERENCES.md) · [Changelog](CHANGELOG.md)

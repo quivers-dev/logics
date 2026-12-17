@@ -24,6 +24,6 @@ qvr add many_valued_logic
 |---|---|---|
 | [`many_valued_logic`](many_valued_logic.qvr.md) | `ValueSet`, `TruthValues`, `DeMorganValues`, `Standard`, `Propositional`, `Mixed`, `Kleene`, `StrongKleene`, `WeakKleene`, `Strict`, `Tolerant`, `K3`, `LP`, `ST`, `TS`, `Bochvar` | mixed consequence $\Gamma \vDash A$ iff every valuation meeting the premise standard on $\Gamma$ meets the conclusion standard on $A$; the laws of a De Morgan algebra, checked at every assignment by the strict loader |
 
-The [`logic`](../logic) package gives the signatures these logics match and the laws they are tested against.
+The [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package gives the signatures these logics match and the laws they are tested against.
 
 [MIT license](LICENSE) · [References](REFERENCES.md) · [Changelog](CHANGELOG.md)

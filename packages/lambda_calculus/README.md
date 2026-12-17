@@ -24,7 +24,7 @@ qvr add lambda_calculus
 |---|---|---|
 | [`lambda_calculus`](lambda_calculus.qvr.md) | `Lambda`, `Constants`, `Checking`, `Typing`, `step`, `reduce`, `inhabit`, `Sizes`, `Logic`, `Church`, `Curry`, `Erase`, `Elaborate` | typing of Church terms by structural recursion; inference by unification; normalization guarded by a bound or by typing; inhabitation as intuitionistic logic of $\to$, $\times$, $\mathbf{1}$; set models |
 
-`Church` and `Curry` match the signatures of the [`logic`](../logic) package, which states the laws they are tested
+`Church` and `Curry` match the signatures of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package, which states the laws they are tested
 against.
 
 [MIT license](LICENSE) · [References](REFERENCES.md) · [Changelog](CHANGELOG.md)

@@ -15,7 +15,7 @@ $$
 
 The product quantifies existentially over its interior boundary, and either slash universally over the far end of its
 argument. Each clause introduces one binder, so both endpoints are shifted past it. The translation is generic in the
-language of formulas, as the [sequent calculi](../../substructural_logic/substructural_logic/sequents.qvr.md)
+language of formulas, as the [sequent calculi](https://github.com/quivers-dev/logics/blob/main/packages/substructural_logic/substructural_logic/sequents.qvr.md)
 are, and needs a predicate name for each atom. It covers the plain binary mode and the two slashes and the product;
 a named mode, a modality, the unit or an additive has no clause, and the translation refuses it and names the formula.
 

@@ -12,9 +12,8 @@ the empty structure, a hypothesis, a fork of mode $m$, and a bracket of mode $m$
 association, exchange, links between modes, postulates, weakening, expansion and contraction, the empty antecedent,
 the unit, the additives, or the exclusion of products.
 
-The rules, the structural laws and proof search are those of the type-logical grammar package `tlg`, with every match
-on a category replaced by a match on the view of a formula, and every derived equality replaced by one written over
-the equalities of the language. What is new is the proof checker, which shares no code with search.
+Every rule reads a formula only through its view, and compares formulas, modes and directions only through the
+equalities of the language. Proof search and the proof checker are separate: the checker shares no code with search.
 
 ## Calculi
 

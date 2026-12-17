@@ -423,16 +423,16 @@ terms does not fit the recorded rule, so it does not by itself check a certifica
                     return D.Err(e)
                 (_, D.Err(e)) =>
                     return D.Err(e)
-        define applied(left : Bool, start : Int, size : Int, env : D.List[Lc.Lambda.Term], minor : Calc.Sequent, minor_proof : Calc.Proof, major : Calc.Sequent, major_proof : Calc.Proof) : D.Result[Untyped[F.Formula], Lc.Lambda.Term] !{} =
+        define applied(left : Bool, start : Int, size : Int, terms : D.List[Lc.Lambda.Term], minor : Calc.Sequent, minor_proof : Calc.Proof, major : Calc.Sequent, major_proof : Calc.Proof) : D.Result[Untyped[F.Formula], Lc.Lambda.Term] !{} =
             let fpos <- function_at(left, start, size)
             let apos <- argument_at(left, start)
-            let fn <- D.nth[Lc.Lambda.Term](env, fpos)
-            let suffix <- D.drop[Lc.Lambda.Term](apos, env)
+            let fn <- D.nth[Lc.Lambda.Term](terms, fpos)
+            let suffix <- D.drop[Lc.Lambda.Term](apos, terms)
             let operands <- D.take[Lc.Lambda.Term](size, suffix)
             let a <- interpret(minor, minor_proof, operands)
             case (fn, a)
                 (D.Some(f), D.Ok(t)) =>
-                    let reduced <- replace_at(env, start, size + 1, D.Cons(Lc.App(f, t), D.Nil))
+                    let reduced <- replace_at(terms, start, size + 1, D.Cons(Lc.App(f, t), D.Nil))
                     interpret(major, major_proof, reduced)
                 (D.None, _) =>
                     return D.Err(Mismatch)
@@ -770,7 +770,7 @@ define entailment() : Bool * Bool !{} =
     let two <- fails(reflected)
     return (one, two)
 
-test "certificates translate to Lc.Church and Lc.Curry proofs" =
+test "certificates translate to Church and Curry proofs" =
     expect proofs_preserved() == (true, true, true, 5, 6)
 
 test "entailment is preserved and not reflected" =

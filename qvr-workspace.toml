@@ -11,4 +11,5 @@ members = [
     "packages/lambda_calculus",
     "packages/higher_order_logic",
     "packages/substructural_logic",
+    "packages/linear_logic",
 ]

@@ -24,7 +24,11 @@ equality is an operation the logic supplies.
 `Entailment` gives a verdict $v(\Gamma, A)$ on each judgment, of a type the logic chooses. `Verdicts` reads a verdict
 in two ways: whether it says that the judgment holds, and whether it says that it is refuted. A verdict may do neither,
 as when a search runs out of budget, and a law checker reports such a judgment as undecided instead of as a
-counterexample. No verdict should do both.
+counterexample.
+
+No verdict may both hold and be refuted. Every checker below relies on this requirement. A law of a signature can use
+only the signature's own operations, and `Verdicts` has no operation that combines two Booleans, so the requirement
+cannot be stated as such a law. `VerdictLaws.exclusive` checks it instead, on the verdicts it is given.
 
 ```qvr
 import std.data as D
@@ -42,7 +46,7 @@ export signature Entailment
     define entails(premises : Context, conclusion : Formula) : Verdict !{}
 
 #! Whether a verdict says that a judgment holds, and whether it says that the
-#! judgment is refuted. A verdict may say neither.
+#! judgment is refuted. A verdict may say neither, and must not say both.
 export signature Verdicts
     family Verdict : Type
     define holds(v : Verdict) : Bool !{}
@@ -296,7 +300,24 @@ define read_verdict[X : Type](holds : Bool, refuted : Bool, x : X) : Finding[X] 
             return Fails(x)
         else
             return Undecided(x)
+
+#! A verdict that both holds and is refuted.
+export module VerdictLaws(V : Verdicts)
+    export define exclusive(verdicts : D.List[V.Verdict]) : Finding[V.Verdict] !{} =
+        case verdicts
+            D.Nil =>
+                return Holds
+            D.Cons(v, rest) =>
+                let yes <- V.holds(v)
+                let no <- V.refuted(v)
+                if yes && no then
+                    return Fails(v)
+                else
+                    exclusive(rest)
 ```
+
+`read_verdict` gives `Holds` for a verdict that holds, whether or not it is also refuted. That is why the checkers
+need the requirement that no verdict does both, which `VerdictLaws.exclusive` checks.
 
 ## Structural laws
 
@@ -713,6 +734,44 @@ test "a logic that reads only the last premise is not monotone" =
     expect forgets()
 ```
 
+`VerdictLaws.exclusive` accepts the three answers of these logics, and rejects a reading of them in which `Unknown`
+both holds and is refuted.
+
+```qvr
+module Careless
+    export family Verdict : Type = Answer
+    export define holds(v : Answer) : Bool !{} =
+        return v != No
+    export define refuted(v : Answer) : Bool !{} =
+        return v != Yes
+
+module MembershipVerdicts = VerdictLaws(Membership)
+module CarelessVerdicts = VerdictLaws(Careless)
+
+define answers() : D.List[Answer] !{} =
+    return D.Cons(Yes, D.Cons(No, D.Cons(Unknown, D.Nil)))
+
+define consistent() : Bool !{} =
+    let vs <- answers()
+    let found <- MembershipVerdicts.exclusive(vs)
+    clean[Answer](found)
+
+define inconsistent() : Bool !{} =
+    let vs <- answers()
+    let found <- CarelessVerdicts.exclusive(vs)
+    case found
+        Fails(Unknown) =>
+            return true
+        _ =>
+            return false
+
+test "no verdict of the membership logic both holds and is refuted" =
+    expect consistent()
+
+test "a verdict that both holds and is refuted is found" =
+    expect inconsistent()
+```
+
 ## Consequence over a class of models
 
 A model of the following logic is a list of names with a truth value each, and a judgment over a name the model does
@@ -807,6 +866,18 @@ test "a judgment with no value in a model is undecided, not refuted" =
     expect unvalued_is_undecided()
     expect unvalued_verdict()
 
+module RowVerdicts = VerdictLaws(RowConsequence)
+
+define row_verdicts_exclusive() : Bool !{} =
+    let a <- RowConsequence.entails(D.Cons("p", D.Nil), "q")
+    let b <- RowConsequence.entails(D.Cons("q", D.Nil), "p")
+    let c <- RowConsequence.entails(D.Cons("q", D.Nil), "q")
+    let found <- RowVerdicts.exclusive(D.Cons(a, D.Cons(b, D.Cons(c, D.Nil))))
+    clean[Survey[D.List[String * Bool]]](found)
+
 test "a countermodel refutes" =
     expect countermodel_found()
+
+test "no verdict of consequence both holds and is refuted" =
+    expect row_verdicts_exclusive()
 ```

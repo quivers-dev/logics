@@ -50,3 +50,13 @@ environment to require a maintainer's review and permit only version tags.
 Only the publishing step receives the password. The Quivers reference
 describes [package publication and
 grants](https://quivers.dev/reference/qvr/packages/#publish-and-grant-a-name).
+
+## How do I record where the packages come from?
+
+[Provenance claims](https://quivers.dev/reference/qvr/packages/#splits-and-merges) record which published packages the members come from. They name published releases, so write them after the release is verified. The sequent calculus and the linear logic come from `tlg`. `derive` drafts the claim and lists the symbols that must be paired or dropped by hand, and `qvr provenance publish FILE` publishes the completed draft.
+
+```sh
+qvr provenance derive --from @quivers.dev/tlg@0.3.0 \
+  --to @quivers.dev/substructural_logic@0.1.0 --to @quivers.dev/linear_logic@0.1.0 \
+  --draft tlg.json
+```

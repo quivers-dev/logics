@@ -5,4 +5,10 @@ members = [
     "packages/information_states",
     "packages/partial_semantics",
     "packages/context_updates",
+    "packages/logic",
+    "packages/many_valued_logic",
+    "packages/dynamic_logic",
+    "packages/lambda_calculus",
+    "packages/higher_order_logic",
+    "packages/substructural_logic",
 ]

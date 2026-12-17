@@ -13,7 +13,8 @@ denotation.
 
 ## Vocabularies and models
 
-A `Vocabulary` gives the type of each constant, as a signature of `lambda_calculus`, and the type of propositions.
+A `Vocabulary` gives the type of each constant, as a signature of `lambda_calculus`, the type of entities and the type
+of propositions.
 
 A model has $n$ worlds, numbered $0, \dots, n - 1$, a domain of entities $\{0, \dots, k - 1\}$, and a denotation for
 each constant it interprets. A denotation is
@@ -23,7 +24,8 @@ each constant it interprets. A denotation is
 - a function on entities, by its graph, which lists its value at each entity in its domain;
 - negation, a binary connective (conjunction, disjunction or implication), with its first argument once it has
   one, or a quantifier (universal or existential) over the entities;
-- a pair, the unit, or the closure of a lambda term over the denotations of its free variables.
+- a pair, the unit, or the closure of a lambda term over the denotations of its free variables. Closures arise only
+  in evaluation; a model does not give one to a constant.
 
 The operations act world by world:
 
@@ -39,9 +41,11 @@ import std.data as D
 import logic as L
 import lambda_calculus as C
 
-#! The constants and their types, and the type of propositions.
+#! The constants and their types, the type of entities, and the type of
+#! propositions.
 export signature Vocabulary
     define constant_type(name : String) : D.Option[C.Lambda.Type] !{}
+    define entity() : C.Lambda.Type !{}
     define proposition() : C.Lambda.Type !{}
 
 #! The binary connectives a model may give a constant.
@@ -83,6 +87,7 @@ export family Problem : Type
     constructor NotAnEntity : Problem
     constructor NotAProposition : Problem
     constructor NotAPair : Problem
+    constructor Mistyped : String -> Problem
 ```
 
 ## Denotations
@@ -91,10 +96,12 @@ export family Problem : Type
 function denotation to an argument. A model need not give every constant a denotation of its type, so each step checks
 the shape of what it receives and returns a `Problem` when the shape is wrong.
 
-Neither recursion is structural: applying a closure evaluates the closure's body. Evaluation is guarded by typing.
-`value` evaluates only a term that has the type of propositions under the vocabulary, and the evaluation of a typed
-term ends, since every typed term is strongly normalizing ([Tait, 1967](https://doi.org/10.2307/2271658)) and
-evaluation by closures follows one of its reduction sequences. The operations evaluate no terms of their own; a
+Neither recursion is structural: applying a closure evaluates the closure's body. `value` evaluates a term only under
+two conditions: the term has the type of propositions under the vocabulary, and every constant it uses has a denotation
+of its declared type that contains no closure (see `fits` below). Under these conditions evaluation ends. Every closure
+met is then the closure of a subterm of the typed term over denotations of the right types, so evaluation by closures
+follows a reduction sequence of a typed term, and every typed term is strongly normalizing
+([Tait, 1967](https://doi.org/10.2307/2271658)). The operations of the model evaluate no terms of their own; a
 quantifier applies its argument to each of the $k$ entities.
 
 ```qvr
@@ -287,11 +294,115 @@ define quantify(m : Frame, op : Connective, f : Denotation, e : Int, k : Int, ac
                 return D.Err(problem)
 ```
 
+## Denotations of their types
+
+`fits` checks a denotation against a type, by recursion on the denotation: an entity in the domain at the type of
+entities; a proposition of length $n$ at the type of propositions; a graph at $e \to B$ whose domain is exactly the
+$k$ entities and whose every row has type $B$; negation at $t \to t$, a connective at $t \to t \to t$, a connective
+with its first argument (a proposition of length $n$) at $t \to t$, and a quantifier at $(e \to t) \to t$; a pair at
+a product of the types of its parts and the unit at the unit type. A closure fits no type. `ill_fitting` finds the
+first constant of a term whose denotation does not fit its declared type, and so a model that gives a quantifier to a
+constant of type $(t \to t) \to t$, or a closure to any constant, gives no value to a formula that uses it.
+
+```qvr
+define has_type(a : C.Lambda.Type, b : C.Lambda.Type) : Bool !{} =
+    C.Lambda.Type.eq(a, b)
+
+define in_range(e : Int, k : Int) : Bool !{} =
+    return e >= 0 && e < k
+
+# Every entity 0, ..., k - 1 has a row, and every row is an entity: with as
+# many rows as entities, the domain is exactly the entities.
+define exact_domain(rows : D.List[Int * Denotation], k : Int) : Bool !{} =
+    let n <- D.length[Int * Denotation](rows)
+    let keys <- each_key(rows, k)
+    let covered <- covers(rows, 0, k)
+    return n == k && keys && covered
+where
+    define each_key(rest : D.List[Int * Denotation], size : Int) : Bool !{} =
+        case rest
+            D.Nil =>
+                return true
+            D.Cons((e, _), more) =>
+                let ok <- in_range(e, size)
+                if ok then
+                    each_key(more, size)
+                else
+                    return false
+    define covers(table : D.List[Int * Denotation], e : Int, size : Int) : Bool !{} =
+        if e >= size then
+            return true
+        else
+            let found <- row(table, e)
+            case found
+                D.Ok(_) =>
+                    covers(table, e + 1, size)
+                D.Err(_) =>
+                    return false
+
+#! Whether a denotation has a type, in a model, given the types of entities
+#! and propositions.
+export define fits(m : Frame, ent : C.Lambda.Type, prop : C.Lambda.Type, d : Denotation, ty : C.Lambda.Type) : Bool !{} =
+    let Finite(n, k, _) = m
+    let pp = C.Arrow(prop, prop)
+    case d
+        Entity(e) =>
+            let ok <- has_type(ty, ent)
+            let inside <- in_range(e, k)
+            return ok && inside
+        Proposition(mask) =>
+            let ok <- has_type(ty, prop)
+            let length <- D.length[Bool](mask)
+            return ok && length == n
+        Graph(rows) =>
+            case ty
+                C.Arrow(a, b) =>
+                    let ok <- has_type(a, ent)
+                    let domain <- exact_domain(rows, k)
+                    let values <- rows_fit(rows, b)
+                    return ok && domain && values
+                _ =>
+                    return false
+        Negate =>
+            has_type(ty, pp)
+        Connect(_) =>
+            has_type(ty, C.Arrow(prop, pp))
+        Connected(_, mask) =>
+            let ok <- has_type(ty, pp)
+            let length <- D.length[Bool](mask)
+            return ok && length == n
+        Quantify(_) =>
+            has_type(ty, C.Arrow(C.Arrow(ent, prop), prop))
+        Couple(x, y) =>
+            case ty
+                C.Product(a, b) =>
+                    let left <- fits(m, ent, prop, x, a)
+                    let right <- fits(m, ent, prop, y, b)
+                    return left && right
+                _ =>
+                    return false
+        Point =>
+            has_type(ty, C.Unit)
+        Closure(_, _) =>
+            return false
+where
+    define rows_fit(rest : D.List[Int * Denotation], b : C.Lambda.Type) : Bool !{} =
+        case rest
+            D.Nil =>
+                return true
+            D.Cons((_, x), more) =>
+                let ok <- fits(m, ent, prop, x, b)
+                if ok then
+                    rows_fit(more, b)
+                else
+                    return false
+```
+
 ## The models facet
 
 `Logic(V)` is higher-order logic over the vocabulary `V`, with formulas, list contexts and finite models. The value of
 a formula is its proposition, or the reason it has none: it does not have the type of propositions under `V`, or the
-model does not interpret a constant it uses, or a denotation has the wrong shape. A judgment with a formula that has no
+model does not interpret a constant it uses, or gives one a denotation that does not fit its declared type. A judgment with a formula that has no
 value has no satisfaction status either:
 
 $$
@@ -334,7 +445,51 @@ export module Logic(V : Vocabulary)
     export define same_formula(a : C.Lambda.Term, b : C.Lambda.Term) : Bool !{} =
         C.Lambda.Term.eq(a, b)
 
-    #! The worlds where a formula is true, or why it has no value.
+    # The first constant of `t` that the model does not interpret, or whose
+    # denotation does not fit its declared type.
+    define ill_fitting(m : Frame, t : C.Lambda.Term) : D.Option[Problem] !{} =
+        case t
+            C.Const(name) =>
+                let Finite(_, _, entries) = m
+                let found <- lookup(entries, name)
+                let declared <- V.constant_type(name)
+                case (found, declared)
+                    (D.Some(d), D.Some(ty)) =>
+                        let ent <- V.entity()
+                        let prop <- V.proposition()
+                        let ok <- fits(m, ent, prop, d, ty)
+                        if ok then
+                            return D.None
+                        else
+                            return D.Some(Mistyped(name))
+                    (D.None, _) =>
+                        return D.Some(Uninterpreted(name))
+                    (_, D.None) =>
+                        return D.Some(IllTyped(C.UnknownConstant(name)))
+            C.Lam(_, body) =>
+                ill_fitting(m, body)
+            C.App(f, x) =>
+                either(m, f, x)
+            C.Pair(x, y) =>
+                either(m, x, y)
+            C.Fst(p) =>
+                ill_fitting(m, p)
+            C.Snd(p) =>
+                ill_fitting(m, p)
+            _ =>
+                return D.None
+
+    define either(m : Frame, x : C.Lambda.Term, y : C.Lambda.Term) : D.Option[Problem] !{} =
+        let left <- ill_fitting(m, x)
+        case left
+            D.Some(_) =>
+                return left
+            D.None =>
+                ill_fitting(m, y)
+
+    #! The worlds where a formula is true, or why it has no value. The formula
+    #! must have the type of propositions, and every constant it uses must
+    #! have a denotation of its declared type, before it is evaluated.
     export define value(m : Frame, a : C.Lambda.Term) : D.Result[Problem, D.List[Bool]] !{} =
         let goal <- V.proposition()
         let typed <- Typing.elaborate(D.Nil, a, goal)
@@ -342,12 +497,17 @@ export module Logic(V : Vocabulary)
             D.Err(p) =>
                 return D.Err(IllTyped(p))
             D.Ok(_) =>
-                let d <- denote(m, D.Nil, a)
-                case d
-                    D.Ok(x) =>
-                        proposition_of(m, x)
-                    D.Err(e) =>
-                        return D.Err(e)
+                let wrong <- ill_fitting(m, a)
+                case wrong
+                    D.Some(p) =>
+                        return D.Err(p)
+                    D.None =>
+                        let d <- denote(m, D.Nil, a)
+                        case d
+                            D.Ok(x) =>
+                                proposition_of(m, x)
+                            D.Err(e) =>
+                                return D.Err(e)
 
     export define satisfies(m : Frame, premises : D.List[C.Lambda.Term], conclusion : C.Lambda.Term) : L.Status !{} =
         let n <- worlds_of(m)
@@ -415,7 +575,15 @@ module Words : Vocabulary
                         if name == "every" then
                             return D.Some(C.Arrow(C.Arrow(e, t), t))
                         else
-                            return D.None
+                            if name == "rain" then
+                                return D.Some(t)
+                            else
+                                if name == "vacuous" then
+                                    return D.Some(C.Arrow(C.Arrow(t, t), t))
+                                else
+                                    return D.None
+    export define entity() : C.Lambda.Type !{} =
+        return C.Base("e")
     export define proposition() : C.Lambda.Type !{} =
         return C.Base("t")
 
@@ -501,11 +669,66 @@ define refusals() : Bool !{} =
     let clash <- HOL.value(m, C.App(C.Const("sleep"), C.Const("sleep")))
     let looping <- HOL.value(m, omega)
     let short <- HOL.value(bad, C.App(C.Const("sleep"), C.Const("bo")))
-    case (uninterpreted, unknown, clash, looping, short)
-        (D.Err(Uninterpreted("cy")), D.Err(IllTyped(C.UnknownConstant("dee"))), D.Err(IllTyped(C.Clash(_, _))), D.Err(IllTyped(C.Cyclic(_, _))), D.Err(WrongLength(1))) =>
+    let length <- proposition_of(m, Proposition(D.Cons(true, D.Nil)))
+    case (uninterpreted, unknown, clash, looping, short, length)
+        (D.Err(Uninterpreted("cy")), D.Err(IllTyped(C.UnknownConstant("dee"))), D.Err(IllTyped(C.Clash(_, _))), D.Err(IllTyped(C.Cyclic(_, _))), D.Err(Mistyped("sleep")), D.Err(WrongLength(1))) =>
             return true
         _ =>
             return false
+
+# The model, with one constant's denotation replaced.
+define with_entry(name : String, d : Denotation) : Frame !{} =
+    let base <- model()
+    let Finite(n, k, entries) = base
+    return Finite(n, k, D.Cons((name, d), entries))
+
+define rain() : Denotation !{} =
+    let xs <- mask(true, true, false)
+    return Proposition(xs)
+
+define mistyped(name : String, d : Denotation, a : C.Lambda.Term) : Bool !{} =
+    let r <- rain()
+    let base <- with_entry("rain", r)
+    let Finite(n, k, entries) = base
+    let m = Finite(n, k, D.Cons((name, d), entries))
+    let v <- HOL.value(m, a)
+    case v
+        D.Err(Mistyped(found)) =>
+            return found == name
+        _ =>
+            return false
+
+# Each kind of denotation at a type it does not have. The last two are an
+# untyped closure that would loop, and a quantifier given to a constant of
+# type (t → t) → t, which would give a value to the vacuous abstraction
+# λx. rain.
+define each_refusal() : Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool !{} =
+    let ada <- sleeps("ada")
+    let rain_term = C.Const("rain")
+    let ada_mask <- mask(true, false, true)
+    let half = Graph(D.Cons((0, Proposition(ada_mask)), D.Nil))
+    let wrong_row = Graph(D.Cons((0, Proposition(ada_mask)), D.Cons((1, Entity(0)), D.Nil)))
+    let self = C.Lam(C.Omitted, C.App(C.Lambda.Term.var(0), C.Lambda.Term.var(0)))
+    let omega = C.App(self, self)
+    let not_rain = C.App(C.Const("not"), rain_term)
+    let vacuous = C.App(C.Const("vacuous"), C.Lam(C.Omitted, rain_term))
+    let one <- mistyped("ada", Entity(5), ada)
+    let two <- mistyped("rain", Proposition(D.Cons(true, D.Nil)), rain_term)
+    let three <- mistyped("sleep", half, ada)
+    let four <- mistyped("sleep", wrong_row, ada)
+    let five <- mistyped("not", Connect(Conjunction), not_rain)
+    let six <- mistyped("not", Connected(Conjunction, D.Cons(true, D.Nil)), not_rain)
+    let seven <- mistyped("sleep", Closure(D.Nil, rain_term), ada)
+    let eight <- mistyped("sleep", Closure(D.Nil, omega), ada)
+    let nine <- mistyped("vacuous", Quantify(Universal), vacuous)
+    return (one, two, three, four, five, six, seven, eight, nine)
+
+# A satisfaction judgment with a mistyped constant has no value.
+define mistyped_no_value() : Bool !{} =
+    let m <- with_entry("ada", Entity(5))
+    let a <- sleeps("ada")
+    let status <- HOL.satisfies(m, D.Cons(a, D.Nil), a)
+    return status == L.NoValue
 
 module Class : L.ModelClass
     export family Model : Type = Frame
@@ -557,6 +780,10 @@ test "the model gives the connectives and the quantifier their denotations" =
 
 test "a formula without a value says why" =
     expect refusals()
+
+test "a constant whose denotation does not fit its type gives no value" =
+    expect each_refusal() == (true, true, true, true, true, true, true, true, true)
+    expect mistyped_no_value()
 
 test "consequence in the model" =
     expect consequence_in_model() == (true, true, true)

@@ -337,14 +337,30 @@ define larger(a : Int, b : Int) : Int !{} =
     else
         return b
 
+define associative(a : Finding[Int], b : Finding[Int], c : Finding[Int]) : Bool !{} =
+    let ab <- keep[Int](a, b)
+    let left <- keep[Int](ab, c)
+    let bc <- keep[Int](b, c)
+    let right <- keep[Int](a, bc)
+    let x <- payload(left)
+    let y <- payload(right)
+    return x == y
+
+define higher_rank(a : Finding[Int], b : Finding[Int]) : Bool !{} =
+    let (i, _) <- payload(a)
+    let (j, _) <- payload(b)
+    let kept <- keep[Int](a, b)
+    let r <- rank[Int](kept)
+    let top <- larger(i, j)
+    let k <- payload(kept)
+    let first <- payload(a)
+    return r == top && (i < j || k == first)
+
 property "keep is associative" [cases=300, seed=1] forall (a : Finding[Int], b : Finding[Int], c : Finding[Int]) =
-    expect payload(keep[Int](keep[Int](a, b), c)) == payload(keep[Int](a, keep[Int](b, c)))
+    expect associative(a, b, c)
 
 property "keep has the higher rank of its arguments and prefers the earlier on a tie" [cases=300, seed=2] forall (a : Finding[Int], b : Finding[Int]) =
-    let (i, _) = payload(a)
-    let (j, _) = payload(b)
-    expect rank[Int](keep[Int](a, b)) == larger(i, j)
-    expect i < j || payload(keep[Int](a, b)) == payload(a)
+    expect higher_rank(a, b)
 ```
 
 Monotonicity fails for a logic that forgets: if the verdict ignores all premises but the last, then $p \vdash p$ holds

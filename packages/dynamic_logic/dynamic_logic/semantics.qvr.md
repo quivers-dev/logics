@@ -21,7 +21,7 @@ no value in the model. An assignment maps the variables of a judgment to entitie
 ```qvr
 import std.data as D
 
-export family Formula : Type deriving (Eq, Show)
+export family Formula : Type
     constructor Pred : String * D.List[String] -> Formula
     constructor Not : Formula -> Formula
     constructor And : Formula * Formula -> Formula
@@ -44,12 +44,38 @@ export family Problem : Type deriving (Eq, Show)
     constructor WrongArity : String * Int -> Problem
 ```
 
-Equality of formulas is derived from their structure, names and argument lists included.
+Structural equality is not derived for a family with list fields, so `formula_eq` is written out, comparing argument
+lists with the standard library's `List.eq`.
 
 ```qvr
 #! Syntactic equality of formulas.
 export define formula_eq(a : Formula, b : Formula) : Bool !{} =
-    return a == b
+    case (a, b)
+        (Pred(p, xs), Pred(q, ys)) =>
+            let args <- D.List.eq[String](D.eq_string, xs, ys)
+            return p == q && args
+        (Not(x), Not(y)) =>
+            formula_eq(x, y)
+        (And(x, y), And(z, w)) =>
+            let l <- formula_eq(x, z)
+            let r <- formula_eq(y, w)
+            return l && r
+        (Or(x, y), Or(z, w)) =>
+            let l <- formula_eq(x, z)
+            let r <- formula_eq(y, w)
+            return l && r
+        (Implies(x, y), Implies(z, w)) =>
+            let l <- formula_eq(x, z)
+            let r <- formula_eq(y, w)
+            return l && r
+        (Exists(v, x), Exists(u, y)) =>
+            let body <- formula_eq(x, y)
+            return v == u && body
+        (Forall(v, x), Forall(u, y)) =>
+            let body <- formula_eq(x, y)
+            return v == u && body
+        _ =>
+            return false
 ```
 
 `interpreted(m, a)` returns the first predicate of $a$ that $m$ does not interpret at the arity $a$ uses, if any. The
@@ -335,7 +361,7 @@ where
 
 ## Tests
 
-Derived equality distinguishes formulas by their argument lists. An existential resets its variable to every entity, and
+Equality distinguishes formulas by their argument lists. An existential resets its variable to every entity, and
 a sequence passes the outputs of one premise to the next: from the empty assignment, $\exists x\, Px ; Px$ has the
 outputs of $\exists x\, Px$.
 

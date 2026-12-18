@@ -21,7 +21,15 @@ qvr add lambda_calculus
 
 | Module | Provides | Mathematical content |
 |---|---|---|
-| [`lambda_calculus`](lambda_calculus.qvr.md) | `Lambda`, `Constants`, `Checking`, `Typing`, `step`, `reduce`, `inhabit`, `Sizes`, `Logic`, `Church`, `Curry`, `Erase`, `Elaborate` | typing of Church terms by structural recursion; inference by unification; normalization guarded by a bound or by typing; inhabitation as intuitionistic logic of $\to$, $\times$, $\mathbf{1}$; set models |
+| [`lambda_calculus`](lambda_calculus.qvr.md) | everything below, and `Discipline`, `Logic`, `Church`, `Curry`, `Erase`, `Elaborate` | the calculus as intuitionistic logic of $\to$, $\times$, $\mathbf{1}$, with Church or Curry terms as proofs |
+| [`lambda_calculus.syntax`](lambda_calculus/syntax.qvr.md) | `Lambda`, `Constants`, `NoConstants`, `erase`, `annotated`, `plain` | one syntax for annotated and bare binders; beta and projection rules as oriented equations |
+| [`lambda_calculus.checking`](lambda_calculus/checking.qvr.md) | `Rejection`, `Checking`, `PureChecking` | typing of Church terms by structural recursion |
+| [`lambda_calculus.unification`](lambda_calculus/unification.qvr.md) | `Variable`, `Inferred`, `Problem`, `Solution`, `unify`, `resolve` | most general unifiers with an occurs check and rigid type variables |
+| [`lambda_calculus.generalization`](lambda_calculus/generalization.qvr.md) | `Naming`, `lower`, `annotate` | undetermined binder types named apart from the type variables in use |
+| [`lambda_calculus.reduction`](lambda_calculus/reduction.qvr.md) | `Normalization`, `step`, `reduce`, `normal_form` | leftmost outermost reduction under a bound |
+| [`lambda_calculus.typing`](lambda_calculus/typing.qvr.md) | `Inference`, `Typing`, `Pure` | principal types; elaboration; normalization of typable terms |
+| [`lambda_calculus.inhabitation`](lambda_calculus/inhabitation.qvr.md) | `Search`, `inhabit` | inhabitation decided by uniform proof search |
+| [`lambda_calculus.models`](lambda_calculus/models.qvr.md) | `Sizes`, `cardinality`, `satisfied` | set models, with no value for an unsized type |
 
 `Church` and `Curry` match the signatures of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package, which states the laws they are tested
 against.

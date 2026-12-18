@@ -23,8 +23,13 @@ qvr add logic
 
 | Module | Provides | Mathematical content |
 |---|---|---|
-| [`logic`](logic.qvr.md) | `Language`, `Entailment`, `Verdicts`, `Contexts`, `Proofs`, `Search`, `Models`, `Satisfaction`, `ModelClass`, `Consequence`, `ListContexts`, `Finding`, `Laws`, `SearchLaws` | judgments $\Gamma \vdash A$ with verdicts that may be undecided; satisfaction with a third outcome for a judgment without value; consequence over a finite class of models; reflexivity, monotonicity, transitivity, soundness and completeness as checkers |
-| [`logic.translation`](logic/translation.qvr.md) | `Partial`, `then`, `map_result`, `Translation`, `ProofTranslation`, `Compose`, `ComposeProofs`, `EntailmentLaws`, `ProofLaws` | partial maps with diagnostics; preservation and reflection of entailment; preservation of proofs |
+| [`logic`](logic.qvr.md) | everything in `logic.judgments`, `logic.laws` and `logic.models` | the parts of a logic, checked together |
+| [`logic.judgments`](logic/judgments.qvr.md) | `Language`, `Entailment`, `Verdicts`, `Decided`, `Contexts`, `Equality`, `ListContexts`, `Proofs`, `Search` | judgments $\Gamma \vdash A$ with verdicts that may be undecided; weakening and cut on list contexts |
+| [`logic.laws`](logic/laws.qvr.md) | `Finding`, `keep`, `clean`, `failed`, `VerdictLaws`, `Laws` | reflexivity, monotonicity and transitivity as checkers that report counterexamples, undecided and refused instances |
+| [`logic.models`](logic/models.qvr.md) | `Status`, `Models`, `Satisfaction`, `ModelClass`, `SoundSearch`, `Survey`, `Consequence`, `SearchLaws` | satisfaction with a third outcome for a judgment without value; consequence over a finite class of models; agreement, soundness and completeness as checkers |
+| [`logic.translation`](logic/translation.qvr.md) | everything in `logic.translation.partial` and `logic.translation.laws` | translations between logics |
+| [`logic.translation.partial`](logic/translation/partial.qvr.md) | `Partial`, `then`, `map_result`, `Failure`, `Translation`, `ProofTranslation`, `Compose`, `ComposeProofs` | partial maps with diagnostics and their composites |
+| [`logic.translation.laws`](logic/translation/laws.qvr.md) | `EntailmentLaws`, `ProofLaws` | preservation and reflection of entailment; preservation of proofs |
 
 A law checker returns `Holds` when no given instance is a counterexample. This is evidence about those instances and does not prove the law.
 

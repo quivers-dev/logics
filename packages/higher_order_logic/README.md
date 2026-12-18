@@ -21,7 +21,8 @@ qvr add higher_order_logic
 
 | Module | Provides | Mathematical content |
 |---|---|---|
-| [`higher_order_logic`](higher_order_logic.qvr.md) | `Vocabulary`, `Denotation`, `Frame`, `Problem`, `denote`, `apply`, `Logic` | $M \vDash \Gamma \vdash A$ iff $\bigcap_{B \in \Gamma} [\![B]\!]_M \subseteq [\![A]\!]_M$, for formulas typed under the vocabulary |
+| [`higher_order_logic.denotations`](higher_order_logic/denotations.qvr.md) | `Vocabulary`, `Denotation`, `Frame`, `Problem`, `denote`, `apply`, `fits` | denotations of typed terms in finite intensional models |
+| [`higher_order_logic`](higher_order_logic.qvr.md) | everything in `higher_order_logic.denotations`, and `TermEquality`, `Logic` | $M \vDash \Gamma \vdash A$ iff $\bigcap_{B \in \Gamma} [\![B]\!]_M \subseteq [\![A]\!]_M$, for formulas typed under the vocabulary |
 
 Terms and their types come from [`lambda_calculus`](https://github.com/quivers-dev/logics/tree/main/packages/lambda_calculus). Entailment over a class of models is
 `logic.Consequence` from the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package.

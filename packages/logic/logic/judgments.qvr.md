@@ -112,7 +112,8 @@ export module ListContexts(E : Equality)
                     if same then
                         let before <- D.take[E.Formula](i, outer)
                         let after <- D.drop[E.Formula](i + 1, outer)
-                        let spliced <- D.append[E.Formula](before, D.append[E.Formula](inner, after))
+                        let rest <- D.append[E.Formula](inner, after)
+                        let spliced <- D.append[E.Formula](before, rest)
                         return D.Some(spliced)
                     else
                         return D.None

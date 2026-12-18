@@ -21,7 +21,8 @@ qvr add dynamic_logic
 
 | Module | Provides | Mathematical content |
 |---|---|---|
-| [`dynamic_logic`](dynamic_logic.qvr.md) | `Formula`, `Structure`, `Assignment`, `Problem`, `DPL`, `interpreted`, `formula_eq` | the relation $[\![A]\!]$ between assignments; $A_1, \dots, A_n \vDash B$ iff every output of $[\![A_1]\!] ; \dots ; [\![A_n]\!]$ is an input of $[\![B]\!]$ |
+| [`dynamic_logic.semantics`](dynamic_logic/semantics.qvr.md) | `Formula`, `Structure`, `Assignment`, `Problem`, `interpreted`, `formula_eq`, `outputs`, `sequence` | the relation $[\![A]\!]$ between assignments |
+| [`dynamic_logic`](dynamic_logic.qvr.md) | everything in `dynamic_logic.semantics`, and `DPL` | $A_1, \dots, A_n \vDash B$ iff every output of $[\![A_1]\!] ; \dots ; [\![A_n]\!]$ is an input of $[\![B]\!]$ |
 
 `DPL` gives satisfaction and list contexts. Entailment over a chosen finite class of models is
 `logic.Consequence(DPL, K)` from the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package.

@@ -177,17 +177,13 @@ export family Model[n : Nat] : Type = D.List[String * Partial[n]] * M.Kleene
 #! The valuation of `m` at world `w`.
 export define world[n : Nat](m : Model[n], w : Int) : M.KleeneFormulas.Valuation !{} =
     let (entries, other) = m
-    let values <- at(entries)
+    let values <- D.List.map[String * Partial[n], String * M.Kleene](at, entries)
     return M.KleeneFormulas.Assign(values, other)
 where
-    define at(rest : D.List[String * Partial[n]]) : D.List[String * M.Kleene] !{} =
-        case rest
-            D.Nil =>
-                return D.Nil
-            D.Cons((p, x), more) =>
-                let v <- value_at[n](x, w)
-                let tail <- at(more)
-                return D.Cons((p, v), tail)
+    define at(entry : String * Partial[n]) : String * M.Kleene !{} =
+        let (p, x) = entry
+        let v <- value_at[n](x, w)
+        return (p, v)
 
 #! The operations of an algebra on the Kleene values, lifted to partial
 #! propositions over finitely many worlds.
@@ -214,7 +210,12 @@ export module Propositions(V : M.TruthValues with family Value = M.Kleene)
         case a
             M.KleeneFormulas.Atom(p) =>
                 let (entries, other) = m
-                find(entries, other, p)
+                let found <- D.lookup[String, Partial[n]](D.eq_string, p, entries)
+                case found
+                    D.Some(x) =>
+                        return x
+                    D.None =>
+                        everywhere[n](other)
             M.KleeneFormulas.Constant(v) =>
                 everywhere[n](v)
             M.KleeneFormulas.Not(x) =>
@@ -228,16 +229,6 @@ export module Propositions(V : M.TruthValues with family Value = M.Kleene)
                 let v <- denotation[n](m, x)
                 let w <- denotation[n](m, y)
                 disjunct[n](v, w)
-    where
-        define find(rest : D.List[String * Partial[n]], other : M.Kleene, name : String) : Partial[n] !{} =
-            case rest
-                D.Nil =>
-                    everywhere[n](other)
-                D.Cons((p, x), more) =>
-                    if p == name then
-                        return x
-                    else
-                        find(more, other, name)
 
 #! The strong Kleene connectives on partial propositions.
 export module Strong = Propositions(M.StrongKleene)
@@ -252,7 +243,8 @@ Nine worlds suffice to compare a lifted operation with the operation it lifts: w
 $(x(w), y(w))$ runs through all nine pairs of values as $w$ runs through the worlds. At each world, the tests compare
 the lifted negation, conjunction, disjunction and conditional with `neg`, `conj` and `disj` of the algebra, and the
 denotations of five formulas with their values under `Mixed` in the valuation of that world. They also check that the
-lifted disjunction is the De Morgan dual of the lifted conjunction under both algebras.
+lifted disjunction is the De Morgan dual of the lifted conjunction under both algebras. The comparisons run over the
+worlds with the standard library's `all`, and `denotation` recurses on the formula.
 
 ```qvr
 # Takes the values 0, 0, 0, 1/2, 1/2, 1/2, 1, 1, 1 at the nine worlds.
@@ -281,10 +273,11 @@ module Agreement(V : M.TruthValues with family Value = M.Kleene)
     module P = Propositions(V)
     module Values = M.Mixed(M.KleeneSet, V, M.Strict, M.Strict)
 
-    define connectives_from(w : Int, x : Partial[9], y : Partial[9], lifted : D.List[Partial[9]]) : Bool !{} =
-        if w >= 9 then
-            return true
-        else
+    define connectives_at(x : Partial[9], y : Partial[9], lifted : D.List[Partial[9]]) : Bool !{} =
+        let worlds <- D.range(0, 9)
+        D.all[Int](agrees, worlds)
+    where
+        define agrees(w : Int) : Bool !{} =
             let a <- value_at[9](x, w)
             let b <- value_at[9](y, w)
             let not_a <- V.neg(a)
@@ -292,22 +285,13 @@ module Agreement(V : M.TruthValues with family Value = M.Kleene)
             let a_or_b <- V.disj(a, b)
             let a_to_b <- V.disj(not_a, b)
             let expected = D.Cons(not_a, D.Cons(a_and_b, D.Cons(a_or_b, D.Cons(a_to_b, D.Nil))))
-            let here <- same_at(w, lifted, expected)
-            if here then
-                connectives_from(w + 1, x, y, lifted)
-            else
-                return false
-
-    define same_at(w : Int, lifted : D.List[Partial[9]], expected : D.List[M.Kleene]) : Bool !{} =
-        case (lifted, expected)
-            (D.Cons(z, more), D.Cons(v, rest)) =>
+            let rows <- D.zip[Partial[9], M.Kleene](lifted, expected)
+            D.all[Partial[9] * M.Kleene](same, rows)
+        where
+            define same(row : Partial[9] * M.Kleene) : Bool !{} =
+                let (z, v) = row
                 let found <- value_at[9](z, w)
-                if found == v then
-                    same_at(w, more, rest)
-                else
-                    return false
-            _ =>
-                return true
+                return found == v
 
     export define connectives() : Bool !{} =
         let x <- left()
@@ -316,36 +300,26 @@ module Agreement(V : M.TruthValues with family Value = M.Kleene)
         let c <- P.conjunct[9](x, y)
         let d <- P.disjunct[9](x, y)
         let i <- P.imply[9](x, y)
-        connectives_from(0, x, y, D.Cons(n, D.Cons(c, D.Cons(d, D.Cons(i, D.Nil)))))
+        connectives_at(x, y, D.Cons(n, D.Cons(c, D.Cons(d, D.Cons(i, D.Nil)))))
 
-    define formula_from(w : Int, m : Model[9], a : M.KleeneFormulas.Formula, z : Partial[9]) : Bool !{} =
-        if w >= 9 then
-            return true
-        else
-            let valuation <- world[9](m, w)
-            let expected <- Values.value(valuation, a)
-            let found <- value_at[9](z, w)
-            if found == expected then
-                formula_from(w + 1, m, a, z)
-            else
-                return false
-
-    define formulas_from(m : Model[9], rest : D.List[M.KleeneFormulas.Formula]) : Bool !{} =
-        case rest
-            D.Nil =>
-                return true
-            D.Cons(a, more) =>
-                let z <- P.denotation[9](m, a)
-                let here <- formula_from(0, m, a, z)
-                if here then
-                    formulas_from(m, more)
-                else
-                    return false
+    define formulas_agree(m : Model[9], xs : D.List[M.KleeneFormulas.Formula]) : Bool !{} =
+        D.all[M.KleeneFormulas.Formula](agrees, xs)
+    where
+        define agrees(a : M.KleeneFormulas.Formula) : Bool !{} =
+            let z <- P.denotation[9](m, a)
+            let worlds <- D.range(0, 9)
+            D.all[Int](at, worlds)
+        where
+            define at(w : Int) : Bool !{} =
+                let valuation <- world[9](m, w)
+                let expected <- Values.value(valuation, a)
+                let found <- value_at[9](z, w)
+                return found == expected
 
     export define denotations() : Bool !{} =
         let m <- nine()
         let xs <- formulas()
-        formulas_from(m, xs)
+        formulas_agree(m, xs)
 
     export define disjunction() : Partial[9] !{} =
         let x <- left()
@@ -372,6 +346,14 @@ test "the lifted weak Kleene connectives agree with the algebra at every world" 
 test "denotations agree with the values of K3 and Bochvar's logic at every world" =
     expect StrongAgreement.denotations()
     expect WeakAgreement.denotations()
+
+define round_trip(v : M.Kleene) : Bool !{} =
+    let (d, t) <- encode(v)
+    let back <- decode(d, t)
+    return back == v && ((not t) || d)
+
+property "every value has one encoding, with truth inside definedness" forall (v : M.Kleene) =
+    expect round_trip(v)
 
 test "the lifted disjunction is the De Morgan dual of the lifted conjunction" =
     expect StrongAgreement.disjunction() == StrongAgreement.dual()

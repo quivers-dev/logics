@@ -1,0 +1,133 @@
+---
+title: "Set models of the typed lambda calculus"
+description: "Finite set models that interpret types by the sizes of sets, with satisfaction of a typing judgment and no value for a type the model does not size."
+---
+
+A set model gives each base type and type variable a finite set, of which only the size matters, and interprets
+$A \to B$ as the functions from $A$ to $B$, $A \times B$ as pairs and $\mathbf{1}$ as a one-element set:
+
+$$
+|A \to B| = |B|^{|A|}, \qquad |A \times B| = |A|\,|B|, \qquad |\mathbf{1}| = 1.
+$$
+
+A type with a base type or type variable that the model does not list has no value in it. $\Gamma \vdash A$ is
+satisfied in a model when there is a function from the product of the premises to $A$, that is, when some premise is
+empty or $A$ is not. Every provable judgment is satisfied in every set model. The converse fails: Peirce's law
+$((a \to b) \to a) \to a$ is satisfied in every set model and has no proof.
+
+`cardinality` recurses on the type. Premises are read with the standard library's `map`, `find` and `any`.
+
+```qvr
+import std.data as D
+import logic as L
+import lambda_calculus.syntax as S
+open S
+
+#! The sizes of base types and of type variables.
+export family Sizes : Type
+    constructor Sized : D.List[String * Int] * D.List[String * Int] -> Sizes
+
+define size_of(entries : D.List[String * Int], name : String) : D.Option[Int] !{} =
+    D.lookup[String, Int](D.eq_string, name, entries)
+
+define power(b : Int, e : Int) : Int !{} =
+    let factors <- D.replicate[Int](e, b)
+    D.fold_left[Int, Int](D.mul_int, 1, factors)
+
+#! The size of the set a type denotes, if the model gives one.
+export define cardinality(m : Sizes, t : Lambda.Type) : D.Option[Int] !{} =
+    let Sized(bases, variables) = m
+    case t
+        Base(name) =>
+            size_of(bases, name)
+        Var(name) =>
+            size_of(variables, name)
+        Unit =>
+            return D.Some(1)
+        Arrow(a, b) =>
+            let x <- cardinality(m, a)
+            let y <- cardinality(m, b)
+            case (x, y)
+                (D.Some(i), D.Some(j)) =>
+                    let k <- power(j, i)
+                    return D.Some(k)
+                _ =>
+                    return D.None
+        Product(a, b) =>
+            let x <- cardinality(m, a)
+            let y <- cardinality(m, b)
+            case (x, y)
+                (D.Some(i), D.Some(j)) =>
+                    return D.Some(i * j)
+                _ =>
+                    return D.None
+
+#! Satisfaction of a judgment in a set model.
+export define satisfied(m : Sizes, premises : D.List[Lambda.Type], conclusion : Lambda.Type) : L.Status !{} =
+    let c <- cardinality(m, conclusion)
+    case c
+        D.None =>
+            return L.NoValue
+        D.Some(n) =>
+            let sizes <- D.List.map[Lambda.Type, D.Option[Int]](size, premises)
+            let missing <- D.find[D.Option[Int]](unsized, sizes)
+            let empty <- D.any[D.Option[Int]](is_empty, sizes)
+            case missing
+                D.Some(_) =>
+                    return L.NoValue
+                D.None =>
+                    if empty || n > 0 then
+                        return L.Satisfied
+                    else
+                        return L.Unsatisfied
+where
+    define size(a : Lambda.Type) : D.Option[Int] !{} =
+        cardinality(m, a)
+    define unsized(k : D.Option[Int]) : Bool !{} =
+        case k
+            D.None =>
+                return true
+            D.Some(_) =>
+                return false
+    define is_empty(k : D.Option[Int]) : Bool !{} =
+        case k
+            D.Some(0) =>
+                return true
+            _ =>
+                return false
+```
+
+## Tests
+
+$a \to b$ with two elements in $a$ and three in $b$ has nine elements, $a \times \mathbf{1}$ two, and a type with an
+unsized base type has none. A judgment with an empty premise is satisfied whatever its conclusion, and a judgment with
+an unsized premise has no value.
+
+```qvr
+define two_three() : Sizes !{} =
+    return Sized(D.Cons(("a", 2), D.Cons(("b", 3), D.Cons(("z", 0), D.Nil))), D.Nil)
+
+define sizes() : Bool !{} =
+    let m <- two_three()
+    let arrow <- cardinality(m, Arrow(Base("a"), Base("b")))
+    let pair <- cardinality(m, Product(Base("a"), Unit))
+    let unknown <- cardinality(m, Arrow(Base("c"), Base("a")))
+    return arrow == D.Some(9) && pair == D.Some(2) && unknown == D.None
+
+define satisfaction() : Bool !{} =
+    let m <- two_three()
+    let vacuous <- satisfied(m, D.Cons(Base("z"), D.Nil), Base("z"))
+    let fails <- satisfied(m, D.Cons(Base("a"), D.Nil), Base("z"))
+    let unvalued <- satisfied(m, D.Cons(Base("c"), D.Nil), Base("a"))
+    case (vacuous, fails, unvalued)
+        (L.Satisfied, L.Unsatisfied, L.NoValue) =>
+            return true
+        _ =>
+            return false
+
+test "a set model sizes types by exponent and product" =
+    expect sizes()
+
+test "an empty premise satisfies and an unsized premise has no value" =
+    expect satisfaction()
+```

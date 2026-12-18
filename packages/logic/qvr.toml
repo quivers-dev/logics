@@ -2,4 +2,4 @@
 name = "logic"
 version = "0.1.0"
 quivers = ">=0.90"
-modules = ["logic", "logic.translation"]
+modules = ["logic", "logic.judgments", "logic.laws", "logic.models", "logic.translation", "logic.translation.partial", "logic.translation.laws"]

@@ -3,7 +3,7 @@ title: "Lattice laws of the Kleene tables"
 description: "Checks the equations shared by strong and weak Kleene operations and the additional lattice and order laws of the strong tables."
 ---
 
-Which equations of the [strong Kleene tables](../many_valued_logic.qvr.md) survive the change to the weak
+Which equations of the [strong Kleene tables](kleene.qvr.md) survive the change to the weak
 tables? Both conjunction and disjunction remain associative, commutative and idempotent. Negation remains an
 involution that interchanges the two operations. But the weak tables fail absorption. We can thus interpret
 the first two theories below on either set of tables, and the lattice theory only on the strong tables.

@@ -38,14 +38,21 @@ of proofs between them.
 import std.data as D
 import logic as L
 import logic.translation as T
-export import lambda_calculus.syntax
-export import lambda_calculus.checking
-export import lambda_calculus.unification
+export import lambda_calculus.syntax as Terms
+export import lambda_calculus.checking as Check
+export import lambda_calculus.unification as Unification
 export import lambda_calculus.generalization
-export import lambda_calculus.reduction
-export import lambda_calculus.typing
-export import lambda_calculus.inhabitation
-export import lambda_calculus.models
+export import lambda_calculus.reduction as Reduce
+export import lambda_calculus.typing as Infer
+export import lambda_calculus.inhabitation as ProofSearch
+export import lambda_calculus.models as SetModels
+open Terms
+open Check
+open Unification
+open Reduce
+open Infer
+open ProofSearch
+open SetModels
 ```
 
 ## Two logics
@@ -170,7 +177,7 @@ export module Erase
     export family TargetContext : Type = D.List[Lambda.Type]
     export family SourceProof : Type = Lambda.Term
     export family TargetProof : Type = Lambda.Term
-    export family Problem : Type = Problem
+    export family Problem : Type = Unification.Problem
     export define formula(a : Lambda.Type) : D.Result[Problem, Lambda.Type] !{} =
         return D.Ok(a)
     export define context(g : D.List[Lambda.Type]) : D.Result[Problem, D.List[Lambda.Type]] !{} =
@@ -187,7 +194,7 @@ export module Elaborate
     export family TargetContext : Type = D.List[Lambda.Type]
     export family SourceProof : Type = Lambda.Term
     export family TargetProof : Type = Lambda.Term
-    export family Problem : Type = Problem
+    export family Problem : Type = Unification.Problem
     export define formula(a : Lambda.Type) : D.Result[Problem, Lambda.Type] !{} =
         return D.Ok(a)
     export define context(g : D.List[Lambda.Type]) : D.Result[Problem, D.List[Lambda.Type]] !{} =

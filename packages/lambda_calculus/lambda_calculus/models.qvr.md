@@ -112,7 +112,11 @@ define sizes() : Bool !{} =
     let arrow <- cardinality(m, Arrow(Base("a"), Base("b")))
     let pair <- cardinality(m, Product(Base("a"), Unit))
     let unknown <- cardinality(m, Arrow(Base("c"), Base("a")))
-    return arrow == D.Some(9) && pair == D.Some(2) && unknown == D.None
+    case (arrow, pair, unknown)
+        (D.Some(9), D.Some(2), D.None) =>
+            return true
+        _ =>
+            return false
 
 define satisfaction() : Bool !{} =
     let m <- two_three()

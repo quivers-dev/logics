@@ -190,7 +190,7 @@ define read_all(entries : D.List[String * Int], xs : D.List[String]) : D.Option[
     let found <- D.List.map[String, D.Option[Int]](read, xs)
     let complete <- D.all[D.Option[Int]](assigned, found)
     if complete then
-        let values <- D.filter_map[D.Option[Int], Int](o -> o, found)
+        let values <- D.filter_map[D.Option[Int], Int](keep_value, found)
         return D.Some(values)
     else
         return D.None
@@ -199,6 +199,8 @@ where
         get(entries, x)
     define assigned(o : D.Option[Int]) : Bool !{} =
         D.is_some[Int](o)
+    define keep_value(o : D.Option[Int]) : D.Option[Int] !{} =
+        return o
 
 define same_ints(xs : D.List[Int], ys : D.List[Int]) : Bool !{} =
     D.List.eq[Int](D.eq_int, xs, ys)

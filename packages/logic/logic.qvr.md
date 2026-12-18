@@ -49,6 +49,7 @@ exclusive.
 
 ```qvr
 import std.data as D
+import logic.laws as LawChecks
 
 module Names : Equality
     export family Formula : Type = String
@@ -90,9 +91,9 @@ module AllTrue : ModelClass
         return D.Cons(true, D.Nil)
 
 module InModels = Consequence(Membership, AllTrue)
-module DirectLaws = Laws(Membership, Membership)
-module ModelLaws = Laws(InModels, Membership)
-module DirectVerdicts = VerdictLaws(Membership)
+module DirectLaws = LawChecks.Laws(Membership, Membership)
+module ModelLaws = LawChecks.Laws(InModels, Membership)
+module DirectVerdicts = LawChecks.VerdictLaws(Membership)
 
 define samples() : D.List[String] !{} =
     return D.Cons("p", D.Cons("q", D.Nil))

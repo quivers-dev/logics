@@ -344,7 +344,7 @@ define associative(a : Finding[Int], b : Finding[Int], c : Finding[Int]) : Bool 
     let right <- keep[Int](a, bc)
     let x <- payload(left)
     let y <- payload(right)
-    return x == y
+    return x[0] == y[0] && x[1] == y[1]
 
 define higher_rank(a : Finding[Int], b : Finding[Int]) : Bool !{} =
     let (i, _) <- payload(a)
@@ -354,7 +354,8 @@ define higher_rank(a : Finding[Int], b : Finding[Int]) : Bool !{} =
     let top <- larger(i, j)
     let k <- payload(kept)
     let first <- payload(a)
-    return r == top && (i < j || k == first)
+    let keeps_first = k[0] == first[0] && k[1] == first[1]
+    return r == top && (i < j || keeps_first)
 
 property "keep is associative" [cases=300, seed=1] forall (a : Finding[Int], b : Finding[Int], c : Finding[Int]) =
     expect associative(a, b, c)

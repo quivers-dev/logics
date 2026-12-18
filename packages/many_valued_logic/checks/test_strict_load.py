@@ -45,5 +45,5 @@ def test_weak_kleene_is_not_a_de_morgan_algebra(tmp_path: Path) -> None:
         load(str(claimed), roots=(*_ROOTS, str(tmp_path)))
     message = str(refusal.value)
     assert "absorption" in message
-    assert "many_valued_logic:False" in message
-    assert "many_valued_logic:Undefined" in message
+    assert "many_valued_logic.kleene:False" in message
+    assert "many_valued_logic.kleene:Undefined" in message

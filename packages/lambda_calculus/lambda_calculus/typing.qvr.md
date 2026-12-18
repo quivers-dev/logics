@@ -434,7 +434,8 @@ define subject_reduction(t : Lambda.Term) : Bool !{} =
                 D.Ok(u) =>
                     let normal <- step(u)
                     let typed <- Pure.has_type(D.Nil, u, ty)
-                    return typed && not D.is_some[Lambda.Term](normal)
+                    let can_step <- D.is_some[Lambda.Term](normal)
+                    return typed && not can_step
                 D.Err(_) =>
                     return false
         D.Err(_) =>

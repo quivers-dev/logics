@@ -29,8 +29,10 @@ This module gathers the first two under the name `many_valued_logic` and compare
 ```qvr
 import std.data as D
 import logic as L
-export import many_valued_logic.mixed
-export import many_valued_logic.kleene
+export import many_valued_logic.mixed as MixedLogic
+export import many_valued_logic.kleene as KleeneLogic
+open MixedLogic
+open KleeneLogic
 ```
 
 

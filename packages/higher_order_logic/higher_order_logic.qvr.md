@@ -56,7 +56,10 @@ define meet(xs : D.List[Bool], ys : D.List[Bool]) : D.List[Bool] !{} =
 
 define within(xs : D.List[Bool], ys : D.List[Bool]) : Bool !{} =
     let implied <- pointwise(Implication, xs, ys)
-    D.all[Bool](x -> x, implied)
+    D.all[Bool](truth, implied)
+where
+    define truth(x : Bool) : Bool !{} =
+        return x
 
 #! Higher-order logic over a vocabulary, in finite models.
 export module Logic(V : Vocabulary)

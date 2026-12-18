@@ -391,7 +391,10 @@ define world_by_world() : Bool !{} =
     let both <- pointwise(Conjunction, a, b)
     let either <- pointwise(Disjunction, a, b)
     let implied <- pointwise(Implication, b, a)
-    return both == a && either == b && implied == a
+    let both_match <- D.List.eq[Bool](D.eq_bool, both, a)
+    let either_matches <- D.List.eq[Bool](D.eq_bool, either, b)
+    let implication_matches <- D.List.eq[Bool](D.eq_bool, implied, a)
+    return both_match && either_matches && implication_matches
 
 define quantified() : Bool !{} =
     let m <- tiny()
@@ -402,7 +405,9 @@ define quantified() : Bool !{} =
     let missing <- apply(m, Quantify(Universal), half)
     case (every, some, missing)
         (D.Ok(Proposition(xs)), D.Ok(Proposition(ys)), D.Err(OutsideDomain(1))) =>
-            return xs == D.Cons(true, D.Cons(false, D.Nil)) && ys == D.Cons(true, D.Cons(true, D.Nil))
+            let universal_matches <- D.List.eq[Bool](D.eq_bool, xs, D.Cons(true, D.Cons(false, D.Nil)))
+            let existential_matches <- D.List.eq[Bool](D.eq_bool, ys, D.Cons(true, D.Cons(true, D.Nil)))
+            return universal_matches && existential_matches
         _ =>
             return false
 

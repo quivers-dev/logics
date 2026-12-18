@@ -306,14 +306,17 @@ module Agreement(V : M.TruthValues with family Value = M.Kleene)
         D.all[M.KleeneFormulas.Formula](agrees, xs)
     where
         define agrees(a : M.KleeneFormulas.Formula) : Bool !{} =
-            let z <- P.denotation[9](m, a)
+            let denotation <- P.denotation[9](m, a)
+            agrees_at_worlds(a, denotation)
+
+        define agrees_at_worlds(a : M.KleeneFormulas.Formula, denotation : Partial[9]) : Bool !{} =
             let worlds <- D.range(0, 9)
             D.all[Int](at, worlds)
         where
             define at(w : Int) : Bool !{} =
                 let valuation <- world[9](m, w)
                 let expected <- Values.value(valuation, a)
-                let found <- value_at[9](z, w)
+                let found <- value_at[9](denotation, w)
                 return found == expected
 
     export define denotations() : Bool !{} =

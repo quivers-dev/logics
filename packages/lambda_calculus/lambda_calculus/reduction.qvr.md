@@ -126,7 +126,8 @@ define reached_is_normal(t : Lambda.Term) : Bool !{} =
     case r
         Reached(u) =>
             let more <- step(u)
-            return not D.is_some[Lambda.Term](more)
+            let can_step <- D.is_some[Lambda.Term](more)
+            return not can_step
         Unfinished(_) =>
             return true
 

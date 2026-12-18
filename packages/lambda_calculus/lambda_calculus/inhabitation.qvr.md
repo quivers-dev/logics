@@ -156,21 +156,6 @@ define follow(ctx : D.List[Lambda.Type], head : Lambda.Term, spine : D.List[Elim
         D.Cons(Second, rest) =>
             follow(ctx, Snd(head), rest, path)
 
-define follow(ctx : D.List[Lambda.Type], head : Lambda.Term, spine : D.List[Elimination], path : D.List[D.List[Lambda.Type] * Lambda.Type]) : Search !{} =
-    case spine
-        D.Nil =>
-            return Found(head)
-        D.Cons(ApplyTo(a), rest) =>
-            let arg <- inhabit(ctx, a, path)
-            case arg
-                Found(t) =>
-                    follow(ctx, App(head, t), rest, path)
-                Empty =>
-                    return Empty
-        D.Cons(First, rest) =>
-            follow(ctx, Fst(head), rest, path)
-        D.Cons(Second, rest) =>
-            follow(ctx, Snd(head), rest, path)
 ```
 
 ## Tests

@@ -33,7 +33,8 @@ the list may repeat a pair, as when two nested quantifiers bind the same variabl
 ```qvr
 import std.data as D
 import logic as L
-export import dynamic_logic.semantics
+export import dynamic_logic.semantics as Semantics
+open Semantics
 
 family DynamicFormula : Type = Formula
 

@@ -49,15 +49,17 @@ exclusive.
 
 ```qvr
 import std.data as D
+import logic.judgments as Judgments
 import logic.laws as LawChecks
+import logic.models as ModelChecks
 
-module Names : Equality
+module Names : Judgments.Equality
     export family Formula : Type = String
     export define same_formula(a : String, b : String) : Bool !{} =
         return a == b
 
 module Membership
-    module Lists = ListContexts(Names)
+    module Lists = Judgments.ListContexts(Names)
     export family Formula : Type = String
     export family Context : Type = D.List[String]
     export family Verdict : Type = Bool
@@ -73,11 +75,11 @@ module Membership
         return not v
     export define value(m : Bool, a : String) : Bool !{} =
         return m
-    export define satisfies(m : Bool, premises : D.List[String], conclusion : String) : Status !{} =
+    export define satisfies(m : Bool, premises : D.List[String], conclusion : String) : ModelChecks.Status !{} =
         if m then
-            return Satisfied
+            return ModelChecks.Satisfied
         else
-            return Unsatisfied
+            return ModelChecks.Unsatisfied
     export define single(a : String) : D.List[String] !{} =
         Lists.single(a)
     export define weakenings(g : D.List[String], a : String) : D.List[D.List[String]] !{} =
@@ -85,12 +87,12 @@ module Membership
     export define cuts(outer : D.List[String], a : String, inner : D.List[String]) : D.List[D.List[String]] !{} =
         Lists.cuts(outer, a, inner)
 
-module AllTrue : ModelClass
+module AllTrue : ModelChecks.ModelClass
     export family Model : Type = Bool
     export define members() : D.List[Bool] !{} =
         return D.Cons(true, D.Nil)
 
-module InModels = Consequence(Membership, AllTrue)
+module InModels = ModelChecks.Consequence(Membership, AllTrue)
 module DirectLaws = LawChecks.Laws(Membership, Membership)
 module ModelLaws = LawChecks.Laws(InModels, Membership)
 module DirectVerdicts = LawChecks.VerdictLaws(Membership)
@@ -102,15 +104,15 @@ define both_reflexive() : Bool !{} =
     let xs <- samples()
     let direct <- DirectLaws.reflexivity(xs)
     let modelled <- ModelLaws.reflexivity(xs)
-    let a <- clean[String](direct)
-    let b <- clean[String](modelled)
+    let a <- LawChecks.clean[String](direct)
+    let b <- LawChecks.clean[String](modelled)
     return a && b
 
 define exclusive() : Bool !{} =
     let p <- Membership.entails(D.Cons("p", D.Nil), "p")
     let q <- Membership.entails(D.Cons("p", D.Nil), "q")
     let found <- DirectVerdicts.exclusive(D.Cons(p, D.Cons(q, D.Nil)))
-    clean[Bool](found)
+    LawChecks.clean[Bool](found)
 
 test "the parts combine into checked logics" =
     expect both_reflexive()

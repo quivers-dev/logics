@@ -80,11 +80,11 @@ export define rigid_names(t : Inferred, acc : D.List[String]) : D.List[String] !
 
 # The first of the names t<k>, t<k + 1>, ... that is not in use, and the
 # number after it. Among the first n + 1 candidates at most n are in use.
+# `found` is never empty: among n + 1 candidates one is unused.
 define fresh(used : D.List[String], k : Int) : String * Int !{} =
     let n <- D.length[String](used)
     let candidates <- D.range(k, k + n + 1)
     let found <- D.find[Int](unused, candidates)
-    # `found` is never empty: among n + 1 candidates one is unused.
     let i <- D.option_get_or[Int](found, k + n)
     let label <- D.show_int(i)
     return ("t" + label, i + 1)

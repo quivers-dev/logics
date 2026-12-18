@@ -22,7 +22,8 @@ The vocabularies, models and denotations are in
 import std.data as D
 import logic as L
 import lambda_calculus as C
-export import higher_order_logic.denotations
+export import higher_order_logic.denotations as Denotations
+open Denotations
 ```
 
 ## Formulas, contexts and models

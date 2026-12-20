@@ -8,7 +8,10 @@ The earlier instance is undecided and the later one fails. The combined finding 
 ```qvr
 import logic.laws as L
 
+define priority() : Bool !{} =
+    let result <- L.keep[String](L.Undecided("first"), L.Fails("second"))
+    L.failed[String](result)
+
 test "the counterexample takes priority" =
-    let result = L.keep[String](L.Undecided("first"), L.Fails("second"))
-    expect L.failed[String](result)
+    expect priority()
 ```

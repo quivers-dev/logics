@@ -7,7 +7,18 @@ Semantic theories often represent the meaning of a sentence as a lambda term bui
 Each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose examples `qvr test`
 checks.
 
-## Add to a QVR project
+## Getting started
+
+Use Quivers >=0.91 with its `layers` extra. In a local project, set the `higher_order_logic` dependency to the path of this package before running `qvr lock`. Import `higher_order_logic` in a QVR module. The [first worked example](src/higher_order_logic/examples/worldwise_conjunction.qvr.md) contains a runnable QVR test.
+
+## Interface
+
+| Module | Provides | Mathematical content |
+|---|---|---|
+| [`higher_order_logic.denotations`](src/higher_order_logic/denotations.qvr.md) | `Vocabulary`, `Denotation`, `Frame`, `Problem`, `denote`, `apply`, `fits` | denotations of typed terms in finite intensional models |
+| [`higher_order_logic`](src/higher_order_logic.qvr.md) | everything in `higher_order_logic.denotations`, and `TermEquality`, `Logic` | $M \vDash \Gamma \vdash A$ iff $\bigcap_{B \in \Gamma} [\![B]\!]_M \subseteq [\![A]\!]_M$, for formulas typed under the vocabulary |
+
+### Add to a QVR project
 
 Install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory containing
 your project's `qvr.toml`.
@@ -17,14 +28,23 @@ python -m pip install 'quivers[layers]>=0.90'
 qvr add higher_order_logic
 ```
 
-## What the package provides
-
-| Module | Provides | Mathematical content |
-|---|---|---|
-| [`higher_order_logic.denotations`](higher_order_logic/denotations.qvr.md) | `Vocabulary`, `Denotation`, `Frame`, `Problem`, `denote`, `apply`, `fits` | denotations of typed terms in finite intensional models |
-| [`higher_order_logic`](higher_order_logic.qvr.md) | everything in `higher_order_logic.denotations`, and `TermEquality`, `Logic` | $M \vDash \Gamma \vdash A$ iff $\bigcap_{B \in \Gamma} [\![B]\!]_M \subseteq [\![A]\!]_M$, for formulas typed under the vocabulary |
-
 Terms and their types come from [`lambda_calculus`](https://github.com/quivers-dev/logics/tree/main/packages/lambda_calculus). Entailment over a class of models is
 `logic.Consequence` from the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package.
 
-[MIT license](LICENSE) · [References](REFERENCES.md) · [Changelog](CHANGELOG.md)
+[MIT license](LICENSE) · [References](README.md) · [Changelog](CHANGELOG.md)
+
+## Examples
+
+- [Conjunction across two possible worlds](src/higher_order_logic/examples/worldwise_conjunction.qvr.md) Two propositions hold in different worlds. Their pointwise conjunction is false in both.
+
+## Checks
+
+Run `qvr ci source --member higher_order_logic` at the workspace root to stage dependencies and check this package. With a lockfile in this package, `qvr test --no-cache src` runs the literate checks.
+
+## Versions
+
+The manifest identifies version 0.1.0. See the [changelog](CHANGELOG.md) for changes and migration notes.
+
+## License
+
+[Package license](LICENSE).

@@ -7,7 +7,18 @@ A pronoun can refer back to an indefinite in an earlier sentence, as in *A man w
 Each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose examples `qvr test`
 checks.
 
-## Add to a QVR project
+## Getting started
+
+Use Quivers >=0.91 with its `layers` extra. In a local project, set the `dynamic_logic` dependency to the path of this package before running `qvr lock`. Import `dynamic_logic` in a QVR module. The [first worked example](src/dynamic_logic/examples/predicate_arity.qvr.md) contains a runnable QVR test.
+
+## Interface
+
+| Module | Provides | Mathematical content |
+|---|---|---|
+| [`dynamic_logic.semantics`](src/dynamic_logic/semantics.qvr.md) | `Formula`, `Structure`, `Assignment`, `Problem`, `interpreted`, `formula_eq`, `outputs`, `sequence` | the relation $[\![A]\!]$ between assignments |
+| [`dynamic_logic`](src/dynamic_logic.qvr.md) | everything in `dynamic_logic.semantics`, and `DPL` | $A_1, \dots, A_n \vDash B$ iff every output of $[\![A_1]\!] ; \dots ; [\![A_n]\!]$ is an input of $[\![B]\!]$ |
+
+### Add to a QVR project
 
 Install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory containing
 your project's `qvr.toml`.
@@ -17,14 +28,23 @@ python -m pip install 'quivers[layers]>=0.90'
 qvr add dynamic_logic
 ```
 
-## What the package provides
-
-| Module | Provides | Mathematical content |
-|---|---|---|
-| [`dynamic_logic.semantics`](dynamic_logic/semantics.qvr.md) | `Formula`, `Structure`, `Assignment`, `Problem`, `interpreted`, `formula_eq`, `outputs`, `sequence` | the relation $[\![A]\!]$ between assignments |
-| [`dynamic_logic`](dynamic_logic.qvr.md) | everything in `dynamic_logic.semantics`, and `DPL` | $A_1, \dots, A_n \vDash B$ iff every output of $[\![A_1]\!] ; \dots ; [\![A_n]\!]$ is an input of $[\![B]\!]$ |
-
 `DPL` gives satisfaction and list contexts. Entailment over a chosen finite class of models is
 `logic.Consequence(DPL, K)` from the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package.
 
-[MIT license](LICENSE) · [References](REFERENCES.md) · [Changelog](CHANGELOG.md)
+[MIT license](LICENSE) · [References](README.md) · [Changelog](CHANGELOG.md)
+
+## Examples
+
+- [Comparing predicate applications](src/dynamic_logic/examples/predicate_arity.qvr.md) Two applications can name the same predicate and differ in their arguments. Formula equality distinguishes the two.
+
+## Checks
+
+Run `qvr ci source --member dynamic_logic` at the workspace root to stage dependencies and check this package. With a lockfile in this package, `qvr test --no-cache src` runs the literate checks.
+
+## Versions
+
+The manifest identifies version 0.1.0. See the [changelog](CHANGELOG.md) for changes and migration notes.
+
+## License
+
+[Package license](LICENSE).

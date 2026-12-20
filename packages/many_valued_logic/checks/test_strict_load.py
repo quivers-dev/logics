@@ -10,8 +10,8 @@ import pytest
 from quivers.dsl import load
 
 _PACKAGE = Path(__file__).resolve().parents[1]
-_ROOTS = tuple(sorted(str(p) for p in _PACKAGE.parent.iterdir() if (p / "qvr.toml").is_file()))
-_MODULES = sorted(_PACKAGE.glob("many_valued_logic*.qvr.md")) + sorted(_PACKAGE.glob("many_valued_logic/**/*.qvr.md"))
+_ROOTS = tuple(sorted(str(p / "src") for p in _PACKAGE.parent.iterdir() if (p / "qvr.toml").is_file()))
+_MODULES = sorted((_PACKAGE / "src").glob("many_valued_logic*.qvr.md")) + sorted((_PACKAGE / "src").glob("many_valued_logic/**/*.qvr.md"))
 
 # The weak Kleene operations ascribed the laws of a De Morgan algebra.
 # Absorption fails at x = False, y = Undefined.

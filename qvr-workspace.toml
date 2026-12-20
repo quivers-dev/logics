@@ -2,10 +2,10 @@
 members = [
     "packages/logic",
     "packages/classical_logic",
-    "packages/many_valued_logic",
     "packages/dynamic_logic",
     "packages/lambda_calculus",
     "packages/higher_order_logic",
+    "packages/many_valued_logic",
     "packages/substructural_logic",
     "packages/linear_logic",
 ]

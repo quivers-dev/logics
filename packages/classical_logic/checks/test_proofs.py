@@ -10,9 +10,9 @@ from quivers.structural.theories.judgments import ContextValue, JudgmentFailure
 from quivers.structural.theories.nbe import _ground
 
 PACKAGE = Path(__file__).resolve().parents[1]
-MODULE = PACKAGE / "classical_logic" / "propositional.qvr.md"
+MODULE = PACKAGE / "src" / "classical_logic" / "propositional.qvr.md"
 ROOTS = tuple(
-    sorted(str(path) for path in PACKAGE.parent.iterdir() if (path / "qvr.toml").is_file())
+    sorted(str(path / "src") for path in PACKAGE.parent.iterdir() if (path / "qvr.toml").is_file())
 )
 
 

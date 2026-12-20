@@ -7,7 +7,25 @@ The simply typed lambda calculus is a small language of functions in which every
 Each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose examples `qvr test`
 checks.
 
-## Add to a QVR project
+## Getting started
+
+Use Quivers >=0.91 with its `layers` extra. In a local project, set the `lambda_calculus` dependency to the path of this package before running `qvr lock`. Import `lambda_calculus` in a QVR module. The [first worked example](src/lambda_calculus/examples/beta_reduction.qvr.md) contains a runnable QVR test.
+
+## Interface
+
+| Module | Provides | Mathematical content |
+|---|---|---|
+| [`lambda_calculus`](src/lambda_calculus.qvr.md) | everything below, and `Discipline`, `Logic`, `Church`, `Curry`, `Erase`, `Elaborate` | the calculus as intuitionistic logic of $\to$, $\times$, $\mathbf{1}$, with Church or Curry terms as proofs |
+| [`lambda_calculus.syntax`](src/lambda_calculus/syntax.qvr.md) | `Lambda`, `Constants`, `NoConstants`, `erase`, `annotated`, `plain` | one syntax for annotated and bare binders; beta and projection rules as oriented equations |
+| [`lambda_calculus.checking`](src/lambda_calculus/checking.qvr.md) | `Rejection`, `Checking`, `PureChecking` | typing of Church terms by structural recursion |
+| [`lambda_calculus.unification`](src/lambda_calculus/unification.qvr.md) | `Variable`, `Inferred`, `Problem`, `Solution`, `unify`, `resolve` | most general unifiers with an occurs check and rigid type variables |
+| [`lambda_calculus.generalization`](src/lambda_calculus/generalization.qvr.md) | `Naming`, `lower`, `annotate` | undetermined binder types named apart from the type variables in use |
+| [`lambda_calculus.reduction`](src/lambda_calculus/reduction.qvr.md) | `Normalization`, `step`, `reduce`, `normal_form` | leftmost outermost reduction under a bound |
+| [`lambda_calculus.typing`](src/lambda_calculus/typing.qvr.md) | `Inference`, `Typing`, `Pure` | principal types; elaboration; normalization of typable terms |
+| [`lambda_calculus.inhabitation`](src/lambda_calculus/inhabitation.qvr.md) | `Search`, `inhabit` | inhabitation decided by uniform proof search |
+| [`lambda_calculus.models`](src/lambda_calculus/models.qvr.md) | `Sizes`, `cardinality`, `satisfied` | set models, with no value for an unsized type |
+
+### Add to a QVR project
 
 Install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory containing
 your project's `qvr.toml`.
@@ -17,21 +35,23 @@ python -m pip install 'quivers[layers]>=0.90'
 qvr add lambda_calculus
 ```
 
-## What the package provides
-
-| Module | Provides | Mathematical content |
-|---|---|---|
-| [`lambda_calculus`](lambda_calculus.qvr.md) | everything below, and `Discipline`, `Logic`, `Church`, `Curry`, `Erase`, `Elaborate` | the calculus as intuitionistic logic of $\to$, $\times$, $\mathbf{1}$, with Church or Curry terms as proofs |
-| [`lambda_calculus.syntax`](lambda_calculus/syntax.qvr.md) | `Lambda`, `Constants`, `NoConstants`, `erase`, `annotated`, `plain` | one syntax for annotated and bare binders; beta and projection rules as oriented equations |
-| [`lambda_calculus.checking`](lambda_calculus/checking.qvr.md) | `Rejection`, `Checking`, `PureChecking` | typing of Church terms by structural recursion |
-| [`lambda_calculus.unification`](lambda_calculus/unification.qvr.md) | `Variable`, `Inferred`, `Problem`, `Solution`, `unify`, `resolve` | most general unifiers with an occurs check and rigid type variables |
-| [`lambda_calculus.generalization`](lambda_calculus/generalization.qvr.md) | `Naming`, `lower`, `annotate` | undetermined binder types named apart from the type variables in use |
-| [`lambda_calculus.reduction`](lambda_calculus/reduction.qvr.md) | `Normalization`, `step`, `reduce`, `normal_form` | leftmost outermost reduction under a bound |
-| [`lambda_calculus.typing`](lambda_calculus/typing.qvr.md) | `Inference`, `Typing`, `Pure` | principal types; elaboration; normalization of typable terms |
-| [`lambda_calculus.inhabitation`](lambda_calculus/inhabitation.qvr.md) | `Search`, `inhabit` | inhabitation decided by uniform proof search |
-| [`lambda_calculus.models`](lambda_calculus/models.qvr.md) | `Sizes`, `cardinality`, `satisfied` | set models, with no value for an unsized type |
-
 `Church` and `Curry` match the signatures of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package, which states the laws they are tested
 against.
 
-[MIT license](LICENSE) · [References](REFERENCES.md) · [Changelog](CHANGELOG.md)
+[MIT license](LICENSE) · [References](README.md) · [Changelog](CHANGELOG.md)
+
+## Examples
+
+- [Reducing an identity application](src/lambda_calculus/examples/beta_reduction.qvr.md) The identity term returns its argument. The generated reduction substitutes the argument for the bound variable.
+
+## Checks
+
+Run `qvr ci source --member lambda_calculus` at the workspace root to stage dependencies and check this package. With a lockfile in this package, `qvr test --no-cache src` runs the literate checks.
+
+## Versions
+
+The manifest identifies version 0.1.0. See the [changelog](CHANGELOG.md) for changes and migration notes.
+
+## License
+
+[Package license](LICENSE).

@@ -1,8 +1,11 @@
 [package]
 name = "linear_logic"
 version = "0.1.0"
-quivers = ">=0.90"
+quivers = ">=0.91"
 modules = ["linear_logic", "linear_logic.first_order", "linear_logic.lambek"]
+description = "Terms and formulas of MILL1, where predicates take string positions as arguments, and a check that free variables are in scope."
+source = "src"
+examples = ["hypothesis_uses"]
 
 [dependencies]
 logic = { version = "0.1.0", package = "@did:plc:f5ikyd5ukm7tugfwrqb5mbpq/logic" }

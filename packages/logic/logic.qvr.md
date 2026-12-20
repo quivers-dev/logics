@@ -23,7 +23,7 @@ reflexive, monotone and transitive.
 The package has four modules, and this one gathers the first three under the name `logic`.
 
 1. [`logic.judgments`](logic/judgments.qvr.md) gives formulas, contexts and verdicts (`Language`, `Entailment`,
-   `Verdicts`, `Decided`), the context operations the laws need (`Contexts`, with `ListContexts` for lists of
+   `Verdicts`, `ClassifiedVerdicts`, `VerdictReaders`, `Decided`), the context operations the laws need (`Contexts`, with `ListContexts` for lists of
    premises), and proofs with a checker and a search (`Proofs`, `Search`).
 2. [`logic.laws`](logic/laws.qvr.md) gives findings, which keep the first counterexample, undecided instance or refused
    instance, and checkers for exclusive verdicts (`VerdictLaws`) and for reflexivity, monotonicity and transitivity

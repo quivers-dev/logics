@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "packages/logic",
+    "packages/classical_logic",
     "packages/many_valued_logic",
     "packages/dynamic_logic",
     "packages/lambda_calculus",

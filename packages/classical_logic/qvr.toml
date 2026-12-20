@@ -1,0 +1,8 @@
+[package]
+name = "classical_logic"
+version = "0.1.0"
+quivers = ">=0.92"
+modules = ["classical_logic", "classical_logic.connectives", "classical_logic.propositional", "classical_logic.first_order"]
+
+[dependencies]
+logic = { version = "0.1.0", package = "@did:plc:f5ikyd5ukm7tugfwrqb5mbpq/logic" }

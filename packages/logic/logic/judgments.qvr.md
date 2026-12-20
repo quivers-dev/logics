@@ -52,6 +52,40 @@ export signature Decided
     include Verdicts
 ```
 
+## Classifying verdicts
+
+A verdict can carry a proof, a model, or the reason a search stopped. `ClassifiedVerdicts` gives consumers a single classification while leaving that evidence in the logic's own verdict type. `VerdictReaders` derives the two predicates used by existing entailment consumers. Both predicates inspect the same classification, so their results are exclusive.
+
+```qvr
+export family VerdictStatus : Type deriving (Eq, Show)
+    constructor Entailed : VerdictStatus
+    constructor Refuted : VerdictStatus
+    constructor Undetermined : VerdictStatus
+
+export signature ClassifiedVerdicts
+    family Verdict : Type
+    define classify(v : Verdict) : VerdictStatus !{}
+
+export module VerdictReaders(V : ClassifiedVerdicts)
+    export family Verdict : Type = V.Verdict
+
+    export define holds(v : Verdict) : Bool !{} =
+        let status <- V.classify(v)
+        case status motive => Bool
+            Entailed =>
+                return true
+            _ =>
+                return false
+
+    export define refuted(v : Verdict) : Bool !{} =
+        let status <- V.classify(v)
+        case status motive => Bool
+            Refuted =>
+                return true
+            _ =>
+                return false
+```
+
 ## Contexts
 
 The laws build new judgments from given ones, by adding a premise or by putting a context in place of a premise.

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add an exclusive verdict classification and an adapter to the existing verdict predicates.
+
 ## 0.1.0
 
 - Add `logic`, which gathers `logic.judgments`, `logic.laws` and `logic.models`.

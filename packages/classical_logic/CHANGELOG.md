@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Check classical first-order natural deductions with equality.
+- Check classical first-order natural deductions with equality through `classical_logic.first_order.proofs`.
 
 ## 0.1.0
 

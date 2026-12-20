@@ -54,6 +54,19 @@ test "equality replacement checks both the equality and the instantiated formula
     expect not P.check(context, Replace(body, Reflexivity(b), Hypothesis(1)), pb, 0)
     expect not P.check(context, Replace(body, Hypothesis(1), Hypothesis(1)), pb, 0)
 
+test "equality replacement lifts a parameter past an inner quantifier" =
+    let x = FirstOrder.Term.var(0)
+    let raised = FirstOrder.Term.var(1)
+    let a = Function("a", NoArguments)
+    let body = Forall(Predicate("r", Argument(x, Argument(raised, NoArguments))))
+    let before = Forall(Predicate("r", Argument(x, Argument(a, NoArguments))))
+    let after = body
+    let captured = Forall(Predicate("r", Argument(x, Argument(x, NoArguments))))
+    let context = two(Equal(a, x), before)
+    let proof = Replace(body, Hypothesis(0), Hypothesis(1))
+    expect P.check(context, proof, after, 1)
+    expect not P.check(context, proof, captured, 1)
+
 test "reductio proves excluded middle for a quantified formula" =
     let atom = pred(FirstOrder.Term.var(0))
     let proposition = Forall(atom)

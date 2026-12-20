@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Check classical first-order natural deductions with equality.
+
 ## 0.1.0
 
 - Add bounded classical propositional entailment with countervaluations and a native natural-deduction judgment.

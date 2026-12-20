@@ -7,3 +7,5 @@ Classical propositional entailment holds when every valuation that makes the pre
 [`classical_logic.first_order`](classical_logic/first_order.qvr.md) gives scope-aware term and formula syntax, finite evaluation with equality, and a `Structure` signature for interpreting symbols. The `Interpret` functor implements the shared satisfaction interface from `logic.models`. A caller can reuse `logic.models.Consequence` to test an entailment relative to a class of finite structures.
 
 Both modules use the operations in [`classical_logic.connectives`](classical_logic/connectives.qvr.md). Its finite model checks the Boolean equations, and a native view gives the disjunctive reduct.
+
+[First-order proof checking](classical_logic/first_order/proofs.qvr.md) checks natural deductions with equality, including the scope of witnesses. The [quantified proof examples](classical_logic/examples/quantified_proofs.qvr.md) cover acceptance and rejection.

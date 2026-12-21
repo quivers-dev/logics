@@ -3,8 +3,7 @@ title: "Formulas and relations between assignments"
 description: "The formulas and finite models of dynamic predicate logic, the relation between assignments each formula denotes, and the processing of a sequence of premises."
 ---
 
-This module gives the formulas and models of [`dynamic_logic`](../dynamic_logic.qvr.md) and computes the relation
-between assignments that each formula denotes in a model.
+Which assignments can a formula of dynamic predicate logic produce from a given input assignment in a finite model? This module defines the formulas and models used by [`dynamic_logic`](../dynamic_logic.qvr.md) and computes, for a formula and an input, the list of outputs to which the formula relates that input. The semantics is that of Groenendijk and Stokhof ([Dynamic predicate logic](https://doi.org/10.1007/BF00628304), *Linguistics and Philosophy* 14(1), 1991), restricted to finite domains.
 
 ## Formulas and models
 
@@ -14,9 +13,9 @@ $$
 A, B ::= P(x_1, \dots, x_n) \mid \neg A \mid A \wedge B \mid A \vee B \mid A \rightarrow B \mid \exists x\, A \mid \forall x\, A.
 $$
 
-A model has a domain $\{0, \dots, n - 1\}$ and lists, for each predicate it interprets, the tuples the predicate holds
-of. A formula with a predicate the model does not list, or one whose tuples differ in length from its arguments, has
-no value in the model. An assignment maps the variables of a judgment to entities.
+A model `Domain(n, preds)` has the domain $\{0, \dots, n - 1\}$ and lists, for each predicate it interprets, the tuples of entities of which the predicate holds. Write $I(P)$ for the set of tuples listed for $P$. A formula that contains a predicate the model does not list, or a listed predicate one of whose tuples differs in length from the argument list, has no value in the model, and `Problem` records which of the two cases arose.
+
+An assignment `Assigned(entries)` is a list of pairs of a variable and an entity. Lookup reads the first entry for a variable, and the operations below keep at most one entry for each variable.
 
 ```qvr
 import std.data as D
@@ -44,8 +43,7 @@ export family Problem : Type deriving (Eq, Show)
     constructor WrongArity : String * Int -> Problem
 ```
 
-Structural equality is not derived for a family with list fields, so `formula_eq` is written out, comparing argument
-lists with the standard library's `List.eq`.
+`formula_eq(a, b)` is syntactic equality of formulas: it returns true when the two formulas have the same constructors, predicate names, argument lists and bound variable names in the same positions, so it distinguishes formulas that differ only in the name of a bound variable. Structural equality is not derived for a family with list fields, and so the definition is written by cases, comparing argument lists with `List.eq` from the standard library.
 
 ```qvr
 #! Syntactic equality of formulas.
@@ -78,8 +76,9 @@ export define formula_eq(a : Formula, b : Formula) : Bool !{} =
             return false
 ```
 
-`interpreted(m, a)` returns the first predicate of $a$ that $m$ does not interpret at the arity $a$ uses, if any. The
-semantics below is computed only for formulas that pass this check, so that a predicate's tuples are always listed.
+`interpreted(m, a)` returns `D.None` when `m` interprets every predicate of `a` at the arity `a` uses. Otherwise it returns the first problem in left-to-right order: `Uninterpreted(P)` when `m` does not list $P$, and `WrongArity(P, n)` when `a` applies $P$ to $n$ arguments and some tuple listed for $P$ does not have length $n$. A predicate listed with no tuples passes the check at every arity, and the check does not test whether the entities in a tuple belong to the domain. `all_interpreted(m, xs)` returns the first problem among the formulas `xs`, in list order.
+
+`DPL` in the root module computes the semantics below only for formulas that pass this check, and so every predicate it evaluates has a listed extension.
 
 ```qvr
 define extension(preds : D.List[String * D.List[D.List[Int]]], name : String) : D.Option[D.List[D.List[Int]]] !{} =
@@ -159,11 +158,11 @@ $$
 \end{aligned}
 $$
 
-where $;$ is relational composition. Conjunction and the existential quantifier pass on their outputs. The others are
-*tests*: they relate an input only to itself. `outputs(m, a, g)` lists the $h$ with $(g, h) \in [\![A]\!]$, by
-recursion on $A$, and continues from each input with the standard library's `map`, `concat` and `all`. The variables
-and the domain are runtime data of a judgment and a model, so the relation is computed from a given input rather than
-declared as a QVR relation over a fixed carrier.
+where $;$ is relational composition. Conjunction and the existential quantifier pass on their outputs. The other five forms are *tests* in the terminology of Groenendijk and Stokhof (1991): they relate an input only to itself.
+
+`outputs(m, a, g)` lists the $h$ with $(g, h) \in [\![A]\!]$, by recursion on $A$. An output appears once for each way of reaching it, so the list may contain repetitions. `continue_all(m, a, inputs)` concatenates the outputs of `a` from each input in order, and `every_continues(m, a, inputs)` is true when `a` has at least one output from every input. The implementation uses recursion on the formula with `map`, `concat` and `all` from the standard library. The variables and the domain are runtime data of a judgment and a model, and so the relation is computed from a given input and is not declared as a QVR relation over a fixed carrier.
+
+Two conditions on the caller are not checked by `outputs`. First, `m` must interpret `a`, in the sense that `interpreted(m, a)` is `D.None`. Second, `g` must assign every variable that `a` reads before binding it. An atomic formula with an unlisted predicate or an unassigned argument has no outputs, and thus its negation has one, so a call that violates either condition returns a list that does not correspond to the displayed semantics. `DPL.satisfies` and `DPL.value` meet both conditions by construction. The existential and universal cases extend an assignment that has no entry for the bound variable.
 
 ```qvr
 define get(entries : D.List[String * Int], x : String) : D.Option[Int] !{} =
@@ -292,9 +291,9 @@ where
 
 ## Variables, assignments and sequences
 
-A judgment is evaluated over every assignment to its variables. `variables` collects the variables of a formula by
-recursion on it, `all_assignments` lists the assignments over a finite domain, and `sequence` processes premises in
-order, each from the outputs of the last.
+A judgment is evaluated over every assignment to its variables. The following definitions list those variables and assignments and process a sequence of premises.
+
+`variables(a, acc)` adds to `acc` each variable of `a`, free or bound, that `acc` does not already contain, and `judgment_variables(premises, conclusion)` collects the variables of the conclusion and then those of each premise. `all_assignments(xs, size)` lists every assignment of the entities $0, \dots, \mathit{size} - 1$ to the variables `xs`, which gives $\mathit{size}^{k}$ assignments for $k$ distinct variables, with the first variable varying slowest. `sequence(premises, m, inputs)` processes the premises in order, each from the outputs of the one before it, and returns `inputs` unchanged when there are no premises.
 
 ```qvr
 #! The variables of `a` not in `acc`, added to it.
@@ -363,9 +362,9 @@ where
 
 ## Tests
 
-Equality distinguishes formulas by their argument lists. An existential resets its variable to every entity, and
-a sequence passes the outputs of one premise to the next: from the empty assignment, $\exists x\, Px ; Px$ has the
-outputs of $\exists x\, Px$.
+The tests use a model over $\{0, 1\}$ in which $P$ holds of $0$ only. The first test checks that `formula_eq` equates $\exists x\, Px$ with itself and distinguishes $P(x)$ from $P(x, y)$, which covers two cases of the definition and not the others.
+
+The second test checks three counts. From the empty assignment, $\exists x\, Px$ resets $x$ to each entity and keeps the one output in which $x$ is $0$. The sequence $\exists x\, Px ; Px$ passes that output to $Px$ and so also has one output. And `all_assignments` returns four assignments for two variables over a domain of two entities.
 
 ```qvr
 define one_place() : Structure !{} =

@@ -2,4 +2,5 @@
 
 ## 0.1.0
 
-- Add `dynamic_logic` and `dynamic_logic.semantics`: formulas and finite models of dynamic predicate logic, the relation between assignments each formula denotes, dynamic satisfaction of a judgment with no value where a model does not interpret a predicate, and dynamic entailment over a finite class of models.
+- Add `dynamic_logic.semantics`, which defines the formulas and finite models of dynamic predicate logic and computes the relation between assignments that each formula denotes.
+- Add `dynamic_logic`, whose `DPL` module gives dynamic satisfaction of a judgment in one model, with no value where the model does not interpret a predicate at the arity used, and which supports dynamic entailment over a finite class of models through `logic.Consequence`.

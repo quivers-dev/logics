@@ -3,32 +3,29 @@ title: "Dynamic predicate logic"
 description: "Formulas as relations between assignments, letting an indefinite bind a later pronoun, with entailment as consequence over finite models."
 ---
 
-In *a man walks in the park; he whistles*, the pronoun in the second sentence depends on the indefinite in the first,
-though in first-order logic the quantifier of a translation of the first sentence cannot bind a variable of the second.
-In dynamic predicate logic ([Groenendijk and Stokhof, 1991](https://doi.org/10.1007/BF00628304)) a formula denotes a
-relation between assignments, the inputs from which it can be processed and the outputs it produces, and an
-existential quantifier sets a variable in its outputs, which a later formula can read.
+When does a sequence of sentences entail a further sentence if a pronoun in one can depend on an indefinite in another? In *A man walks in the park. He whistles*, the pronoun in the second sentence depends on the indefinite in the first, though in first-order logic the quantifier in a translation of the first sentence cannot bind a variable in a translation of the second. In dynamic predicate logic (Groenendijk and Stokhof, [Dynamic predicate logic](https://doi.org/10.1007/BF00628304), *Linguistics and Philosophy* 14(1), 1991, pp. 39-100), a formula denotes a relation between assignments: it relates an input, from which the formula can be processed, to each output that processing may produce. An existential quantifier sets a variable in its outputs, and a later formula can read the value.
 
-This package defines the formulas and finite models of dynamic predicate logic and its notion of entailment. The logic
-has models and no decision procedure, so its entailment is consequence over a given finite class of models,
-built by `logic.Consequence`. It is not reflexive, monotone, or transitive, which the tests below exhibit.
+This module defines satisfaction of a dynamic judgment in a finite model and packages it as `DPL`, which implements the satisfaction interface of the `logic` package. The package has no proof calculus and no decision procedure, so entailment is consequence over a finite class of models that the caller supplies to `logic.Consequence`. Dynamic entailment is not reflexive, monotone or transitive, and the tests below check one counterexample to each property.
 
-The formulas, models and relations are in [`dynamic_logic.semantics`](dynamic_logic/semantics.qvr.md), which this
-module gathers under the name `dynamic_logic`.
+The system here is dynamic *predicate* logic. The propositional dynamic logic of programs, which has program iteration and tests as program constructors, is a different system that this package does not cover.
+
+The formulas, models and relations are defined in [`dynamic_logic.semantics`](dynamic_logic/semantics.qvr.md), which this module re-exports under the name `dynamic_logic`.
 
 ## Entailment
 
-A sequence of premises is processed in order, each from the outputs of the last. A judgment $A_1, \dots, A_n \vdash B$
-is satisfied in a model when every output of the sequence $A_1 ; \dots ; A_n$ from any assignment to the judgment's
-variables is an input from which $B$ has an output:
+Write $[\![A]\!]$ for the relation between assignments that a formula $A$ denotes in a model $M$, and $;$ for relational composition. A sequence of premises is processed in order, each premise from the outputs of the one before it. A judgment $A_1, \dots, A_n \vdash B$ is satisfied in $M$ when every output of the sequence $A_1 ; \dots ; A_n$, from any assignment to the variables of the judgment, is an input from which $B$ has an output:
 
 $$
 M \vDash A_1, \dots, A_n \vdash B \iff \forall g, h\, \bigl((g, h) \in [\![A_1]\!] \mathbin{;} \dots \mathbin{;} [\![A_n]\!] \Rightarrow \exists k\, (h, k) \in [\![B]\!]\bigr).
 $$
 
-This is the dynamic entailment of Groenendijk and Stokhof (1991). The value of a formula in a model is the relation it
-denotes, listed as pairs of assignments to its own variables. A pair appears once for each way of reaching its output, so
-the list may repeat a pair, as when two nested quantifiers bind the same variable.
+This is the dynamic entailment of Groenendijk and Stokhof (1991), restricted to one model. With no premises, the condition requires that $B$ have an output from every assignment.
+
+The module `DPL` below exports four families and five operations, all pure. `Formula` is the formula type of `dynamic_logic.semantics`, `Context` is a list of formulas read in order, `Model` is `Structure`, and `Value` is either a `Problem` or a list of pairs of assignments. `same_formula` is syntactic equality.
+
+`value(m, a)` returns the relation that `a` denotes in `m`, listed as pairs of assignments to the variables of `a` alone. A pair appears once for each way of reaching its output, so the list may repeat a pair, as when two nested quantifiers bind the same variable. If `m` does not interpret a predicate of `a` at the arity `a` uses, `value` returns the corresponding `Problem`.
+
+`satisfies(m, premises, conclusion)` returns `L.Satisfied` or `L.Unsatisfied` according to the displayed condition, quantifying over every assignment of entities of `m` to the variables of the whole judgment. It returns `L.NoValue` when `m` does not interpret some predicate of the judgment. `single`, `weakenings` and `cuts` are the list-context operations of `L.ListContexts`, which the law checkers of `logic` use to form the instances of a structural law.
 
 ```qvr
 import std.data as D
@@ -103,20 +100,14 @@ export module DPL
 
 ## The structural laws fail
 
-The tests use two models over $\{0, 1\}$: in `mixed`, $P$ holds of $0$ only and $Q$ of both; in `full`, $P$ holds of
-both and $Q$ of neither. Entailment is consequence in both.
+The tests use two models over the domain $\{0, 1\}$. In `mixed`, $P$ holds of $0$ only and $Q$ holds of both entities, while in `full`, $P$ holds of both and $Q$ of neither. The entailment relation `Entails` is consequence over the class that contains these two models, and so a judgment holds in the tests when both models satisfy it. A judgment that `mixed` fails is also invalid in dynamic predicate logic, since one model suffices for a counterexample. The tests check four judgments against the law checkers of `logic`.
 
-- $\neg Px \wedge \exists x\, Px$ does not entail itself. From an input with $x$ outside $P$, the formula resets $x$
-  into $P$, and from that output $\neg Px$ has no output.
-- $\exists x\, Px \vdash Px$ holds, since the existential binds $x$ across the boundary between premise and
-  conclusion. Adding $\exists x\, \neg Px$ after the premise resets $x$ and breaks the binding, so monotonicity fails.
-- $\exists y\, Py \vdash \exists x\, Px$ and $\exists x\, Px \vdash Px$ hold, while $\exists y\, Py \vdash Px$ does not,
-  so transitivity fails.
-- Formulas without quantifiers are tests, and among them weakening holds: $Px \wedge Qx \vdash Px$ survives adding
-  $Qx$.
+1. $\neg Px \wedge \exists x\, Px$ does not entail itself. From an input in which $x$ is outside $P$, the formula resets $x$ to an entity inside $P$, and from that output $\neg Px$ has no output. `DPLLaws.reflexivity` reports this formula as the failing instance.
+2. $\exists x\, Px \vdash Px$ holds in both models, since the existential quantifier binds $x$ across the boundary between premise and conclusion. Adding $\exists x\, \neg Px$ after the premise resets $x$ and breaks the binding, and `DPLLaws.monotonicity` reports the weakened judgment as a failure.
+3. $\exists y\, Py \vdash \exists x\, Px$ and $\exists x\, Px \vdash Px$ hold in both models, while $\exists y\, Py \vdash Px$ fails in `mixed`, and `DPLLaws.transitivity` reports this last judgment as a failure.
+4. A formula without quantifiers is a test in the sense of [`dynamic_logic.semantics`](dynamic_logic/semantics.qvr.md): it relates an input only to itself. The monotonicity checker finds no failure when $Qx$ is added to $Px \wedge Qx \vdash Px$, which illustrates weakening for one judgment in this fragment and does not prove it for the fragment.
 
-A judgment with a predicate neither model interprets is unvalued. It is undecided under reflexivity, and not a
-counterexample.
+The remaining tests concern formulas without a value. A judgment with a predicate $R$ that neither model interprets is unvalued, so the reflexivity checker reports it as undecided, and it does not count as a counterexample. An application of $P$ to two variables has the value `WrongArity("P", 2)` in `mixed`. The last test checks, for three verdicts of `Entails`, that none both holds and is refuted.
 
 ```qvr
 #! Domain {0, 1}; P holds of 0 only, Q of both.

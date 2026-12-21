@@ -3,26 +3,19 @@ title: "Judgments, verdicts and proofs"
 description: "Signatures for formulas, contexts, verdicts on judgments, context operations, proofs and proof search, with list contexts as one instance."
 ---
 
-A judgment $\Gamma \vdash A$ pairs a context $\Gamma$ of premises with a conclusion $A$. This module gives the
-signatures through which a logic supplies its judgments: its formulas and contexts, a verdict on each judgment, the
-operations on contexts that the structural laws need, and proofs with a checker and a search. Each part is a separate
-signature, so that a logic supplies the parts it has and no others. The models of a logic are in
-[`logic.models`](models.qvr.md), and the laws that a logic may be checked against are in [`logic.laws`](laws.qvr.md).
+What must a logic supply before a program can ask it whether some premises entail a conclusion? A judgment $\Gamma \vdash A$ pairs a context $\Gamma$ of premises with a conclusion $A$. This module gives the signatures through which a logic supplies its judgments: its formulas and contexts, a verdict on each judgment, the operations on contexts that the structural laws use, and proofs with a checker and a search. Each is a separate signature, so a logic implements only the ones it has.
+
+The models of a logic are in [`logic.models`](models.qvr.md), and the laws that a logic may be checked against are in [`logic.laws`](laws.qvr.md). Every operation declared here has the empty effect row `!{}`.
 
 ## Formulas and judgments
 
-`Language` gives the two families and an equality of formulas. A signature cannot require a derived equality of an
-abstract family, so the equality is an operation the logic supplies.
+`Language` gives the family of formulas, the family of contexts and an equality of formulas. A signature cannot require a derived equality of an abstract family, so the logic supplies the equality as the operation `same_formula`.
 
-`Entailment` gives a verdict $v(\Gamma, A)$ on each judgment, of a type the logic chooses. `Verdicts` reads a verdict
-in two ways: whether it says that the judgment holds, and whether it says that it is refuted. A verdict may do neither,
-as when a search runs out of budget, and a law checker reports such a judgment as undecided instead of as a
-counterexample.
+`Entailment` gives a verdict $v(\Gamma, A)$ on each judgment, of a type the logic chooses. `Verdicts` reads a verdict in two ways: `holds` says whether the verdict asserts the judgment, and `refuted` says whether it denies it. A verdict may do neither, as when a search exhausts its budget, and a law checker then reports the judgment as undecided and does not count it as a counterexample. `Decided` is an entailment whose verdicts can be read in this way.
 
-No verdict may both hold and be refuted. Every law checker relies on this requirement. A law of a signature can use
-only the signature's own operations, and `Verdicts` has no operation that combines two Booleans, so the requirement
-cannot be stated as such a law. `VerdictLaws.exclusive` in [`logic.laws`](laws.qvr.md) checks it instead, on the
-verdicts it is given.
+No verdict may both hold and be refuted, and every law checker relies on this requirement. The signature cannot state it as a law, since a law of a signature can use only the signature's own operations and `Verdicts` has no operation that combines two Booleans. `VerdictLaws.exclusive` in [`logic.laws`](laws.qvr.md) checks the requirement on the verdicts it is given, and the type checker establishes nothing about it.
+
+The following block declares the four signatures.
 
 ```qvr
 import std.data as D
@@ -54,7 +47,11 @@ export signature Decided
 
 ## Classifying verdicts
 
-A verdict can carry a proof, a model, or the reason a search stopped. `ClassifiedVerdicts` gives consumers a single classification while leaving that evidence in the logic's own verdict type. `VerdictReaders` derives the two predicates used by existing entailment consumers. Both predicates inspect the same classification, so their results are exclusive.
+A verdict can contain a proof, a countermodel or the reason a search stopped. `ClassifiedVerdicts` asks a logic for a single classification of each verdict as `Entailed`, `Refuted` or `Undetermined`, and leaves the evidence in the logic's own verdict type.
+
+`VerdictReaders` takes such a classification and derives `holds` and `refuted` from it, so that the result matches `Verdicts`. Since both predicates read the same classification and a status is exactly one of the three constructors, no verdict read through `VerdictReaders` both holds and is refuted.
+
+The block below defines the status type, the signature and the functor.
 
 ```qvr
 export family VerdictStatus : Type deriving (Eq, Show)
@@ -88,12 +85,9 @@ export module VerdictReaders(V : ClassifiedVerdicts)
 
 ## Contexts
 
-The laws build new judgments from given ones, by adding a premise or by putting a context in place of a premise.
-How to do so depends on what a context is. Adding a premise to a list means inserting it at some position, and adding
-one to a tree means making it a sister of some subtree. `Contexts` gives the three operations the laws need:
-`single(a)` is the context $a$ of one premise, `weakenings(g, a)` lists every way of adding the premise $a$ to $\Gamma$,
-and `cuts(g, a, d)` lists every result $\Gamma[\Delta/a]$ of putting $\Delta$ in place of one occurrence of $a$ in
-$\Gamma$.
+The laws build judgments from given ones, either by adding a premise or by putting a context in place of a premise. How to do so depends on what a context is. Adding a premise to a list means inserting it at some position, while adding one to a tree means making it a sister of some subtree.
+
+`Contexts` gives the three operations that the laws use. `single(a)` is the context of the one premise $a$. `weakenings(g, a)` lists every way of adding the premise $a$ to $\Gamma$. `cuts(g, a, d)` lists every result $\Gamma[\Delta/a]$ of putting $\Delta$ in place of one occurrence of $a$ in $\Gamma$.
 
 ```qvr
 #! The context operations the structural laws need.
@@ -104,10 +98,9 @@ export signature Contexts
     define cuts(outer : Context, a : Formula, inner : Context) : D.List[Context] !{}
 ```
 
-For a logic whose contexts are lists, `ListContexts` gives these operations. For $\Gamma = a_1 \dots a_n$,
-`weakenings` lists $a_1 \dots a_i\, a\, a_{i+1} \dots a_n$ for $i = 0, \dots, n$, and `cuts(g, a, d)` lists
-$a_1 \dots a_{i-1}\, \Delta\, a_{i+1} \dots a_n$ for each $i$ with $a_i = a$. Both map over the positions of $\Gamma$,
-splitting it into the premises before and after each position.
+`ListContexts` gives these operations for a logic whose contexts are lists. For $\Gamma = a_1 \dots a_n$, `weakenings` lists $a_1 \dots a_i\, a\, a_{i+1} \dots a_n$ for $i = 0, \dots, n$, in that order, and so returns $n + 1$ contexts even when some of them are equal. `cuts(g, a, d)` lists $a_1 \dots a_{i-1}\, \Delta\, a_{i+1} \dots a_n$ for each $i$ with $a_i = a$ under `same_formula`, and returns the empty list when $a$ does not occur in $\Gamma$.
+
+Both operations map over the positions of $\Gamma$ and split it into the premises before and after each position. The block below defines `Equality`, the parameter of `ListContexts`, and then the functor.
 
 ```qvr
 #! Formulas with an equality.
@@ -157,10 +150,9 @@ export module ListContexts(E : Equality)
 
 ## Proofs and search
 
-`Proofs` gives evidence for judgments and a checker for it. A proof is checked against the judgment it is offered for,
-since a proof need not record its conclusion or its premises. `Search` is entailment decided by looking for a proof:
-`witness` returns the proof a verdict carries, if any. A logic whose verdicts come from search keeps the checker
-separate from the search, so that whether a proof is accepted depends on the checker alone.
+`Proofs` gives evidence for judgments and a checker for it. The checker takes the judgment along with the proof, since a proof need not record its conclusion or its premises.
+
+`Search` is entailment decided by looking for a proof, and `witness` returns the proof that a verdict contains, if any. A logic whose verdicts come from search keeps the checker separate from the search, so that whether a proof is accepted depends on the checker alone. The signature does not require a witness to pass the checker. `SearchLaws.agreement` in [`logic.models`](models.qvr.md) checks that on a list of judgments.
 
 ```qvr
 #! Evidence for judgments, checked against them.
@@ -178,9 +170,9 @@ export signature Search
 
 ## Tests
 
-The properties check the counts that the definitions of `weakenings` and `cuts` fix, on lists of names drawn at
-random: a context of $n$ premises has $n + 1$ weakenings, each with $n + 1$ premises, and replacing each occurrence of
-$a$ by $a$ itself gives back $\Gamma$ once for each occurrence.
+The two properties below check the counts that the definitions of `weakenings` and `cuts` fix, each on 200 generated pairs of a list of strings and a string. The first checks that a context of $n$ premises has $n + 1$ weakenings, each with $n + 1$ premises. The second checks that replacing each occurrence of $a$ by the context $a$ returns $\Gamma$ once for each occurrence.
+
+The properties support these counts for the generated lists and do not check the order of the results. The final test fixes the order on one instance of each operation: the three weakenings of $p, q$ by $r$, and the two cuts of $r, s$ into $p, q, p$ at $p$.
 
 ```qvr
 module NameEquality : Equality

@@ -3,29 +3,21 @@ title: "Laws of a translation"
 description: "Checkers for whether a translation preserves or reflects entailment and preserves proofs, reporting a refused judgment as untranslated rather than as a counterexample."
 ---
 
-A translation from one logic into another may preserve entailment, reflect it, or carry accepted proofs to accepted
-proofs, and a translation that refuses some judgments may still satisfy these laws on the judgments it translates. This
-module gives checkers for the three laws over the translations of [`logic.translation.partial`](partial.qvr.md), with
-the findings of [`logic.laws`](../laws.qvr.md).
+Does a translation between two logics carry judgments that hold to judgments that hold? A translation from one logic into another may preserve entailment, reflect it, or map accepted proofs to accepted proofs, and a translation that refuses some judgments may still satisfy these laws on the judgments it translates. This module gives checkers for the three laws over the translations of [`logic.translation.partial`](partial.qvr.md), with the findings of [`logic.laws`](../laws.qvr.md).
 
 ## Laws of a translation
 
 Let $F$ translate a logic $S$ into a logic $T$, and write $F(\Gamma \vdash A)$ for $F(\Gamma) \vdash F(A)$.
 
-- $F$ *preserves* entailment if $F(\Gamma \vdash A)$ holds in $T$ whenever $\Gamma \vdash A$ holds in $S$.
-- $F$ *reflects* entailment if $\Gamma \vdash A$ holds in $S$ whenever $F(\Gamma \vdash A)$ holds in $T$. A counterexample
-  is a judgment refuted in $S$ whose image holds in $T$.
-- $F$ *preserves proofs* if $F(\pi)$ is accepted for $F(\Gamma \vdash A)$ in $T$ whenever $\pi$ is accepted for
-  $\Gamma \vdash A$ in $S$.
+- $F$ *preserves* entailment if $F(\Gamma \vdash A)$ holds in $T$ whenever $\Gamma \vdash A$ holds in $S$. A counterexample is a judgment that holds in $S$ and whose image is refuted in $T$.
+- $F$ *reflects* entailment if $\Gamma \vdash A$ holds in $S$ whenever $F(\Gamma \vdash A)$ holds in $T$. A counterexample is a judgment refuted in $S$ whose image holds in $T$.
+- $F$ *preserves proofs* if $F(\pi)$ is accepted for $F(\Gamma \vdash A)$ in $T$ whenever $\pi$ is accepted for $\Gamma \vdash A$ in $S$. A proof that the checker of $S$ rejects is no instance of the law.
 
-A judgment or proof that $F$ does not translate is no counterexample to any of these. Each checker reports it as
-`Untranslated`, below a counterexample and an undecided instance in precedence, so that a refusal is never reported as a
-failure of the law. Like the checkers of [`logic.laws`](../laws.qvr.md), each folds `keep` over its instances.
+A judgment or proof that $F$ does not translate is no counterexample to any of these. Each checker reports it as `Untranslated`, which ranks below a counterexample and an undecided instance, so that a refusal is never reported as a failure of the law. Like the checkers of [`logic.laws`](../laws.qvr.md), each folds `keep` over its instances.
 
-A verdict may be neither holding nor refuted, and the two checkers of entailment treat such verdicts as follows. The
-checker of preservation passes a judgment refuted in $S$, and reports `Undecided` when the verdict in $S$ is undecided,
-or when it holds and the verdict on the image is undecided. The checker of reflection passes a judgment that holds in
-$S$ or whose image is refuted in $T$, and reports `Undecided` when any other judgment is not a counterexample.
+A verdict may neither hold nor be refuted, and the two checkers of entailment treat such verdicts as follows. The checker of preservation passes a judgment refuted in $S$ without translating it, and it reports `Undecided` when the verdict in $S$ is undecided, or when that verdict holds and the verdict on the image is undecided. The checker of reflection passes a judgment that holds in $S$ without translating it, passes one whose image is refuted in $T$, and reports `Undecided` for any other translated judgment that is not a counterexample.
+
+The block below defines `EntailmentLaws`, with the checkers `preserved` and `reflected`, and `ProofLaws`, with the checker `preserved`.
 
 ```qvr
 import std.data as D
@@ -146,12 +138,16 @@ export module ProofLaws(S : L.Proofs, T : L.Proofs, F : P.ProofTranslation with 
 
 ## Refusal is not failure
 
-The laws are tested here on a logic of names. A context is a list of names, the verdict is whether the conclusion is
-among the premises, and a proof is the position of the conclusion among the premises. `Collapse` sends every name to
-`z` and refuses the name `x`. It preserves entailment and proofs and does not reflect entailment: $q \vdash p$ is
-refuted and its image $z \vdash z$ holds. A judgment with `x` is reported as untranslated even when it comes before a
-counterexample, and a counterexample still outranks it. `Elsewhere` sends every context to the context $w$, and so
-does not preserve $p \vdash p$ or its proof. Their composite refuses `x` and does not preserve $p \vdash p$.
+The block below tests the laws on a logic of names. A context is a list of names, the verdict is whether the conclusion is among the premises, and a proof is the position of the conclusion among the premises.
+
+Two translations are defined over this logic. `Collapse` sends every name to `z` and refuses the name `x`. `Elsewhere` leaves formulas as they are, sends every context to the context $w$ and sends every proof to position 0. `Twice` is their composite, `Collapse` followed by `Elsewhere`.
+
+The tests check the following observations.
+
+1. `Collapse` preserves $p \vdash p$ and its proof. It does not reflect entailment, since $q \vdash p$ is refuted and its image $z \vdash z$ holds.
+2. A judgment with `x` is reported as untranslated when the judgments after it pass, and a later counterexample outranks it.
+3. `Elsewhere` does not preserve $p \vdash p$ or its proof, since the image $w \vdash p$ is refuted.
+4. `Twice` refuses `x` with `FirstRefused` and does not preserve $p \vdash p$, whose image is $w \vdash z$.
 
 ```qvr
 family Name : Type = String

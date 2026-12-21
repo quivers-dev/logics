@@ -3,15 +3,15 @@ title: "Partial maps and translations"
 description: "Partial maps that say why they refuse, translations of formulas, contexts and proofs, and their composites, which report which translation refused."
 ---
 
-A translation between logics need not be total, so it is a partial map that says why it refuses. This module defines
-partial maps and their composition, the signatures of a translation and of a translation that also carries proofs, and
-the composites of translations. The laws a translation may satisfy are in [`logic.translation.laws`](laws.qvr.md).
+What does a translation return for a formula that has no image in the target logic? A translation between logics need not be total, so it is a partial map that returns a diagnostic when it refuses. This module defines partial maps and their composition, the signatures of a translation and of a translation that also maps proofs, and the composites of translations.
+
+The laws that a translation may satisfy are in [`logic.translation.laws`](laws.qvr.md).
 
 ## Partial maps
 
-A `Partial[A, P, B]` maps an `A` to a `B` or to a diagnostic of type `P`. `map_result` applies a total map to the
-result, and `then` applies a second partial map to it. The composite of two partial maps reports which of the two
-refused, as `FirstRefused` or `SecondRefused`, with that map's diagnostic.
+A `Partial[A, P, B]` is a pure function that maps an `A` to a `B` or to a diagnostic of type `P`. `map_result` applies a total map to a successful result and passes a diagnostic through unchanged. `then` applies a second partial map to a successful result of the first.
+
+The composite of two partial maps reports which of the two refused, as `FirstRefused` or `SecondRefused`, with that map's diagnostic. The second map is not applied when the first refuses. The block below defines the type of partial maps, the type `Failure` of composite diagnostics and the two combinators.
 
 ```qvr
 import std.data as D
@@ -61,7 +61,7 @@ where
                         return D.Err(SecondRefused(problem))
 ```
 
-The example reads an assigned value and then requires it to be nonempty. Each stage keeps its own diagnostic.
+The next block sets up a worked example. `lookup` returns the value of an assignment when the requested occurrence matches and refuses with the requested occurrence otherwise, and `nonempty` refuses an empty string. `run_linked` composes the two with `then`, and `run_mapped` applies a total map to the result of `lookup` with `map_result`.
 
 ```qvr
 family Assignment : Type = {occurrence : Int, value : String}
@@ -93,6 +93,8 @@ define run_mapped(requested : Int, occurrence : Int, value : String) : D.Result[
     read((requested, assignment))
 ```
 
+The expectations below check that each stage keeps its own diagnostic. A mismatched occurrence gives `FirstRefused` with the occurrence, an empty value gives `SecondRefused` with the message from `nonempty`, and `map_result` leaves the diagnostic of `lookup` unwrapped.
+
 ```qvr example
 expect run_linked(1, 1, "sleep") == D.Ok(true)
 expect run_linked(2, 1, "sleep") == D.Err(FirstRefused(2))
@@ -103,13 +105,9 @@ expect run_mapped(3, 1, "sleep") == D.Err(3)
 
 ## Translations
 
-A `Translation` maps source formulas to target formulas and source contexts to target contexts, each partially, with
-one type of diagnostic. A `ProofTranslation` also maps proofs. A proof is translated together with the judgment it
-proves, $(\Gamma, \pi, A) \mapsto \pi'$, since a proof need not record its judgment: a sequent certificate of the
-Lambek calculus does not record its root, and elaborating an unannotated lambda term needs its context and its type.
+A `Translation` maps source formulas to target formulas and source contexts to target contexts, each partially, with one type of diagnostic for both. A `ProofTranslation` also maps proofs. A proof is translated together with the judgment it proves, $(\Gamma, \pi, A) \mapsto \pi'$, since a proof need not record its judgment. A sequent certificate of the Lambek calculus does not record its root, for instance, and elaborating an unannotated lambda term requires its context and its type.
 
-The source and target families of a translation are named directly in the signature, not as two nested logics,
-because a sharing constraint cannot name a family of a nested module.
+The signature gives the source and target families of a translation directly, where one might expect two nested logics, because a sharing constraint cannot refer to a family of a nested module.
 
 ```qvr
 #! A translation of formulas and of contexts.
@@ -130,9 +128,9 @@ export signature ProofTranslation
     define proof(premises : SourceContext, p : SourceProof, conclusion : Source) : D.Result[Problem, TargetProof] !{}
 ```
 
-`Compose(F, G)` is the composite of two translations that meet, $G \circ F$, built from `then`, and `ComposeProofs` is
-the composite of two proof translations. The composite of a proof translates the proof with $F$ and then translates the result with
-$G$ at the image of the judgment under $F$.
+`Compose(F, G)` is the composite $G \circ F$ of two translations for which the targets of $F$ are the sources of $G$. It is built from `then`, so its diagnostic says which translation refused. `ComposeProofs` is the composite of two proof translations.
+
+The composite of a proof translates the proof with $F$ and then translates the result with $G$ at the image of the judgment under $F$. If $F$ refuses the proof, the context or the formula, the composite returns `FirstRefused` with the diagnostic of the first of these that refused, in that order. The sharing constraints in the two functor headers are checked by the type checker, and the tests in [`logic.translation.laws`](laws.qvr.md) exercise a composite.
 
 ```qvr
 #! The composite of two translations, the second starting where the first
@@ -188,4 +186,3 @@ export module ComposeProofs(F : ProofTranslation, G : ProofTranslation with fami
             (_, _, D.Err(e)) =>
                 return D.Err(FirstRefused(e))
 ```
-

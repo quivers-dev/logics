@@ -3,36 +3,22 @@ title: "Logics and their parts"
 description: "Separate signatures for formulas, entailment, proofs, search, and models, with checkers for structural laws, soundness, and completeness."
 ---
 
-A logic, for this package, is a language of formulas together with whatever of the following it has: a verdict on
-each judgment that some premises entail a conclusion, proofs that a checker accepts or rejects, and models in which
-formulas take values. Logics differ in which of these they have and in what they assume about each. In the
-nonassociative Lambek calculus the premises of a judgment form a tree, and a formula entails itself, while in dynamic
-predicate logic the premises are a sequence of updates, and some formulas do not entail themselves. A strong Kleene
-formula takes one of three values, a formula of dynamic predicate logic denotes a relation between assignments, and the
-verdict of a proof search may be that the search ran out of budget.
+Which parts must a logic have before a program can be written against it? In this package, a logic is a language of formulas together with whichever of the following it has: (i) a verdict on each judgment that some premises entail a conclusion; (ii) proofs that a checker accepts or rejects; and (iii) models in which formulas take values. Logics differ in which of these they have and in what they assume about each. In the nonassociative Lambek calculus the premises of a judgment form a tree and a formula entails itself, while in dynamic predicate logic the premises are a sequence of updates and some formulas do not entail themselves. A strong Kleene formula takes one of three values, a formula of dynamic predicate logic denotes a relation between assignments, and the verdict of a proof search may be that the search exhausted its budget.
 
-The package states each part as a separate signature, so that a logic supplies the parts it has and no others. It
-assumes nothing about the shape of premises, about the values of formulas, or about what a verdict is. The familiar
-structural properties of entailment (reflexivity, monotonicity, transitivity) belong to none of these signatures. They
-are *laws*, stated once as checkers that a logic may run on itself. The approach follows the general logics of
-[Meseguer (1989)](https://doi.org/10.1016/S0049-237X(08)70132-0), without his requirement that entailment be
-reflexive, monotone and transitive.
+The package states each part as a separate signature, so that a logic supplies the parts it has and no others. The signatures assume nothing about the shape of premises, about the values of formulas or about what a verdict is. Reflexivity, monotonicity and transitivity of entailment thus belong to none of them. They are stated once as checkers that a logic may run on a list of its own judgments, and a checker that finds no counterexample gives evidence about the judgments in that list only.
+
+In separating the parts I follow the general logics of [Meseguer (1989)](https://doi.org/10.1016/S0049-237X(08)70132-0), but I drop his requirement that entailment be reflexive, monotone and transitive.
 
 ## The parts
 
-The package has four modules, and this one gathers the first three under the name `logic`.
+Four modules sit below this one. This module re-exports the first three under the name `logic`, and a client that translates between logics imports the fourth separately.
 
-1. [`logic.judgments`](logic/judgments.qvr.md) gives formulas, contexts and verdicts (`Language`, `Entailment`,
-   `Verdicts`, `ClassifiedVerdicts`, `VerdictReaders`, `Decided`), the context operations the laws need (`Contexts`, with `ListContexts` for lists of
-   premises), and proofs with a checker and a search (`Proofs`, `Search`).
-2. [`logic.laws`](logic/laws.qvr.md) gives findings, which keep the first counterexample, undecided instance or refused
-   instance, and checkers for exclusive verdicts (`VerdictLaws`) and for reflexivity, monotonicity and transitivity
-   (`Laws`).
-3. [`logic.models`](logic/models.qvr.md) gives satisfaction with three outcomes (`Status`, `Models`, `Satisfaction`),
-   consequence over a finite class of models (`ModelClass`, `Consequence`), and checkers for agreement of search with
-   checking and for soundness and completeness relative to given models (`SearchLaws`).
-4. [`logic.translation`](logic/translation.qvr.md) gives partial translations between logics and checkers for whether
-   they preserve or reflect entailment and preserve proofs.
+1. [`logic.judgments`](logic/judgments.qvr.md) gives formulas, contexts and verdicts (`Language`, `Entailment`, `Verdicts`, `ClassifiedVerdicts`, `VerdictReaders`, `Decided`), the context operations that the laws use (`Contexts`, with `ListContexts` for lists of premises), and proofs with a checker and a search (`Proofs`, `Search`).
+2. [`logic.laws`](logic/laws.qvr.md) gives findings, which keep the first counterexample, undecided instance or refused instance, and checkers for exclusive verdicts (`VerdictLaws`) and for reflexivity, monotonicity and transitivity (`Laws`).
+3. [`logic.models`](logic/models.qvr.md) gives satisfaction with three outcomes (`Status`, `Models`, `Satisfaction`), consequence over a finite class of models (`ModelClass`, `Consequence`), and checkers for agreement of search with checking and for soundness and completeness relative to given models (`SearchLaws`).
+4. [`logic.translation`](logic/translation.qvr.md) gives partial translations between logics and checkers for whether they preserve or reflect entailment and preserve proofs.
+
+The three re-exports are the only declarations of this module. Each exported name is explained in the module that defines it.
 
 ```qvr
 export import logic.judgments
@@ -42,10 +28,9 @@ export import logic.models
 
 ## The parts together
 
-A logic that implements the signatures can be checked against every law it is an instance of. The small logic below
-has names as formulas and lists of names as contexts, and a judgment holds when its conclusion is among its premises.
-Its consequence over one model that makes every name true agrees with it on reflexivity, and its verdicts are
-exclusive.
+A logic that implements the signatures can be passed to each checker whose parameters it matches. The logic `Membership` below has names as formulas and lists of names as contexts, and a judgment holds when its conclusion is among its premises. `AllTrue` is a class with a single model, which satisfies every judgment, and `InModels` is the consequence relation that `Consequence` builds over that class.
+
+The test at the end of the block checks three things on the names `p` and `q`. First, `Membership` is reflexive on both. Second, `InModels` is reflexive on both. Third, the verdicts that `Membership` gives for $p \vdash p$ and $p \vdash q$ are exclusive, in that neither both holds and is refuted. These are observations about two names and two judgments, and they illustrate how the modules fit together.
 
 ```qvr
 import std.data as D

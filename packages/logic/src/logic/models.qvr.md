@@ -3,17 +3,15 @@ title: "Models, consequence and soundness"
 description: "Satisfaction with a third outcome for judgments without value, consequence over a finite class of models, and checkers for agreement, soundness and completeness of search."
 ---
 
-A logic may have models, in which formulas take values and judgments are satisfied or not. This module gives the
-signatures for models and satisfaction, builds an entailment from a finite class of models, and checks a logic's
-search against its checker and against its models. It builds on the judgments of
-[`logic.judgments`](judgments.qvr.md) and the findings of [`logic.laws`](laws.qvr.md).
+Does a judgment hold in every model of a given class, and does a logic's proof search agree with its checker and with its models? A logic may have models, in which formulas take values and judgments are satisfied or not. This module gives the signatures for models and satisfaction, builds an entailment from a finite class of models, and gives checkers that compare a logic's search with its checker and with a list of its models.
+
+The module uses the judgments of [`logic.judgments`](judgments.qvr.md) and the findings of [`logic.laws`](laws.qvr.md).
 
 ## Models
 
-`Models` gives the value $[\![A]\!]_M$ of a formula in a model, of a type the logic chooses. `Satisfaction` says
-whether a judgment holds in a model. A model need not give every formula a value. Higher-order logic, for instance,
-has no value for a term with a constant the model does not interpret. Satisfaction thus has three outcomes, and a
-judgment with no value in a model is not a counterexample to anything in that model.
+`Models` gives the value $[\![A]\!]_M$ of a formula $A$ in a model $M$, of a type the logic chooses. `Satisfaction` says whether a judgment holds in a model. A model need not give every formula a value: higher-order logic, for instance, has no value for a term with a constant that the model does not interpret. Satisfaction thus has the three outcomes of `Status`, and a judgment with no value in a model is not a counterexample to anything in that model.
+
+`ModelClass` is a finite class of models given by the list of its members, and `SoundSearch` combines `Search` from `logic.judgments` with `Satisfaction`. The block below declares the status type and the four signatures.
 
 ```qvr
 import std.data as D
@@ -51,15 +49,11 @@ export signature SoundSearch
 
 ## Consequence over a class of models
 
-A logic with models and no decision procedure of its own, such as first-order dynamic predicate logic, can still give
-verdicts relative to a finite class $K$ of models: $\Gamma \vDash_K A$ when $\Gamma \vdash A$ is satisfied in every
-member of $K$. `Consequence` builds this entailment. Its verdict is `Valid`, `Countermodel(M)` for the first
-member $M$ in which the judgment is unsatisfied, or `Unvalued(M)` for the first member in which it has no value when no
-member is a countermodel. The verdict holds only when it is `Valid`, and it is refuted only by a countermodel. The
-verdict is relative to $K$: it says nothing about models outside the class.
+A logic with models and no decision procedure of its own, such as first-order dynamic predicate logic, can still give verdicts relative to a finite class $K$ of models: $\Gamma \vDash_K A$ when $\Gamma \vdash A$ is satisfied in every member of $K$. `Consequence` builds this entailment, and its result matches `Decided`.
 
-`Consequence` folds over the members. A countermodel ends the survey, and the first member without value is kept
-unless a later member is a countermodel.
+Its verdict is `Valid`, `Countermodel(M)` for the first member $M$ in which the judgment is unsatisfied, or `Unvalued(M)` for the first member in which it has no value when no member is a countermodel. The verdict holds only when it is `Valid`, and it is refuted only by a countermodel. Over an empty class every verdict is `Valid`.
+
+The verdict is relative to $K$ and says nothing about models outside the class. `Consequence` folds over the members in the order `members` lists them. It does not evaluate the judgment in the members after a countermodel, and it keeps the first member without a value unless a later member is a countermodel.
 
 ```qvr
 #! A verdict over a finite class of models.
@@ -114,15 +108,15 @@ export module Consequence(S : Satisfaction, K : ModelClass with family Model = S
 
 A logic with search and models can be checked against three further laws.
 
-- *Agreement*: a verdict carries a proof exactly when it holds, and the checker accepts that proof for the judgment.
-- *Soundness*: a judgment whose verdict holds is satisfied in every model given. A model with no value for the
-  judgment makes the instance undecided.
-- *Completeness*: a judgment satisfied in every model given is not refuted. A verdict that is neither holding nor
-  refuted makes the instance undecided.
+- *Agreement*: a verdict contains a proof exactly when it holds, and the checker accepts that proof for the judgment.
+- *Soundness*: a judgment whose verdict holds is satisfied in every model given. A model with no value for the judgment makes the instance undecided, unless another model given is a countermodel.
+- *Completeness*: a judgment satisfied in every model given is not refuted. A verdict that neither holds nor is refuted makes the instance undecided, and so does a judgment that has no value in some model given and no countermodel among them, unless its verdict holds.
 
-Soundness and completeness are relative to the models given. Peirce's law holds in every set model of the simply typed
-lambda calculus and has no proof, so set models are sound and incomplete for it, and `completeness` returns that
-judgment, as the tests of `lambda_calculus` show.
+Soundness and completeness are relative to the list of models that the caller passes, and a finding of `Holds` is evidence about the judgments and models given. With an empty list of models every judgment counts as satisfied, so `soundness` passes and `completeness` fails on the first refuted judgment.
+
+A logic can be sound and incomplete for a class of models. Peirce's law $((a \to b) \to a) \to a$, read as a type of the simply typed lambda calculus, is satisfied in every set model and has no proof. The tests of `lambda_calculus` run `completeness` on that judgment over a list of finite set models and expect it back as the counterexample.
+
+The block below defines `SearchLaws` with its three checkers, `agreement`, `soundness` and `completeness`.
 
 ```qvr
 #! Search against its checker, and against models.
@@ -224,9 +218,14 @@ export module SearchLaws(E : SoundSearch)
 
 ## Consequence in two models
 
-A model of the following logic is a list of names with a truth value each, and a judgment over a name the model does
-not list has no value in it. The judgment $p \vdash p$ is then unvalued in a model that lists only $q$, which is not a
-countermodel, so the verdict is `Unvalued` and reflexivity is undecided for $p$, not refuted.
+The following block defines a logic whose models are lists of names with a truth value each, so that a name the model does not list has no value in it. When every premise is true, the judgment has the status of its conclusion: satisfied if the conclusion is true, unsatisfied if it is false, and without value if it is unlisted. Otherwise the judgment is satisfied when the first premise that is not true is false and the conclusion has a value, and it has no value in the remaining cases.
+
+The class `TwoRows` has two members: one makes $p$ true and $q$ false, and the other lists only $q$, as true. The tests check four observations about consequence over this class.
+
+1. $p \vdash p$ has no value in the second member, which is thus not a countermodel. The verdict is `Unvalued`, and `reflexivity` returns `Undecided` for $p$.
+2. $q \vdash p$ is likewise `Unvalued`, and that verdict neither holds nor is refuted.
+3. $p \vdash q$ is unsatisfied in the first member, so its verdict is refuted.
+4. The verdicts of $p \vdash q$, $q \vdash p$ and $q \vdash q$ are exclusive.
 
 ```qvr
 family Name : Type = String

@@ -368,16 +368,28 @@ define normalized_round_trip(d : Bool, t : Bool) : Bool !{} =
 property "encoding a decoded pair normalizes it" forall (d : Bool, t : Bool) =
     expect normalized_round_trip(d, t)
 
+# Whether two pairs have the same definedness and the same truth at every
+# world.
+define same_masks[n : Nat](x : Partial[n], y : Partial[n]) : Bool !{} =
+    let (xd, xt) = x
+    let (yd, yt) = y
+    let differing = sum(for w : Fin n. select(xd[w] == yd[w] && xt[w] == yt[w], 0, 1))
+    return differing == 0
+
 define undefined_encodings_identified() : Bool !{} =
     let a <- normalize[1](([false], [true]))
     let b <- normalize[1](([false], [false]))
-    return a == b && a == ([false], [false])
+    let identified <- same_masks[1](a, b)
+    let cleared <- same_masks[1](a, ([false], [false]))
+    return identified && cleared
 
 define truth_cleared_only_outside_definedness() : Bool !{} =
     let mixed <- normalize[2](([true, false], [true, true]))
     let true_world <- normalize[1](([true], [true]))
     let false_world <- normalize[1](([true], [false]))
-    return mixed == ([true, false], [true, false]) && true_world != false_world
+    let cleared <- same_masks[2](mixed, ([true, false], [true, false]))
+    let identified <- same_masks[1](true_world, false_world)
+    return cleared && not identified
 
 test "normalize identifies the two encodings of an undefined world" =
     expect undefined_encodings_identified()

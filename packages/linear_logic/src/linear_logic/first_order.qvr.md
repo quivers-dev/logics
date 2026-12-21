@@ -1145,9 +1145,56 @@ define fails(found : L.Finding[D.List[Logic.Formula] * Logic.Formula]) : Bool !{
         _ =>
             return false
 
+# Each case is a judgment of closed formulas with a deduction of it; both the
+# checker and search must accept it.
+define checked_and_provable(cases : D.List[D.List[Logic.Formula] * Proof * Logic.Formula]) : Bool !{} =
+    case cases
+        D.Nil =>
+            return true
+        D.Cons((xs, p, goal), rest) =>
+            let accepted <- check(xs, p, goal, 0)
+            let verdict <- decide(xs, goal)
+            if accepted && verdict == Provable then
+                checked_and_provable(rest)
+            else
+                return false
+
+define deductions() : D.List[D.List[Logic.Formula] * Proof * Logic.Formula] !{} =
+    let a <- atom("a")
+    let b <- atom("b")
+    let q <- atom("q")
+    let x <- index(0)
+    let p = Pred("p", Arg(x, End))
+    let s = Pred("s", Arg(x, End))
+    let sx = Fun("successor", Arg(x, End))
+    let successor = Pred("s", Arg(sx, End))
+    let y <- index(1)
+    let z <- index(2)
+    let witness = Open(Hyp(0), Apply(Specialize(Hyp(2), x), Hyp(0)))
+    let f_xz <- span("f", x, z)
+    let order = Generalize(Open(Hyp(0), Pack(f_xz, x, Specialize(Hyp(0), y))))
+    let fixed_order <- fixed()
+    let varying_order <- varying()
+    let one = (D.Cons(a, D.Cons(a, D.Nil)), Pair(Hyp(0), Hyp(1)), Tensor(a, a))
+    let two = (D.Cons(Tensor(a, b), D.Nil), Unpack(Hyp(0), Pair(Hyp(1), Hyp(0))), Tensor(b, a))
+    let three = (D.Cons(a, D.Nil), Apply(Abstract(a, Hyp(0)), Hyp(0)), a)
+    let four = (D.Cons(Exists(p), D.Cons(All(Implies(p, q)), D.Nil)), witness, q)
+    let five = (D.Cons(Exists(p), D.Nil), Open(Hyp(0), Pack(p, x, Hyp(0))), Exists(p))
+    let six = (D.Cons(fixed_order, D.Nil), order, varying_order)
+    let seven = (D.Cons(All(s), D.Nil), Generalize(Specialize(Hyp(0), sx)), All(successor))
+    let eight = ((D.Nil : D.List[Logic.Formula]), Generalize(Abstract(p, Hyp(0))), All(Implies(p, p)))
+    return D.Cons(one, D.Cons(two, D.Cons(three, D.Cons(four, D.Cons(five, D.Cons(six, D.Cons(seven, D.Cons(eight, D.Nil))))))))
+
 test "the prover proves what the checker accepts and refuses what linearity forbids" =
     expect agreement() == (true, true, true, true, true, true)
     expect open_judgment()
+
+define every_deduction_provable() : Bool !{} =
+    let cases <- deductions()
+    checked_and_provable(cases)
+
+test "every judgment with a checked deduction is provable" =
+    expect every_deduction_provable()
 
 test "MILL1 is reflexive and transitive on its samples and not monotone" =
     expect laws() == (true, true, true, true)

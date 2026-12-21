@@ -261,8 +261,42 @@ define endpoints() : Bool * Bool * Bool * Bool !{} =
     let four_ok <- untranslatable(named)
     return (one, two, three, four_ok)
 
+# Only the atom np has a predicate.
+module OnlyNp : AtomPredicates
+    export family Formula : Type = LambekAtom
+    export define predicate(a : K.Formula) : D.Option[String] !{} =
+        case a
+            K.Atom("np") =>
+                return D.Some("np")
+            _ =>
+                return D.None
+
+module Partial = Positions(K.LambekFormulas, OnlyNp)
+
+define unpredicated_n(r : D.Result[Unplaced[K.Formula], M.Logic.Formula]) : Bool !{} =
+    case r
+        D.Err(Unpredicated(K.Atom("n"))) =>
+            return true
+        _ =>
+            return false
+
+define unpredicated() : Bool * Bool * Bool !{} =
+    let four <- M.constant("4")
+    let five <- M.constant("5")
+    let np = K.Atom("np")
+    let n = K.Atom("n")
+    let np45 <- M.span("np", four, five)
+    let atom <- Partial.place(np, four, five)
+    let det <- Partial.place(K.Slash(K.Rightward, K.Plain, np, n), four, five)
+    let goal <- Partial.goal_of(n)
+    let one <- is_formula(atom, np45)
+    let two <- unpredicated_n(det)
+    let three <- unpredicated_n(goal)
+    return (one, two, three)
+
 test "Lambek connectives constrain the shared endpoints" =
     expect endpoints() == (true, true, true, true)
+    expect unpredicated() == (true, true, true)
 ```
 
 In the translation of a transitive verb $(np \backslash s)/np$ spanning 1 to 2, the end of the object is bound at the outer binder and the start of the subject at the inner one:

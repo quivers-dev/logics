@@ -3,7 +3,7 @@ title: "Type inference, elaboration and typed normalization"
 description: "Inference of the types of terms with omitted annotations over a signature of constants, principal types, elaboration into Church terms, and normalization of typable terms."
 ---
 
-What type does a term have when its binders carry no types, and which Church term does it stand for? This module infers the type of a term with omitted annotations using the unifier of [`lambda_calculus.unification`](unification.qvr.md), names what nothing determines with [`lambda_calculus.generalization`](generalization.qvr.md), and normalizes typable terms with [`lambda_calculus.reduction`](reduction.qvr.md). The type formers are the arrow, the product and the unit type of [`lambda_calculus.syntax`](syntax.qvr.md).
+A term whose binders carry no types still has a type, if any, and stands for a Church term with the annotations restored. This module infers the type of a term with omitted annotations using the unifier of [`lambda_calculus.unification`](unification.qvr.md), names what nothing determines with [`lambda_calculus.generalization`](generalization.qvr.md), and normalizes typable terms with [`lambda_calculus.reduction`](reduction.qvr.md). The type formers are the arrow, the product and the unit type of [`lambda_calculus.syntax`](syntax.qvr.md).
 
 ## Inference
 

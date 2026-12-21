@@ -3,7 +3,7 @@ title: Checking quantified proofs
 description: Check universal and existential rules, equality substitution, and the scope of a witness.
 ---
 
-Which steps does the checker of [`classical_logic.first_order.proofs`](../first_order/proofs.qvr.md) accept at a quantifier or an equality, and which does it reject? The conditions differ by rule. Universal elimination may substitute any term in scope. Universal introduction and existential elimination each introduce a fresh parameter, and existential elimination requires in addition that its conclusion not mention that parameter. Equality replacement requires a derivation of the equation and a derivation of the instance at its left-hand side.
+The checker of [`classical_logic.first_order.proofs`](../first_order/proofs.qvr.md) accepts a step at a quantifier or an equality only under side conditions, and the conditions differ by rule. Universal elimination may substitute any term in scope. Universal introduction and existential elimination each introduce a fresh parameter, and existential elimination requires in addition that its conclusion not mention that parameter. Equality replacement requires a derivation of the equation and a derivation of the instance at its left-hand side.
 
 The fence below has five tests over a unary predicate `p`, a binary predicate `r` and the constants `a` and `b`. Each pairs an accepted derivation with at least one rejected variant, so a checker that accepted every derivation would fail all five.
 

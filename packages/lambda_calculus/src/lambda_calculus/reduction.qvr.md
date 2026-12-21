@@ -3,7 +3,7 @@ title: "Reduction and bounded normalization"
 description: "Leftmost outermost reduction from the oriented equations of the syntax, normalization under a bound for any term, and normalization of terms known to terminate."
 ---
 
-How can a term be normalized when reduction may not end? One step of reduction contracts a redex by one of three rules:
+Reduction of an untyped term may not end, and so a normalizer needs a bound. One step of reduction contracts a redex by one of three rules:
 
 $$
 (\lambda x.\, M)\, N \to M[N/x], \qquad \pi_1 \langle M, N \rangle \to M, \qquad \pi_2 \langle M, N \rangle \to N.

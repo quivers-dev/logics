@@ -3,7 +3,7 @@ title: "Translations between logics"
 description: "Partial translations between logics that say why they refuse, with composition and checkers for whether entailment and proofs are preserved."
 ---
 
-How can a logic be compared with another whose formulas and contexts differ from its own? A translation maps the formulas and contexts of one logic to those of another. The Curry-Howard correspondence maps Lambek formulas to types, and the translation of [Moot and Piazza (2001)](https://doi.org/10.1023/A:1008399708659) maps them to formulas of first-order linear logic.
+Two logics whose formulas and contexts differ can be compared through a translation. A translation maps the formulas and contexts of one logic to those of another. The Curry-Howard correspondence maps Lambek formulas to types, and the translation of [Moot and Piazza (2001)](https://doi.org/10.1023/A:1008399708659) maps them to formulas of first-order linear logic.
 
 A translation need not be total. The simply typed lambda calculus has no sum types, for instance, so the Curry-Howard translation has no image for an additive disjunction. A translation is thus a partial map that returns a diagnostic when it refuses.
 

@@ -3,7 +3,7 @@ title: "Structural laws and residuation"
 description: "Checks structural equations, two-sided residuation and unary adjunction in finite models, including a noncommutative product of subsets."
 ---
 
-When does the denotation of an antecedent depend on its bracketing, and when on the order of its parts? Let $x \circ y$ denote the combination of two sister constituents. Associativity makes the bracketing immaterial and commutativity lets the sisters exchange places, and neither requirement implies the other. This module states the two requirements as equational theories, checks finite models that separate them, and then relates the product to the two divisions of the [Lambek calculus](lambek.qvr.md) by residuation.
+The denotation of an antecedent may depend on its bracketing, on the order of its parts, on both or on neither. Let $x \circ y$ denote the combination of two sister constituents. Associativity makes the bracketing immaterial and commutativity lets the sisters exchange places, and neither requirement implies the other. This module states the two requirements as equational theories, checks finite models that separate them, and then relates the product to the two divisions of the [Lambek calculus](lambek.qvr.md) by residuation.
 
 The theories here describe denotations. The sequent calculi with the same names are built in [`substructural_logic.sequents`](sequents.qvr.md), where association and exchange are laws added to a calculus and not equations on a carrier.
 

@@ -3,7 +3,7 @@ title: "Structural laws as checkers"
 description: "Findings that keep the first counterexample, undecided instance or refusal, and checkers for exclusive verdicts, reflexivity, monotonicity and transitivity."
 ---
 
-Does a logic's entailment satisfy the structural laws on the judgments a client cares about? Reflexivity, monotonicity and transitivity belong to none of the signatures of [`logic.judgments`](judgments.qvr.md), since a logic need not satisfy them. In dynamic predicate logic some formulas do not entail themselves, and a logic whose verdicts come from a bounded search may leave some judgments undecided.
+A client may need to know whether a logic's entailment satisfies the structural laws on the judgments that it uses. Reflexivity, monotonicity and transitivity belong to none of the signatures of [`logic.judgments`](judgments.qvr.md), since a logic need not satisfy them. In dynamic predicate logic some formulas do not entail themselves, and a logic whose verdicts come from a bounded search may leave some judgments undecided.
 
 This module states each law as a checker that a logic may run on a list of instances. A checker distinguishes a counterexample from an instance that it cannot decide, and it reports the first of each.
 

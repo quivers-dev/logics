@@ -3,7 +3,7 @@ title: "Truth-value algebras, standards and mixed consequence"
 description: "Signatures for finite value sets, truth-value algebras and standards, the propositional language over a value set, and the functor that builds a mixed consequence relation from them."
 ---
 
-What must be fixed to obtain a many-valued propositional logic, and which of the choices can vary independently? This module defines the parts from which [`many_valued_logic`](../many_valued_logic.qvr.md) builds its logics: value sets, the algebras that interpret the connectives, the standards that a premise and a conclusion must meet, the formulas over a value set, and the functor `Mixed` that combines them into a consequence relation.
+A many-valued propositional logic is fixed by several choices that can vary independently. This module defines the parts from which [`many_valued_logic`](../many_valued_logic.qvr.md) builds its logics: value sets, the algebras that interpret the connectives, the standards that a premise and a conclusion must meet, the formulas over a value set, and the functor `Mixed` that combines them into a consequence relation.
 
 ## Values and algebras
 

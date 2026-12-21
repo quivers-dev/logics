@@ -3,7 +3,7 @@ title: "Kleene connectives on propositions over finite worlds"
 description: "Lifts the strong and weak Kleene operations world by world to partial propositions, stored as masks of definedness and truth."
 ---
 
-What does a three-valued formula denote when it is evaluated at several worlds at once? A formula of the [three-valued logics](../many_valued_logic.qvr.md) takes one value in a valuation. A sentence evaluated at several worlds denotes a *partial proposition*: a function from the worlds to the Kleene values, which is true at some worlds, false at others, and undefined at the rest.
+A formula of the [three-valued logics](../many_valued_logic.qvr.md) takes one value in a valuation. A sentence evaluated at several worlds denotes a *partial proposition*: a function from the worlds to the Kleene values, which is true at some worlds, false at others, and undefined at the rest.
 
 This module applies the strong and weak Kleene operations of the package to partial propositions over a finite set of $n$ worlds, world by world. It also relates the two levels, by reading a model over $n$ worlds as $n$ valuations of the logics built by `Mixed`. The number of worlds is a static dimension, and each operation is specialized at the dimension it uses.
 

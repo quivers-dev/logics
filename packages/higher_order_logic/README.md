@@ -33,7 +33,7 @@ A formula has no value in a model when it does not have the type of propositions
 
 ## Examples
 
-- [Conjunction across two possible worlds](src/higher_order_logic/examples/worldwise_conjunction.qvr.md) asks what `pointwise` returns for the conjunction of two propositions that are true at different worlds. The test expects a proposition that is false at both worlds.
+- [Conjunction across two possible worlds](src/higher_order_logic/examples/worldwise_conjunction.qvr.md) computes the conjunction of two propositions that are true at different worlds with `pointwise`. The test expects a proposition that is false at both worlds.
 
 ## Checks
 

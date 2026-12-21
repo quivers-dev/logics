@@ -49,7 +49,7 @@ The table gives, for each public module, what it exports and the mathematical co
 
 ## Examples
 
-- [Reducing an identity application](src/lambda_calculus/examples/beta_reduction.qvr.md) asks whether the identity term returns its argument. The generated normalizer reduces $(\lambda x.\, x)\, \star$ to $\star$ by substituting the argument for the bound variable.
+- [Reducing an identity application](src/lambda_calculus/examples/beta_reduction.qvr.md) checks that the identity term returns its argument. The generated normalizer reduces $(\lambda x.\, x)\, \star$ to $\star$ by substituting the argument for the bound variable.
 
 ## Checks
 

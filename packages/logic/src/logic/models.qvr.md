@@ -3,7 +3,7 @@ title: "Models, consequence and soundness"
 description: "Satisfaction with a third outcome for judgments without value, consequence over a finite class of models, and checkers for agreement, soundness and completeness of search."
 ---
 
-Does a judgment hold in every model of a given class, and does a logic's proof search agree with its checker and with its models? A logic may have models, in which formulas take values and judgments are satisfied or not. This module gives the signatures for models and satisfaction, builds an entailment from a finite class of models, and gives checkers that compare a logic's search with its checker and with a list of its models.
+A logic may have models, in which formulas take values and judgments are satisfied or not. This module gives the signatures for models and satisfaction, builds an entailment from a finite class of models, and gives checkers that compare a logic's search with its checker and with a list of its models.
 
 The module uses the judgments of [`logic.judgments`](judgments.qvr.md) and the findings of [`logic.laws`](laws.qvr.md).
 

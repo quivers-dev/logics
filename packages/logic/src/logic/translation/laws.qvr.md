@@ -3,7 +3,7 @@ title: "Laws of a translation"
 description: "Checkers for whether a translation preserves or reflects entailment and preserves proofs, reporting a refused judgment as untranslated rather than as a counterexample."
 ---
 
-Does a translation between two logics carry judgments that hold to judgments that hold? A translation from one logic into another may preserve entailment, reflect it, or map accepted proofs to accepted proofs, and a translation that refuses some judgments may still satisfy these laws on the judgments it translates. This module gives checkers for the three laws over the translations of [`logic.translation.partial`](partial.qvr.md), with the findings of [`logic.laws`](../laws.qvr.md).
+A translation from one logic into another may preserve entailment, reflect it, or map accepted proofs to accepted proofs, and a translation that refuses some judgments may still satisfy these laws on the judgments it translates. This module gives checkers for the three laws over the translations of [`logic.translation.partial`](partial.qvr.md), with the findings of [`logic.laws`](../laws.qvr.md).
 
 ## Laws of a translation
 

@@ -1,6 +1,6 @@
 # Semantic consequence in two classical languages
 
-Can one interface for classes of models serve two languages whose models are of different kinds? `logic.models.Consequence` takes an implementation of `Satisfaction` and a finite `ModelClass` over the same type of models, and it builds the consequence relation that holds when no member of the class is a countermodel. This client applies it to the two evaluators of `classical_logic`: [`classical_logic.propositional`](../../../packages/classical_logic/src/classical_logic/propositional.qvr.md), whose models are valuations, and [`classical_logic.first_order`](../../../packages/classical_logic/src/classical_logic/first_order.qvr.md), whose models are finite structures.
+Two languages whose models are of different kinds should be able to share one interface for classes of models. `logic.models.Consequence` takes an implementation of `Satisfaction` and a finite `ModelClass` over the same type of models, and it builds the consequence relation that holds when no member of the class is a countermodel. This client applies it to the two evaluators of `classical_logic`: [`classical_logic.propositional`](../../../packages/classical_logic/src/classical_logic/propositional.qvr.md), whose models are valuations, and [`classical_logic.first_order`](../../../packages/classical_logic/src/classical_logic/first_order.qvr.md), whose models are finite structures.
 
 The fence below sets up one class for each language and tests one judgment in each.
 

@@ -36,7 +36,7 @@ The table below lists the members in dependency order, each with its purpose and
 
 ## Examples
 
-- [Semantic consequence in two classical languages](examples/logic_models/src/logic_models.qvr.md), in `examples/logic_models`, asks whether one interface for classes of models serves both a propositional and a first-order evaluator. It uses `logic` and `classical_logic`. Run `qvr ci source --member logic_models` at the workspace root to check it.
+- [Semantic consequence in two classical languages](examples/logic_models/src/logic_models.qvr.md), in `examples/logic_models`, applies one interface for classes of models to both a propositional and a first-order evaluator. It uses `logic` and `classical_logic`. Run `qvr ci source --member logic_models` at the workspace root to check it.
 
 ## Development
 

@@ -3,7 +3,7 @@ title: "Terms and types of the simply typed lambda calculus"
 description: "Types with base types and rigid type variables, terms with annotated or bare binders, the beta and projection rules as oriented equations, and erasure of annotations."
 ---
 
-How can one syntax serve both a checker that reads the type of each bound variable from its binder and an inference procedure that has to find that type? A term may carry the type of each bound variable on its binder, as in Church's formulation, or leave it out, as in Curry's. This module declares a single syntax, `Lambda`, in which a binder carries an annotation that is either given or omitted, so that both kinds of term are terms of that syntax. The other modules of [`lambda_calculus`](../lambda_calculus.qvr.md) are stated over it.
+A checker reads the type of each bound variable from its binder, while an inference procedure has to find that type, and one syntax should serve both. A term may carry the type of each bound variable on its binder, as in Church's formulation, or leave it out, as in Curry's. This module declares a single syntax, `Lambda`, in which a binder carries an annotation that is either given or omitted, so that both kinds of term are terms of that syntax. The other modules of [`lambda_calculus`](../lambda_calculus.qvr.md) are stated over it.
 
 ## Types and terms
 

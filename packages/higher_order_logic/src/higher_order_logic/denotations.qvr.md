@@ -3,7 +3,7 @@ title: "Finite intensional models and denotations"
 description: "Vocabularies, finite models with worlds and entities, the denotations of simply typed terms in them, and whether a denotation has a type."
 ---
 
-What does a simply typed lambda term denote in a finite model with worlds and entities, and when may a model assign a given denotation to a constant of a given type? This module defines the models used by [`higher_order_logic`](../higher_order_logic.qvr.md). It has four parts: a signature for a vocabulary of typed constants, finite models, the evaluation of a term to its denotation, and the check that a denotation fits a type.
+Evaluating a simply typed lambda term requires a finite model with worlds and entities, and the model may assign a denotation to a constant only if the denotation fits the constant's type. This module defines the models used by [`higher_order_logic`](../higher_order_logic.qvr.md). It has four parts: a signature for a vocabulary of typed constants, finite models, the evaluation of a term to its denotation, and the check that a denotation fits a type.
 
 ```qvr
 import std.data as D

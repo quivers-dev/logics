@@ -3,7 +3,7 @@ title: "Judgments, verdicts and proofs"
 description: "Signatures for formulas, contexts, verdicts on judgments, context operations, proofs and proof search, with list contexts as one instance."
 ---
 
-What must a logic supply before a program can ask it whether some premises entail a conclusion? A judgment $\Gamma \vdash A$ pairs a context $\Gamma$ of premises with a conclusion $A$. This module gives the signatures through which a logic supplies its judgments: its formulas and contexts, a verdict on each judgment, the operations on contexts that the structural laws use, and proofs with a checker and a search. Each is a separate signature, so a logic implements only the ones it has.
+A program that asks whether some premises entail a conclusion needs a fixed interface to the logic that answers. A judgment $\Gamma \vdash A$ pairs a context $\Gamma$ of premises with a conclusion $A$. This module gives the signatures through which a logic supplies its judgments: its formulas and contexts, a verdict on each judgment, the operations on contexts that the structural laws use, and proofs with a checker and a search. Each is a separate signature, so a logic implements only the ones it has.
 
 The models of a logic are in [`logic.models`](models.qvr.md), and the laws that a logic may be checked against are in [`logic.laws`](laws.qvr.md). Every operation declared here has the empty effect row `!{}`.
 

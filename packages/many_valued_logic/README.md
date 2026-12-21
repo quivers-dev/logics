@@ -37,7 +37,7 @@ The [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) pa
 
 ## Examples
 
-- [Falsehood and undefinedness](src/many_valued_logic/examples/kleene_conjunction.qvr.md) asks whether a false conjunct determines the value of a conjunction whose other conjunct is undefined. The test expects the strong Kleene conjunction to be false and the weak one to be undefined.
+- [Falsehood and undefinedness](src/many_valued_logic/examples/kleene_conjunction.qvr.md) compares the strong and weak Kleene tables on a conjunction with one false and one undefined conjunct. The test expects the strong Kleene conjunction to be false and the weak one to be undefined.
 
 ## Checks
 

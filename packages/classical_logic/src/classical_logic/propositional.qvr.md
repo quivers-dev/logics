@@ -3,7 +3,7 @@ title: Classical propositional logic
 description: Evaluate formulas, decide finite truth-table entailment, and check natural-deduction proofs.
 ---
 
-Does a conclusion follow classically from a list of premises, and if it does not, which assignment of truth values shows that it does not? A valuation assigns a truth value to each propositional letter, and a countervaluation for the judgment $\Gamma \vDash A$ is a valuation under which every formula in $\Gamma$ is true and $A$ is false. The judgment holds exactly when it has no countervaluation. This module answers the question in two ways: (i) a truth-table search that enumerates valuations within a budget; and (ii) a judgment that reads the conclusion off a natural-deduction proof.
+A client of propositional logic needs to know whether a conclusion follows classically from a list of premises and, if it does not, which assignment of truth values shows that it does not. A valuation assigns a truth value to each propositional letter, and a countervaluation for the judgment $\Gamma \vDash A$ is a valuation under which every formula in $\Gamma$ is true and $A$ is false. The judgment holds exactly when it has no countervaluation. This module settles the judgment in two ways: (i) a truth-table search that enumerates valuations within a budget; and (ii) a judgment that reads the conclusion off a natural-deduction proof.
 
 ## Truth-table search
 

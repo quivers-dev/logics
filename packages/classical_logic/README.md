@@ -1,6 +1,6 @@
 # Classical logic
 
-Does a conclusion follow classically from some premises, and what shows that it does or does not? `classical_logic` is a [QVR](https://quivers.dev/reference/qvr/) package for classical propositional logic and for first-order logic with equality. For propositional judgments it decides entailment by truth table and returns a countervaluation when there is one. For first-order judgments it evaluates formulas in finite structures supplied by the caller, and it checks natural-deduction proofs in both languages.
+A program that reasons classically needs to know whether a conclusion follows from some premises and what shows that it does or does not. `classical_logic` is a [QVR](https://quivers.dev/reference/qvr/) package for classical propositional logic and for first-order logic with equality. For propositional judgments it decides entailment by truth table and returns a countervaluation when there is one. For first-order judgments it evaluates formulas in finite structures supplied by the caller, and it checks natural-deduction proofs in both languages.
 
 The two semantic questions differ in what a finite computation can settle. A propositional judgment has finitely many valuations of its letters, so a search with a sufficient budget decides it. A first-order judgment quantifies over all structures, so evaluation in a finite class of finite structures can refute it with a countermodel but cannot establish it.
 

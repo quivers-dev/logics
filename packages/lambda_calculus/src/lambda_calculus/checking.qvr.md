@@ -3,7 +3,7 @@ title: "Checking Church terms"
 description: "The type of a term whose binders are all annotated, computed by structural recursion, or the reason it has none."
 ---
 
-What type does a fully annotated term have, and when it has none, which rule fails? A Church term has every binder annotated, so its type in a context is a function of the term and can be computed by recursion on the term, with no unification. The rules for variables, abstractions, applications and the first projection are
+A checker for fully annotated terms should return the type of a term or, when the term has none, the rule that fails. A Church term has every binder annotated, so its type in a context is a function of the term and can be computed by recursion on the term, with no unification. The rules for variables, abstractions, applications and the first projection are
 
 $$
 \frac{\Gamma(x) = A}{\Gamma \vdash x : A} \qquad

@@ -32,7 +32,7 @@ A verdict that an entailment holds is relative to the chosen class. A model in t
 
 ## Examples
 
-- [Comparing predicate applications](src/dynamic_logic/examples/predicate_arity.qvr.md) asks whether formula equality compares argument lists as well as predicate names. The test expects an application of `p` to no arguments and an application of `p` to `x` to be unequal.
+- [Comparing predicate applications](src/dynamic_logic/examples/predicate_arity.qvr.md) checks that formula equality compares argument lists as well as predicate names. The test expects an application of `p` to no arguments and an application of `p` to `x` to be unequal.
 
 ## Checks
 

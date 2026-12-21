@@ -47,7 +47,7 @@ The table below lists each public module with its exports and the mathematical c
 
 ## Examples
 
-- [A failed law outranks an undecided instance](src/logic/examples/failure_priority.qvr.md). Which finding does a checker report when an undecided instance comes before a counterexample? The combined finding is the failure.
+- [A failed law outranks an undecided instance](src/logic/examples/failure_priority.qvr.md). When an undecided instance comes before a counterexample, the combined finding is the failure.
 
 ## Checks
 

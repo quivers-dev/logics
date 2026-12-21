@@ -10,20 +10,29 @@ The collection covers a shared interface for logics, classical propositional and
 
 In a checkout, run `qvr ci layout` at the workspace root to list the members and check their manifests. Then run `qvr ci source --member logic_models` to build and test the client [Semantic consequence in two classical languages](examples/logic_models/src/logic_models.qvr.md) against the packages in the checkout. The expected result is that its two tests pass, each of which finds a countermodel through the shared model-class interface.
 
+### Use a package
+
+To use a published package in a project of your own, install Quivers with the `layers` extra and run `qvr add` with the name of the package from the directory that contains the project's `qvr.toml`. The commands below do this for `lambda_calculus`.
+
+```sh
+python -m pip install 'quivers[layers]>=0.92'
+qvr add lambda_calculus
+```
+
 ## Packages
 
 The table below lists the members in dependency order, each with its purpose and the siblings it depends on directly. No member has an optional integration.
 
-| Member | Purpose | Direct siblings |
-| --- | --- | --- |
-| [`logic`](packages/logic/README.md) | Signatures for formulas, entailment, proofs, search and models, with checks of structural laws, soundness and completeness on sampled judgments and finite classes of models. | None |
-| [`classical_logic`](packages/classical_logic/README.md) | Classical propositional logic, with truth-table entailment and natural deduction, and first-order logic with equality, with evaluation in finite structures and checked derivations. | `logic` |
-| [`dynamic_logic`](packages/dynamic_logic/README.md) | Dynamic predicate logic, in which a formula denotes a relation between assignments and an indefinite can bind a later pronoun, with entailment as consequence over finite models. | `logic` |
-| [`lambda_calculus`](packages/lambda_calculus/README.md) | The simply typed lambda calculus with arrow, product and unit types: checking of Church terms, principal types for Curry terms, normalization, and search for inhabitants, reading types as intuitionistic formulas. | `logic` |
-| [`higher_order_logic`](packages/higher_order_logic/README.md) | Evaluation of simply typed lambda terms in finite intensional models, with propositions as sets of worlds and entailment over classes of models. | `logic`, `lambda_calculus` |
-| [`many_valued_logic`](packages/many_valued_logic/README.md) | K3, LP, ST, TS and Bochvar logic, each built by one functor from a truth-value algebra and standards for premises and conclusions. | `logic` |
-| [`substructural_logic`](packages/substructural_logic/README.md) | Sequent calculi with structured antecedents that are generic in the language of formulas, including the Lambek calculi, with proof search, proof checking and proofs as lambda terms. | `logic`, `lambda_calculus` |
-| [`linear_logic`](packages/linear_logic/README.md) | First-order multiplicative intuitionistic linear logic (MILL1), in which predicates take string positions as arguments, and the translation of Lambek formulas into it. | `logic`, `substructural_logic` |
+| Member | Purpose | Mathematical content | Direct siblings |
+| --- | --- | --- | --- |
+| [`logic`](packages/logic/README.md) | Signatures for formulas, entailment, proofs, search and models, with checks of structural laws, soundness and completeness on sampled judgments and finite classes of models. | reflexivity, monotonicity and transitivity of $\vdash$; $\Gamma \vDash A$ over a class; preservation and reflection of entailment by a translation | None |
+| [`classical_logic`](packages/classical_logic/README.md) | Classical propositional logic, with truth-table entailment and natural deduction, and first-order logic with equality, with evaluation in finite structures and checked derivations. | truth tables and countervaluations, scoped natural deduction, quantification and equality in finite structures | `logic` |
+| [`dynamic_logic`](packages/dynamic_logic/README.md) | Dynamic predicate logic, in which a formula denotes a relation between assignments and an indefinite can bind a later pronoun, with entailment as consequence over finite models. | formulas as relations between assignments | `logic` |
+| [`lambda_calculus`](packages/lambda_calculus/README.md) | The simply typed lambda calculus with arrow, product and unit types: checking of Church terms, principal types for Curry terms, normalization, and search for inhabitants, reading types as intuitionistic formulas. | Church and Curry typing; principal types; normalization; inhabitation | `logic` |
+| [`higher_order_logic`](packages/higher_order_logic/README.md) | Evaluation of simply typed lambda terms in finite intensional models, with propositions as sets of worlds and entailment over classes of models. | formulas as typed terms of type $t$; propositions as sets of worlds | `logic`, `lambda_calculus` |
+| [`many_valued_logic`](packages/many_valued_logic/README.md) | K3, LP, ST, TS and Bochvar logic, each built by one functor from a truth-value algebra and standards for premises and conclusions. | De Morgan algebras; $\Gamma \vDash_{S,T} A$ with premise and conclusion standards; partial propositions as pairs $t \subseteq d$ of sets of worlds | `logic` |
+| [`substructural_logic`](packages/substructural_logic/README.md) | Sequent calculi with structured antecedents that are generic in the language of formulas, including the Lambek calculi, with proof search, proof checking and proofs as lambda terms. | $\mathbf{NL}$ with structural laws and postulates; residuated groupoids; the Curry-Howard translation | `logic`, `lambda_calculus` |
+| [`linear_logic`](packages/linear_logic/README.md) | First-order multiplicative intuitionistic linear logic (MILL1), in which predicates take string positions as arguments, and the translation of Lambek formulas into it. | natural deduction and sequent search with unification; string positions as terms | `logic`, `substructural_logic` |
 
 ## Examples
 
@@ -35,31 +44,7 @@ Publishable members are the directories under `packages/`, listed in dependency 
 
 Run `qvr ci layout` at the workspace root to check the manifests, and `qvr ci source --member MEMBER` for each member and registered client. The source check stages the sibling dependencies of the member by path, builds it and runs the tests in its literate modules. The members are reusable libraries, so `qvr.lock` is not tracked and each check resolves dependencies afresh. The checks need no data and run on Linux and macOS.
 
-### Mathematical content
-
-The table below pairs what each package provides with the mathematical objects it implements.
-
-| Package | Provides | Mathematical content |
-| --- | --- | --- |
-| [`logic`](packages/logic/README.md) | signatures for logics (entailment, verdicts, contexts, proofs, models), laws checked on samples, consequence over a class of models, and translations between logics | reflexivity, monotonicity and transitivity of $\vdash$; $\Gamma \vDash A$ over a class; preservation and reflection of entailment by a translation |
-| [`classical_logic`](packages/classical_logic/README.md) | classical propositional entailment and finite first-order semantics | truth tables and countervaluations, scoped natural deduction, quantification and equality in finite structures |
-| [`many_valued_logic`](packages/many_valued_logic/README.md) | truth-value algebras and mixed consequence, with K3, LP, ST, TS and Bochvar; the Kleene connectives on partial propositions over finitely many worlds | De Morgan algebras; $\Gamma \vDash_{S,T} A$ with premise and conclusion standards; partial propositions as pairs $t \subseteq d$ of sets of worlds |
-| [`dynamic_logic`](packages/dynamic_logic/README.md) | dynamic predicate logic in finite models | formulas as relations between assignments |
-| [`lambda_calculus`](packages/lambda_calculus/README.md) | the simply typed lambda calculus with products, as a language and as a logic | Church and Curry typing; principal types; normalization; inhabitation |
-| [`higher_order_logic`](packages/higher_order_logic/README.md) | higher-order logic over a vocabulary, in finite intensional models | formulas as typed terms of type $t$; propositions as sets of worlds |
-| [`substructural_logic`](packages/substructural_logic/README.md) | sequent calculi with structured antecedents, the Lambek calculi, count invariance, and proofs as terms | $\mathbf{NL}$ with structural laws and postulates; residuated groupoids; the Curry-Howard translation |
-| [`linear_logic`](packages/linear_logic/README.md) | first-order multiplicative intuitionistic linear logic and the translation of Lambek formulas into it | natural deduction and sequent search with unification; string positions as terms |
-
 Each logic depends on `logic`. In addition, `higher_order_logic` and `substructural_logic` depend on `lambda_calculus`, and `linear_logic` depends on `substructural_logic`.
-
-### Use a package
-
-To use a published package in a project of your own, install Quivers with the `layers` extra and run `qvr add` with the name of the package from the directory that contains the project's `qvr.toml`. The commands below do this for `lambda_calculus`.
-
-```sh
-python -m pip install 'quivers[layers]>=0.90'
-qvr add lambda_calculus
-```
 
 ### Check the source
 

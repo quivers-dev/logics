@@ -38,7 +38,7 @@ The guarantees are of three kinds. The loader checks the equations of the Boolea
 
 Run `qvr ci source --member classical_logic` at the workspace root to stage the sibling dependency and check this package. With a lockfile in this directory, `qvr test --no-cache src` runs the tests in the literate modules, which cover the truth-table search, finite first-order evaluation and the first-order proof checker.
 
-Run `python -m pytest -q checks` in this directory for the host checks. They call the propositional judgment `Derives` through the Quivers judgment API on one accepted and one rejected proof, and they confirm that the loader checks the two-element model of the connectives and constructs its reduct. No check involves a numerical tolerance.
+Run `python -m pytest -q checks` in this directory for the host checks. They call the propositional judgment `Derives` through the Quivers judgment API on one accepted and one rejected proof for each rule, they compare the conclusions of the accepted proofs with the truth tables, and they confirm that the loader checks the two-element model of the connectives and constructs its reduct. No check involves a numerical tolerance.
 
 ## Versions
 

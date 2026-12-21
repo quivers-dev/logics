@@ -14,7 +14,7 @@ $$
 \neg x = 1 - x, \qquad x \wedge y = \min(x, y), \qquad x \vee y = \max(x, y),
 $$
 
-and they form a De Morgan algebra. `StrongKleene` is ascribed `DeMorganValues`, whose four laws the strict loader checks at every assignment. The remaining laws of a De Morgan algebra are checked for these operations by the model `Strong` in [`many_valued_logic.algebra`](algebra.qvr.md).
+and they form a De Morgan algebra. `StrongKleene` is ascribed `DeMorganValues`, with false as `bottom` and true as `top`, and the strict loader checks every law of that signature at every assignment. The model `Strong` in [`many_valued_logic.algebra`](algebra.qvr.md) checks the same equations for these operations as a model of a theory.
 
 The weak Kleene operations agree with the strong ones on $\{0, 1\}$ and give $\tfrac12$ whenever an operand is $\tfrac12$. They do not form a De Morgan algebra, since absorption fails at $x = 0$, $y = \tfrac12$, where $x \wedge (x \vee y) = \tfrac12 \neq x$. The strict loader refuses an ascription of `DeMorganValues` to them for that reason, and so `WeakKleene` is ascribed only `TruthValues`.
 
@@ -137,7 +137,7 @@ export module KleeneFormulas = Propositional(KleeneSet)
 
 ## Tests
 
-Since the values are finite, each of the three properties below is checked at all nine assignments of values to its two variables. The properties state that (i) the weak operations agree with the strong ones wherever no operand is undefined; (ii) the strong conjunction and disjunction are the minimum and maximum in the order; and (iii) the strong operations satisfy the four laws of `DeMorganValues`. The third property thus checks those four laws and not the full axioms of a De Morgan algebra.
+Since the values are finite, each of the three properties below is checked at every assignment of values to its variables, of which the first two properties have nine and the third has 27. The properties state that (i) the weak operations agree with the strong ones wherever no operand is undefined; (ii) the strong conjunction and disjunction are the minimum and maximum in the order; and (iii) the strong operations satisfy the eight laws of `DeMorganValues`.
 
 The final test checks that absorption fails for the weak operations at $x = 0$, $y = \tfrac12$.
 

@@ -1,6 +1,14 @@
 # Semantic consequence in two classical languages
 
-The same model-class interface returns a countermodel for a propositional judgment and for a quantified judgment in a class of finite structures.
+Can one interface for classes of models serve two languages whose models are of different kinds? `logic.models.Consequence` takes an implementation of `Satisfaction` and a finite `ModelClass` over the same type of models, and it builds the consequence relation that holds when no member of the class is a countermodel. This client applies it to the two evaluators of `classical_logic`: [`classical_logic.propositional`](../../../packages/classical_logic/src/classical_logic/propositional.qvr.md), whose models are valuations, and [`classical_logic.first_order`](../../../packages/classical_logic/src/classical_logic/first_order.qvr.md), whose models are finite structures.
+
+The fence below sets up one class for each language and tests one judgment in each.
+
+For the propositional case, the class `Unassigned` has a single member, the empty valuation, under which every letter is false. The judgment $\vDash p$ thus has a countermodel in the class, and the first test expects the verdict to be refuted.
+
+For the first-order case, `Structures` implements `Structure` with a Boolean as the model. Each model has a one-element domain, on which identity holds trivially, no function symbols, and one unary predicate `p` that holds of the element exactly when the model is `true`. The class `TwoStructures` lists both models. The judgment $\vDash \forall x\, p(x)$ fails in the model `false`, and the second test expects the verdict `Countermodel(m)` with `m` equal to `false`.
+
+Both verdicts are relative to the listed class. A countermodel in a class refutes the classical judgment, as it does in both tests. A verdict of `Valid` over either of these classes would not establish the judgment classically, since `Unassigned` omits the other valuations of the letters and `TwoStructures` omits every structure with a larger domain.
 
 ```qvr
 import classical_logic.propositional as P

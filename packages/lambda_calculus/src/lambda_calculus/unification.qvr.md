@@ -208,6 +208,27 @@ define equalizes(a : Inferred, b : Inferred) : Bool !{} =
 property "a unifier makes the two types equal" [cases=500, seed=1, size=4] forall (a : Inferred, b : Inferred) =
     expect equalizes(a, b)
 
+# ?1000 → ?1000 × b against a → ?1001, where the generated a and b number
+# their variables below 1000: the unifier binds ?1000 to a and ?1001 to a × b.
+define solves_by_construction(a : Inferred, b : Inferred) : Bool !{} =
+    let x = Meta(Fresh(1000))
+    let y = Meta(Fresh(1001))
+    let left = ArrowOf(x, ProductOf(x, b))
+    let right = ArrowOf(a, y)
+    let found <- unify(left, right, Solved(D.Nil))
+    case found
+        D.Ok(s) =>
+            let rx <- resolve(s, x)
+            let ry <- resolve(s, y)
+            let l <- resolve(s, left)
+            let r <- resolve(s, right)
+            return rx == a && ry == ProductOf(a, b) && l == r
+        D.Err(_) =>
+            return false
+
+property "a unifier binds fresh variables to the parts they face" [cases=500, seed=2, size=4] forall (a : Inferred, b : Inferred) =
+    expect solves_by_construction(a, b)
+
 define refusals() : Bool !{} =
     let n = Meta(Binder(0))
     let cyclic <- unify(n, ArrowOf(n, Fixed("e")), Solved(D.Nil))

@@ -84,7 +84,7 @@ export define formula_eq(a : Formula, b : Formula) : Bool !{} =
             return false
 ```
 
-`interpreted(m, a)` returns `D.None` when `m` interprets every predicate of `a` at the arity `a` uses. Otherwise it returns the first problem in left-to-right order: `Uninterpreted(P)` when `m` does not list $P$, and `WrongArity(P, n)` when `a` applies $P$ to $n$ arguments and some tuple listed for $P$ does not have length $n$. A predicate listed with no tuples passes the check at every arity, and the check does not test whether the entities in a tuple belong to the domain. `all_interpreted(m, xs)` returns the first problem among the formulas `xs`, in list order.
+`interpreted(m, a)` returns `D.None` when `m` interprets every predicate of `a` at the arity `a` uses. Otherwise it returns the first problem in left-to-right order: `Uninterpreted(P)` when `m` does not list $P$, `WrongArity(P, n)` when `a` applies $P$ to $n$ arguments and some tuple listed for $P$ does not have length $n$, and, after the arity check, `OutsideDomain(P, d)` for the first entity $d$ in a tuple listed for $P$ that does not belong to the domain. A predicate listed with no tuples passes the check at every arity. `all_interpreted(m, xs)` returns the first problem among the formulas `xs`, in list order.
 
 `DPL` in the root module computes the semantics below only for formulas that pass this check, and so every predicate it evaluates has a listed extension.
 
@@ -178,9 +178,9 @@ $$
 
 where $;$ is relational composition. Conjunction and the existential quantifier pass on their outputs. The other five forms are *tests* in the terminology of Groenendijk and Stokhof (1991): they relate an input only to itself.
 
-`outputs(m, a, g)` lists the $h$ with $(g, h) \in [\![A]\!]$, by recursion on $A$. An output appears once for each way of reaching it, so the list may contain repetitions. `continue_all(m, a, inputs)` concatenates the outputs of `a` from each input in order, and `every_continues(m, a, inputs)` is true when `a` has at least one output from every input. The implementation uses recursion on the formula with `map`, `concat` and `all` from the standard library. The variables and the domain are runtime data of a judgment and a model, and so the relation is computed from a given input and is not declared as a QVR relation over a fixed carrier.
+`outputs(m, a, g)` returns, inside `D.Ok`, the list of the $h$ with $(g, h) \in [\![A]\!]$. An output appears once for each way of reaching it, so the list may contain repetitions. `continue_all(m, a, inputs)` concatenates the outputs of `a` from each input in order, and `every_continues(m, a, inputs)` is true when `a` has at least one output from every input. The private function `run` computes the relation by recursion on the formula, with `map`, `concat` and `all` from the standard library. The variables and the domain are runtime data of a judgment and a model, and so the relation is computed from a given input and is not declared as a QVR relation over a fixed carrier.
 
-Two conditions on the caller are not checked by `outputs`. First, `m` must interpret `a`, in the sense that `interpreted(m, a)` is `D.None`. Second, `g` must assign every variable that `a` reads before binding it. An atomic formula with an unlisted predicate or an unassigned argument has no outputs, and thus its negation has one, so a call that violates either condition returns a list that does not correspond to the displayed semantics. `DPL.satisfies` and `DPL.value` meet both conditions by construction. The existential and universal cases extend an assignment that has no entry for the bound variable.
+The displayed semantics presupposes three conditions, and the three operations check them before they run. First, `m` must interpret `a`, in the sense that `interpreted(m, a)` is `D.None`. Second, every entity that an input assigns must belong to the domain. Third, an input must assign every variable that `a` reads before binding it. Without these checks, an atomic formula with an unlisted predicate or an unassigned argument would have no outputs, and its negation would thus have one. When a condition fails, each operation returns `D.Err` with the first problem: the problem that `interpreted` reports, `UnknownEntity(x, d)` for an input that assigns the entity $d$ outside the domain to $x$, or `Unassigned(x)`. The existential and universal cases extend an assignment that has no entry for the bound variable.
 
 ```qvr
 define get(entries : D.List[String * Int], x : String) : D.Option[Int] !{} =
@@ -445,7 +445,7 @@ where
 
 A judgment is evaluated over every assignment to its variables. The following definitions list those variables and assignments and process a sequence of premises.
 
-`variables(a, acc)` adds to `acc` each variable of `a`, free or bound, that `acc` does not already contain, and `judgment_variables(premises, conclusion)` collects the variables of the conclusion and then those of each premise. `all_assignments(xs, size)` lists every assignment of the entities $0, \dots, \mathit{size} - 1$ to the variables `xs`, which gives $\mathit{size}^{k}$ assignments for $k$ distinct variables, with the first variable varying slowest. `sequence(premises, m, inputs)` processes the premises in order, each from the outputs of the one before it, and returns `inputs` unchanged when there are no premises.
+`variables(a, acc)` adds to `acc` each variable of `a`, free or bound, that `acc` does not already contain, and `judgment_variables(premises, conclusion)` collects the variables of the conclusion and then those of each premise. `all_assignments(xs, size)` lists every assignment of the entities $0, \dots, \mathit{size} - 1$ to the variables `xs`, which gives $\mathit{size}^{k}$ assignments for $k$ distinct variables, with the first variable varying slowest. `sequence(premises, m, inputs)` processes the premises in order, each from the outputs of the one before it. It returns `D.Ok(inputs)` when there are no premises, and it returns `D.Err` under the same conditions as `outputs`, where a variable that an existential quantifier binds in an earlier premise counts as bound in the later ones.
 
 ```qvr
 #! The variables of `a` not in `acc`, added to it.
@@ -532,6 +532,8 @@ where
 The tests use a model over $\{0, 1\}$ in which $P$ holds of $0$ only. The first test checks that `formula_eq` equates $\exists x\, Px$ with itself and distinguishes $P(x)$ from $P(x, y)$, which covers two cases of the definition and not the others.
 
 The second test checks three counts. From the empty assignment, $\exists x\, Px$ resets $x$ to each entity and keeps the one output in which $x$ is $0$. The sequence $\exists x\, Px ; Px$ passes that output to $Px$ and so also has one output. And `all_assignments` returns four assignments for two variables over a domain of two entities.
+
+The last three tests check the problems that the operations report. In the third test, $\neg R(x)$ from the empty assignment gives `Uninterpreted("R")`, since the model does not list $R$. In the fourth, $\neg Px$, $Px \rightarrow \exists x\, Px$ and the sequence $Px ; \exists x\, Px$ give `Unassigned("x")` from the empty assignment, as does `continue_all` of $\neg Px$ when the second of two inputs is empty. In contrast, $\exists x\, Px \wedge Px$ and $\exists x\, Px \rightarrow Px$ have one output each, since the quantifier binds $x$ before $Px$ reads it, and $\forall x\, Px$ from the empty input is `Ok(false)`. In the fifth test, a model that lists the tuple $(5)$ for $P$ over a domain of two entities gives `OutsideDomain("P", 5)` from both `interpreted` and `outputs`, and an input that assigns $2$ to $x$ gives `UnknownEntity("x", 2)`.
 
 ```qvr
 define one_place() : Structure !{} =

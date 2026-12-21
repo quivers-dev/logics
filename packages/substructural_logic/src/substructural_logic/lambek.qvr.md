@@ -100,7 +100,7 @@ $$
 
 The additives are intersection and union, $[\![A \wedge B]\!] = [\![A]\!] \cap [\![B]\!]$ and $[\![A \vee B]\!] = [\![A]\!] \cup [\![B]\!]$. A plain fork denotes the products of the points of its two sides, and $\Gamma \vdash A$ is satisfied when $[\![\Gamma]\!] \subseteq [\![A]\!]$. Every theorem of $\mathbf{NL}$ with the additives is satisfied in every such model, and every theorem of $\mathbf{L}$ in every model over an associative groupoid. The module does not prove this soundness result. The tests at the end check it for four judgments in three associative groupoids.
 
-A model `Table(n, table, atoms)` gives a size $n$, the operation as a table of $n^2$ entries read row by row (the product $x y$ is entry $x n + y$), and the points of each atom. Evaluation is partial, and `inside(m, a, z)` returns `None` when the formula has no value. A formula has no value in a model that does not list one of its atoms, or when evaluating it reads a table entry that is missing or lies outside $\{0, \dots, n - 1\}$, or when it uses a named mode, a modality or the unit, none of which a groupoid interprets. An antecedent with an empty structure, a bracket or a named fork likewise has no value under `inside_structure`.
+A model `Table(n, table, atoms)` gives a size $n$, the operation as a table of $n^2$ entries read row by row (the product $x y$ is entry $x n + y$), and the points of each atom. Evaluation is partial, and `inside(m, a, z)` returns `None` when the formula has no value. A formula has no value in a model of negative size, in a model that does not list one of its atoms, or when evaluating it reads a table entry that is missing or lies outside $\{0, \dots, n - 1\}$, or when it uses a named mode, a modality or the unit, none of which a groupoid interprets. An antecedent with an empty structure, a bracket or a named fork likewise has no value under `inside_structure`.
 
 ```qvr
 #! A finite groupoid, its table read row by row, and the points of each atom.
@@ -574,7 +574,7 @@ test "the multiplicative unit and the empty antecedent are independent options" 
     expect units() == (true, true, true, true, true)
 ```
 
-The modalities give $\Diamond_m \Box^{\downarrow}_m a \vdash a$ and $a \vdash \Box^{\downarrow}_m \Diamond_m a$, and only when the two modalities have the same mode. The first test below refutes the converse $a \vdash \Diamond_m \Box^{\downarrow}_m a$ and does not try the converse of the second. It also checks that a bracket around an argument blocks application and that a bracket around the whole application gives a diamond.
+The modalities give $\Diamond_m \Box^{\downarrow}_m a \vdash a$ and $a \vdash \Box^{\downarrow}_m \Diamond_m a$, and only when the two modalities have the same mode. The first test below refutes the converse $a \vdash \Diamond_m \Box^{\downarrow}_m a$ of the first law, and it refutes the converse $\Box^{\downarrow}_m \Diamond_m a \vdash a$ of the second in $\mathbf{L}$ with the same unary mode. It also checks that a bracket around an argument blocks application and that a bracket around the whole application gives a diamond.
 
 The second test concerns links. Linking mode $j$ to mode $i$ gives $a \bullet_j b \vdash a \bullet_i b$ and $a /_i b \vdash a /_j b$ and neither converse, and exchange in mode $j$ does not license exchange in mode $i$. The third test checks that with `marked_exchange` a bracketed constituent may cross its sister and an unbracketed one may not.
 
@@ -729,6 +729,8 @@ test "weakening, expansion and contraction act in their declared directions" =
 ## Certificates written by hand
 
 The certificate below proves $a/b \circ b \vdash a$ by the left rule for division, with $b \vdash b$ and $a \vdash a$ as premises. The test checks four ways of going wrong, each of which `diagnose` reports with the expected reason: the same certificate against the goal $b$ is unlicensed, one subproof where the rule has two is a wrong arity, an exchange step in $\mathbf{NL}$ is unlicensed, and a root with a disjunction is ill formed in $\mathbf{NL}$. A fifth case puts a right rule for division where the first premise $b \vdash b$ should be closed, and the test checks that the report names the first child, path $[0]$.
+
+The remaining tests of the block concern structural steps. The first takes three sequents in which a structural step leaves an empty structure beside a plain sister, by weakening, by expansion and by a postulate that loosens a named fork, and checks that search proves each with a certificate that the checker accepts. The property after it states the same agreement exhaustively for the sequents $(x \circ_k y) \circ_m z \vdash a$, where each of the three pieces is empty, $a$, $b$ or $a/b$, each fork is plain or named, and the calculus has one of six structural extensions: whatever certificate search returns, `check` accepts. The last two tests call the exported `instantiate` and `relates` directly. `instantiate` permutes the hypotheses that a postulate moves and returns nothing when the structure does not match the pattern or when the result uses an unbound slot. `relates` holds of the pairs of structures that each law rewrites and fails on the sampled pairs that it does not.
 
 ```qvr
 define rule() : Calc.Step !{} =
@@ -973,7 +975,9 @@ test "each structural law relates the structures it rewrites and no others" =
 
 The last tests instantiate the law checkers of `logic` at the two logics. A clean report from a checker covers the instances listed in the test and no others.
 
-On four sample formulas $\mathbf{NL}$ and $\mathbf{L}$ are reflexive. $\mathbf{NL}$ is not monotone, since $a \vdash a$ holds and its weakening by $b$ is refuted, and it admits the one sampled cut, of $b \vdash (a/b) \backslash a$ into $a/b \circ (a/b) \backslash a \vdash a$. On four judgments, search in each logic agrees with the checker, and what it proves is satisfied in the three sample groupoids. The groupoid $\{0, 1, 2\}$ with $x y = y$ refutes the weakening $a \circ b \vdash a$. A judgment with a modality, an unlisted atom, a table that is too short or a bracket has no value, and no verdict of $\mathbf{NL}$ on the four judgments both holds and is refuted.
+On four sample formulas $\mathbf{NL}$ and $\mathbf{L}$ are reflexive. $\mathbf{NL}$ is not monotone, since $a \vdash a$ holds and its weakening by $b$ is refuted, and it admits the one sampled cut, of $b \vdash (a/b) \backslash a$ into $a/b \circ (a/b) \backslash a \vdash a$. On four judgments, search in each logic agrees with the checker, and what it proves is satisfied in the three sample groupoids. The groupoid $\{0, 1, 2\}$ with $x y = y$ refutes the weakening $a \circ b \vdash a$. A judgment with a modality, an unlisted atom, a table that is too short or a bracket has no value, and neither does any formula, structure or judgment in a table of size $-1$. No verdict of $\mathbf{NL}$ on the four judgments both holds and is refuted.
+
+One test of the block concerns the exported traversals of `sequents` and not the models. `positions` lists each subtree of a structure with the frame around it, root first; `weakenings` adds a hypothesis at each position on either side; and `cuts` replaces each occurrence of a formula, erasing the occurrence when the replacement is empty. The test compares each result with the full expected list.
 
 ```qvr
 module NLLaws = L.Laws(NL, NL)

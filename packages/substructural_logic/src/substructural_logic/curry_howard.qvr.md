@@ -620,7 +620,7 @@ test "products and meets are pairs, and the unit is star" =
     expect meets()
 ```
 
-The refusals are tested next. The test checks that `type_of` refuses a disjunction, and that it types $a \bullet \Diamond \mathbf{1}$ as $a \times \mathbf{1}$. It then takes the certificate of $a \circ a \vdash a$ by expansion, which `meaning` refuses with `UnequalCopies` when the two copies denote different constants and interprets when they denote the same one. `meaning` also reports a wrong number of meanings and rejects the same certificate in $\mathbf{NL}$, which has no expansion. No test supplies an atom without a type, so the `UntypedAtom` refusal is not exercised.
+The refusals are tested next. The test checks that `type_of` refuses a disjunction, and that it types $a \bullet \Diamond \mathbf{1}$ as $a \times \mathbf{1}$. It then takes the certificate of $a \circ a \vdash a$ by expansion, which `meaning` refuses with `UnequalCopies` when the two copies denote different constants and interprets when they denote the same one. `meaning` also reports a wrong number of meanings and rejects the same certificate in $\mathbf{NL}$, which has no expansion. A second instance of `AtomTypes` types only the atom $a$, and the last check of the test confirms that `type_of` and `term` both refuse $b$ with `UntypedAtom`.
 
 ```qvr
 define disjunction(r : D.Result[Untyped[K.Formula], Lc.Lambda.Type]) : Bool !{} =

@@ -1096,7 +1096,9 @@ test "a discontinuous infinitive must match all four positions" =
 
 The first test below runs the prover on six judgments. It finds $a \otimes b \vdash b \otimes a$ and $\exists x.\, p(x),\ \forall x.\, (p(x) \multimap q) \vdash q$ provable, both of which have a natural deduction that the checker accepts in the tests above, and it finds $\vdash \forall x.\, (p(x) \multimap p(x))$ provable. It finds unprovable the three judgments that linearity forbids, $a, a \vdash a$, $a \vdash a \otimes a$ and $a \vdash b \multimap a$. A judgment with an open formula is `Unscoped`.
 
-The second test instantiates the law checkers of `logic`. On three sample formulas MILL1 is reflexive, it is not monotone, since $a \vdash a$ holds and its weakening by $b$ is refuted, and it admits the one sampled cut. No verdict both holds and is refuted.
+The second test runs both procedures on the same eight judgments, each given with its hypotheses, a natural deduction and a goal. It requires `check` to accept every deduction and `decide` to return `Provable` for its judgment.
+
+The third test instantiates the law checkers of `logic`. On three sample formulas MILL1 is reflexive, it is not monotone, since $a \vdash a$ holds and its weakening by $b$ is refuted, and it admits the one sampled cut. No verdict both holds and is refuted.
 
 ```qvr
 module Laws = L.Laws(MILL1, MILL1)

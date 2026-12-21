@@ -2,10 +2,9 @@
 
 ## Unreleased
 
+### Added
+
 - Add `VerdictStatus`, `ClassifiedVerdicts` and `VerdictReaders` to `logic.judgments`. A logic classifies each verdict as entailed, refuted or undetermined, and `VerdictReaders` derives the `holds` and `refuted` predicates of `Verdicts` from that classification, so the two are exclusive.
-
-## 0.1.0
-
 - Add `logic`, which gathers `logic.judgments`, `logic.laws` and `logic.models`.
 - Add `logic.judgments`: the parts a logic may supply (`Language`, `Entailment`, `Verdicts`, `Decided`, `Contexts`, `Proofs`, `Search`) and `ListContexts`, which gives weakening and cut for contexts that are lists.
 - Add `logic.laws`: findings (`Finding`, `keep`, `clean`, `failed`) and checkers for exclusive verdicts (`VerdictLaws`) and for reflexivity, monotonicity and transitivity (`Laws`).

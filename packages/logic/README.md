@@ -12,6 +12,15 @@ Each module is a [literate program](https://quivers.dev/reference/qvr/literate-m
 
 Use Quivers >=0.91 with its `layers` extra. In a local project, set the `logic` dependency to the path of this package before running `qvr lock`, and import `logic` in a QVR module. The [first worked example](src/logic/examples/failure_priority.qvr.md) contains a runnable QVR test.
 
+### Add to a QVR project
+
+Install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory containing your project's `qvr.toml`. The commands below install the runtime and add this package.
+
+```sh
+python -m pip install 'quivers[layers]>=0.91'
+qvr add logic
+```
+
 ## Interface
 
 A logic implements the signatures for the parts it has, and a client chooses the instances on which each law is checked: the sample formulas, the judgments, the extra premises and the models. Every operation is pure. A checker returns a `Finding`, which is `Holds` when no instance given is a counterexample, undecided or refused, and which otherwise contains the first instance of the most severe kind.
@@ -29,15 +38,6 @@ The table below lists each public module with its exports and the mathematical c
 | [`logic.translation`](src/logic/translation.qvr.md) | everything in `logic.translation.partial` and `logic.translation.laws` | translations between logics |
 | [`logic.translation.partial`](src/logic/translation/partial.qvr.md) | `Partial`, `then`, `map_result`, `Failure`, `Translation`, `ProofTranslation`, `Compose`, `ComposeProofs` | partial maps with diagnostics and their composites |
 | [`logic.translation.laws`](src/logic/translation/laws.qvr.md) | `EntailmentLaws`, `ProofLaws` | preservation and reflection of entailment; preservation of proofs |
-
-### Add to a QVR project
-
-Install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory containing your project's `qvr.toml`. The commands below install the runtime and add this package.
-
-```sh
-python -m pip install 'quivers[layers]>=0.90'
-qvr add logic
-```
 
 ### Related packages
 

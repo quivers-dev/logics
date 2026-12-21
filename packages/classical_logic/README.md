@@ -1,41 +1,49 @@
-# Classical Logic
+# Classical logic
 
-Classical propositional entailment holds when every valuation that makes the premises true also makes the conclusion true. In first-order logic it holds when the conclusion is true in every structure that satisfies the premises. This difference determines what each module can check. A propositional search can exhaust the valuations of the letters in a formula, while a first-order calculation can evaluate a formula in a given finite structure and exhibit a countermodel when one is available.
+Does a conclusion follow classically from some premises, and what shows that it does or does not? `classical_logic` is a [QVR](https://quivers.dev/reference/qvr/) package for classical propositional logic and for first-order logic with equality. For propositional judgments it decides entailment by truth table and returns a countervaluation when there is one. For first-order judgments it evaluates formulas in finite structures supplied by the caller, and it checks natural-deduction proofs in both languages.
 
-[`classical_logic.propositional`](src/classical_logic/propositional.qvr.md) gives a truth-table search with a valuation budget, a countervaluation checker, and a native natural-deduction judgment. The judgment inspects a proof term and infers its conclusion. It is available through Quivers' judgment API. Search reports whether it found a countervaluation, examined the entire truth table, or exhausted its budget.
-
-[`classical_logic.first_order`](src/classical_logic/first_order.qvr.md) gives scope-aware term and formula syntax, finite evaluation with equality, and a `Structure` signature for interpreting symbols. The `Interpret` functor implements the shared satisfaction interface from `logic.models`. A caller can reuse `logic.models.Consequence` to test an entailment relative to a class of finite structures.
-
-Both modules use the operations in [`classical_logic.connectives`](src/classical_logic/connectives.qvr.md). Its finite model checks the Boolean equations, and a native view gives the disjunctive reduct.
-
-[First-order proofs](src/classical_logic/first_order/proofs.qvr.md) check scoped natural deductions, including equality replacement and the conditions on fresh parameters.
+The two semantic questions differ in what a finite computation can settle. A propositional judgment has finitely many valuations of its letters, so a search with a sufficient budget decides it. A first-order judgment quantifies over all structures, so evaluation in a finite class of finite structures can refute it with a countermodel but cannot establish it.
 
 ## Getting started
 
-Use Quivers >=0.92 with its `layers` extra. In a local project, set the `classical_logic` dependency to the path of this package before running `qvr lock`. Import `classical_logic` in a QVR module. The [first worked example](src/classical_logic/examples/quantified_proofs.qvr.md) contains a runnable QVR test.
+The package requires Quivers 0.92 or later with its `layers` extra, and it depends on the sibling package [`logic`](../logic/README.md). In a checkout of the workspace, set the `classical_logic` dependency of your project to the path of this directory and run `qvr lock`. Registry availability follows the workspace release described in the [workspace README](../../README.md).
+
+A module then imports the root with `import classical_logic`, or one language with, for instance, `import classical_logic.propositional as P`. The [first worked example](src/classical_logic/examples/quantified_proofs.qvr.md) is a checked module that calls the first-order proof checker.
 
 ## Interface
 
+The table below lists the public modules in manifest order with the role of each.
+
 | Module | Role |
 | --- | --- |
-| [`classical_logic`](src/classical_logic.qvr.md) | Classical propositional logic and finite first-order semantics with equality. |
-| [`classical_logic.connectives`](src/classical_logic/connectives.qvr.md) | The Boolean operations shared by classical propositional and first-order evaluation. |
-| [`classical_logic.propositional`](src/classical_logic/propositional.qvr.md) | Evaluate formulas, decide finite truth-table entailment, and check natural-deduction proofs. |
-| [`classical_logic.first_order`](src/classical_logic/first_order.qvr.md) | Interpret scoped terms and formulas over finite first-order structures. |
-| [`classical_logic.first_order.proofs`](src/classical_logic/first_order/proofs.qvr.md) | Infer conclusions of first-order natural deductions with equality and checked eigenvariable conditions. |
+| [`classical_logic`](src/classical_logic.qvr.md) | Re-export the propositional and first-order modules as `Propositional` and `FirstOrder`. |
+| [`classical_logic.connectives`](src/classical_logic/connectives.qvr.md) | Define the Boolean operations shared by propositional and first-order evaluation, with their equations checked in the two-element model. |
+| [`classical_logic.propositional`](src/classical_logic/propositional.qvr.md) | Evaluate formulas, decide truth-table entailment within a budget, and infer the conclusions of natural-deduction proofs. |
+| [`classical_logic.first_order`](src/classical_logic/first_order.qvr.md) | Evaluate terms and formulas with binding and equality in finite first-order structures. |
+| [`classical_logic.first_order.proofs`](src/classical_logic/first_order/proofs.qvr.md) | Infer the conclusions of first-order natural deductions with equality, checking the eigenvariable conditions. |
+
+The principal abstractions are a formula syntax for each language, a notion of model for each, and proofs. In the propositional module a model is a `Valuation`, and `search` takes premises, a conclusion and a budget of valuations. It returns `Valid` after examining the entire truth table, `Countervaluation(v)` at the first valuation that makes the premises true and the conclusion false, or `Incomplete` when the budget is spent, and it reports a negative budget as an error. The judgment `Derives` takes a context and a proof term and returns the formula proved, and it is called through the Quivers judgment API.
+
+In the first-order module a model is given by an implementation of the signature `Structure`, which the caller writes: a finite domain, a decision procedure for identity, and partial interpretations of the function and predicate symbols. The functor `Interpret` evaluates terms and formulas in such a structure and returns either a truth value or an `EvaluationProblem` that identifies an empty domain, an unbound variable, an undefined symbol or an element outside the domain. `infer` and `check` in the proofs module return `None` and false, respectively, for a derivation with an invalid step or an out-of-scope term.
+
+Every exported function has the empty effect row. `BooleanModels` and `Interpret` implement `logic.models.Satisfaction`, and `ClosedProofs` implements `logic.judgments.Proofs`, so a client can pass them to the generic consequence and law-checking modules of `logic`. The client chooses the budget of a search, the structures and the class of structures over which consequence is taken, and the number of free term parameters of a first-order derivation.
+
+The guarantees are of three kinds. The loader checks the equations of the Boolean connectives at every assignment of truth values. The tests check the search, the evaluators and the proof checkers on the judgments and derivations they list. The package does not prove soundness or completeness of either proof calculus for its semantics.
 
 ## Examples
 
-- [Checking quantified proofs](src/classical_logic/examples/quantified_proofs.qvr.md) Check universal and existential rules, equality substitution, and the scope of a witness.
+- [Checking quantified proofs](src/classical_logic/examples/quantified_proofs.qvr.md) asks which quantifier and equality steps the first-order checker accepts. Each of its five tests passes on one accepted derivation and on at least one rejected variant, for instance a witness that is out of scope or an existential elimination whose conclusion mentions the fresh parameter.
 
 ## Checks
 
-Run `qvr ci source --member classical_logic` at the workspace root to stage dependencies and check this package. With a lockfile in this package, `qvr test --no-cache src` runs the literate checks. Run `python -m pytest -q checks` in this package for the host checks.
+Run `qvr ci source --member classical_logic` at the workspace root to stage the sibling dependency and check this package. With a lockfile in this directory, `qvr test --no-cache src` runs the tests in the literate modules, which cover the truth-table search, finite first-order evaluation and the first-order proof checker.
+
+Run `python -m pytest -q checks` in this directory for the host checks. They call the propositional judgment `Derives` through the Quivers judgment API on one accepted and one rejected proof, and they confirm that the loader checks the two-element model of the connectives and constructs its reduct. No check involves a numerical tolerance.
 
 ## Versions
 
-The manifest identifies version 0.1.0. See the [changelog](CHANGELOG.md) for changes and migration notes.
+The manifest gives version 0.1.0, the initial development version, for Quivers 0.92 or later. See the [changelog](CHANGELOG.md) for changes and migration notes.
 
 ## License
 
-[Package license](LICENSE).
+The package is distributed under the MIT License, copyright Julian Grove and Aaron Steven White. See [LICENSE](LICENSE).

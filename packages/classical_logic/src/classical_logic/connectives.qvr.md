@@ -3,7 +3,11 @@ title: Boolean connectives
 description: The Boolean operations shared by classical propositional and first-order evaluation.
 ---
 
-Conjunction and disjunction each give a commutative, associative, idempotent operation on truth values. They exchange the roles of truth and falsity. The view `disjunction` expresses this duality by interpreting the equations of `BoundedMeet` in `BooleanConnectives` with join in place of meet. The reduct of the two-element model along this view thus has false as its unit and true as its absorbing element.
+Which equations do the classical connectives satisfy, and in what sense are conjunction and disjunction dual? Conjunction and disjunction are each an associative, commutative and idempotent operation on the truth values, and they differ in which value is the unit and which is absorbing: true is the unit of conjunction and false absorbs it, while false is the unit of disjunction and true absorbs it. This module states those equations as two theories, checks them in the two-element model and expresses the duality as a view.
+
+The fence below defines the following. `BoundedMeet` is the theory of one such operation `meet` with a unit `top` and an absorbing element `bottom`. `BooleanConnectives` includes it and adds `join`, `neg` and the equations of a Boolean algebra: the corresponding laws for `join`, distributivity of `meet` over `join`, the two complement laws and involution. The view `disjunction` interprets `BoundedMeet` in `BooleanConnectives` by sending `meet` to `join` and exchanging `top` and `bottom`. The image of each `BoundedMeet` equation under the view is one of the `join` equations of `BooleanConnectives`, which is the obligation the loader establishes before it accepts the view. The exported operations `truth`, `falsity`, `both`, `either`, `negate` and `implies` are total functions on `Bool` with the empty effect row, where `implies(x, y)` is `either(negate(x), y)`.
+
+The model `Two` interprets `BooleanConnectives` in `Bool` by these operations. Since the carrier is finite, the loader checks every equation of the theory at every assignment of Boolean values, and it rejects the module if one fails. `DisjunctiveTwo` is the reduct of `Two` along `disjunction`, so it is a model of `BoundedMeet` in which `meet` is `either`, the unit is false and the absorbing element is true. Neither the view nor the two models is exported.
 
 ```qvr
 export theory BoundedMeet
@@ -70,4 +74,4 @@ model Two of BooleanConnectives
 model DisjunctiveTwo = reduct Two along disjunction
 ```
 
-The two classical evaluators call these same operations. The model checks their equations at every assignment of Boolean values.
+[`classical_logic.propositional`](propositional.qvr.md) and [`classical_logic.first_order`](first_order.qvr.md) both evaluate their connectives by calling the operations above, so the equations checked for `Two` hold of the connectives of both languages. The host check `checks/test_proofs.py` confirms that the loader constructs the view and both models.

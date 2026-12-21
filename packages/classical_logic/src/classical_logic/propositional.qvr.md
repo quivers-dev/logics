@@ -3,7 +3,17 @@ title: Classical propositional logic
 description: Evaluate formulas, decide finite truth-table entailment, and check natural-deduction proofs.
 ---
 
-A valuation gives each propositional letter a truth value. It satisfies an entailment when either a premise is false or the conclusion is true. To decide entailment, `search` enumerates valuations of the letters that occur in the judgment, stopping as soon as one makes every premise true and the conclusion false. The search can certify validity after it has examined every valuation, and its budget counts complete valuations.
+Does a conclusion follow classically from a list of premises, and if it does not, which assignment of truth values shows that it does not? A valuation assigns a truth value to each propositional letter, and a countervaluation for the judgment $\Gamma \vDash A$ is a valuation under which every formula in $\Gamma$ is true and $A$ is false. The judgment holds exactly when it has no countervaluation. This module answers the question in two ways: (i) a truth-table search that enumerates valuations within a budget; and (ii) a judgment that reads the conclusion off a natural-deduction proof.
+
+## Truth-table search
+
+The fence below defines the syntax `Propositional`, whose `Formula` sort has the constants `Top` and `Bottom`, the letters `Atom(name)` and the connectives `Neg`, `Conj`, `Disj` and `Imp`, and whose `Proof` sort is used in the second half of the module. It then defines valuations, evaluation, the search and two adapters to the interfaces of `logic`. Every exported definition has the empty effect row `!{}`.
+
+A `Valuation` is a list of pairs of a letter and a truth value. `evaluate(v, formula)` computes the truth value of a formula with the operations of [`classical_logic.connectives`](connectives.qvr.md). It reads the first pair listed for a letter and takes an unlisted letter to be false, so a partial list is evaluated as its completion by falsity. `is_countervaluation(v, premises, conclusion)` is true exactly when every premise evaluates to true under `v` and the conclusion evaluates to false.
+
+`search(premises, conclusion, budget)` collects the $n$ letters that occur in the premises and the conclusion and enumerates their $2^n$ valuations, trying false before true for each letter and stopping at the first countervaluation. The budget counts complete valuations. A negative budget gives `Err(InvalidBudget)`. Otherwise the result is `Ok` of one of three verdicts: `Countervaluation(v)`, where `v` assigns each of the $n$ letters exactly once; `Valid`, which is returned only after all $2^n$ valuations have been examined; and `Incomplete`, which is returned when the budget is spent before either outcome. A budget of $2^n$ thus always decides the judgment, and a budget of zero never does, since a judgment without letters still has one valuation to examine.
+
+`Classification` maps the three verdicts to the statuses `Entailed`, `Refuted` and `Undetermined` of `logic.judgments`, and `Verdicts` gives the corresponding readers `holds` and `refuted`. `BooleanModels` implements `logic.models.Satisfaction` with valuations as models: `satisfies` returns `Unsatisfied` exactly when the valuation is a countervaluation and `Satisfied` otherwise, and it never returns `NoValue`.
 
 ```qvr
 import classical_logic.connectives as TruthValues
@@ -174,11 +184,15 @@ export module BooleanModels : M.Satisfaction
             return M.Satisfied
 ```
 
-The lookup in `evaluate` uses the first assignment for each letter and gives unlisted letters the value false. `search` assigns every letter in the premises and conclusion exactly once per valuation. `BooleanModels` implements `logic.models.Satisfaction`, so the same judgment can also be evaluated over a class of valuations chosen by a caller.
+Since `BooleanModels` implements the shared satisfaction signature, a caller can also pass it to `logic.models.Consequence` and evaluate a judgment over a class of valuations of its own choosing. A verdict of that kind concerns the listed valuations only, and it coincides with the verdict of `search` when the class contains every valuation of the letters in the judgment.
 
 ## Natural deduction
 
-A proof term gives either an assumption from the context or the rule used to construct it. The typing judgment `Derives` reads the formula that a proof establishes. For instance, `ImpIntro` checks its body with one additional assumption, while `Classical` checks a derivation of falsity with the negation of its stated conclusion among the assumptions.
+The proof terms of `Propositional` are the derivations of a natural-deduction calculus in the sense of [Gentzen, "Untersuchungen über das logische Schließen. I", *Mathematische Zeitschrift* 39 (1935), 176-210](https://doi.org/10.1007/BF01201353). A term is either a variable, which stands for an assumption in the context, or a constructor that records the last rule applied. The calculus has the introduction and elimination rules for the connectives, with `ExFalso` as the elimination rule for `Bottom`, and the classical rule `Classical`, which is indirect proof: to derive $A$, derive `Bottom` from the assumption `Neg(A)`. Gentzen's classical calculus NK instead adds the law of excluded middle to the intuitionistic rules.
+
+The judgment `Derives(ctx, proof, a)` defined below takes the context and the proof as inputs and returns the formula as an output, so it infers the conclusion of a proof. A constructor carries a formula wherever the conclusion could not otherwise be read off its subproofs. `OrLeft(P, B)` and `OrRight(A, Q)` carry the disjunct that is not proved, `ExFalso(A, P)` and `Classical(A, h. P)` carry their conclusions, and `ImpIntro(A, h. P)` and `NegIntro(A, h. P)` carry the assumption that they discharge. A rule with a binder checks its body in the context extended by the bound assumption. For instance, `imp_intro` derives `B` from `P[h]` under `h : A`, and the two branches of `or_elim` must derive the same formula `C` under their respective disjuncts.
+
+No rule applies to a proof whose subproofs have conclusions of the wrong form, or to a variable with no assumption in the context, and the judgment then fails. The package does not prove that the calculus is sound or complete for the truth-table semantics above, and no test compares the two. The host check `checks/test_proofs.py` exercises the judgment on two proofs: it infers $p \lor \neg p$ from a proof by `Classical`, and it confirms that an `ImpIntro` whose body refers to an absent assumption is rejected.
 
 ```qvr
 export judgment Derives(ctx : Context[Formula] in, proof : Proof in, a : Formula out)
@@ -199,6 +213,8 @@ export judgment Derives(ctx : Context[Formula] in, proof : Proof in, a : Formula
 ```
 
 ## Tests
+
+The three tests below each run `search` on one judgment. First, $p, p \to q \vDash q$ has two letters, and a budget of four suffices to return `Valid`. Second, $q, p \to q \vDash p$ is refuted, and the test passes the returned valuation back to `is_countervaluation`. Third, $\vDash p \lor \neg p$ with a budget of one is left `Incomplete`, since one of its two valuations is unexamined, and the test checks that the verdict is classified as `Undetermined` and that neither reader accepts it.
 
 ```qvr
 define modus_ponens() : Bool !{} =

@@ -3,7 +3,11 @@ title: Classical first-order logic with equality
 description: Interpret scoped terms and formulas over finite first-order structures.
 ---
 
-A finite structure gives a nonempty domain, an interpretation of each function and predicate, and the identity relation on domain elements. The quantifiers range over that domain. A ground term can denote an element, and an open term can be evaluated relative to an assignment. The syntax records binding, so the same representation can be used with the generated renaming and substitution operations.
+Is a first-order formula with equality true in a given finite structure? A structure consists of a nonempty domain, an interpretation of each function symbol as an operation on the domain and an interpretation of each predicate symbol as a relation on it. The quantifiers range over the domain, and the equality symbol is interpreted as identity of domain elements. A closed term denotes an element of the domain, and a term or formula with free variables has a value relative to an assignment of elements to those variables.
+
+The fence below defines the syntax `FirstOrder`, the signature `Structure` that a caller implements and the type `EvaluationProblem` of evaluation failures. A term is a variable or `Function(name, arguments)`, where a constant is a function symbol with `NoArguments`. `Exists` and `Forall` each bind one term variable in their body. Variables are the indices of [de Bruijn, "Lambda calculus notation with nameless dummies", *Indagationes Mathematicae (Proceedings)* 75 (1972), 381-392](https://doi.org/10.1016/1385-7258(72)90034-0): `FirstOrder.Term.var(i)` refers to the binder $i$ positions out from its occurrence, counting from zero, and an index past the enclosing quantifiers is free. Since the syntax records binding, Quivers generates its equality, shifting, occurrence and substitution operations, and these respect the binders.
+
+An implementation of `Structure` gives a type of models and a type of elements. `domain(m)` lists the domain of `m`, and `same(m, a, b)` decides identity of two of its elements. `function` and `predicate` interpret a symbol at a list of arguments and return `None` where the symbol is undefined. An implementation fixes the arity of a symbol by returning `None` at lists of any other length. The module relies on two properties that it does not check: `same` is the identity relation on the domain, and the interpretations do not distinguish elements that `same` identifies.
 
 ```qvr
 import classical_logic.connectives as C
@@ -50,7 +54,11 @@ export family EvaluationProblem : Type
 
 ## Evaluation in a structure
 
-`Interpret` accepts a module implementing `Structure`. The module determines the interpretations and their arities. Its `same` operation implements identity on the domain. `term` checks that every returned element belongs to the domain, and `evaluate` checks every quantifier instance. Undefined symbols and out-of-domain results give explicit errors. `satisfies` adapts this computation to `logic.models.Satisfaction`, which can also be used to evaluate entailment over a given class of structures.
+The functor `Interpret`, defined in the fence below, takes an implementation `S` of `Structure` and exports the evaluators `term`, `evaluate`, `value` and `satisfies`, all with the empty effect row. An assignment is a list of elements whose entry $i$ is the value of the variable with index $i$, and a quantifier evaluates its body once for each element of the domain with that element added at the head. `term(m, env, t)` returns the denotation of `t`, `evaluate(m, env, formula)` returns the truth value of `formula`, and `value(m, formula)` is `evaluate` at the empty assignment, which is the case of a closed formula. A value has type `D.Result[EvaluationProblem, Bool]`.
+
+An evaluation fails with one of five problems. `EmptyDomain` is returned before anything else when `domain(m)` is empty. `UnboundVariable(i)` is returned when the assignment has no entry $i$, and `UndefinedFunction(name)` and `UndefinedPredicate(name)` when `S` returns `None`. `OutsideDomain` is returned when an entry of the assignment or the result of a function is not `same` as any listed element. Evaluation does not stop early: both sides of a binary connective are evaluated, as is every instance of a quantifier, and a problem in any of them is the result for the whole formula.
+
+`Interpret(S)` has the components of `logic.models.Satisfaction`, so it can be passed to `logic.models.Consequence` together with a class of structures. `satisfies(m, premises, conclusion)` returns `NoValue` when a premise or the conclusion has an evaluation problem in `m`, `Unsatisfied` when every premise is true and the conclusion false, and `Satisfied` otherwise. Consequence over a finite class of finite structures is a statement about the listed structures. A countermodel in the class refutes first-order entailment, but the absence of one does not establish it.
 
 ```qvr
 export module Interpret(S : Structure)
@@ -233,6 +241,8 @@ export module Interpret(S : Structure)
 ```
 
 ## Tests
+
+The tests below use the structure `Booleans`, whose domain is the two truth values, with one constant `truth` denoting true and one unary predicate `true` that holds of true alone. The first test evaluates $\forall x\, \exists y\, x = y$, in which the outer variable has index 1 under the inner quantifier. The second evaluates $\forall x\, (x = \mathit{truth} \to \mathit{true}(x))$, which combines a constant, equality and a predicate. The third checks that a variable evaluated at the empty assignment gives `UnboundVariable(0)`.
 
 ```qvr
 module Booleans : Structure

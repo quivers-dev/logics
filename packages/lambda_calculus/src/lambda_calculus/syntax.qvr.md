@@ -3,41 +3,37 @@ title: "Terms and types of the simply typed lambda calculus"
 description: "Types with base types and rigid type variables, terms with annotated or bare binders, the beta and projection rules as oriented equations, and erasure of annotations."
 ---
 
-This module declares the syntax that the rest of [`lambda_calculus`](../lambda_calculus.qvr.md) works with. A term may
-carry the type of each bound variable on its binder, as in Church's formulation, or leave it out, as in Curry's. Both
-are terms of one syntax: a binder carries an annotation that is given or omitted.
+How can one syntax serve both a checker that reads the type of each bound variable from its binder and an inference procedure that has to find that type? A term may carry the type of each bound variable on its binder, as in Church's formulation, or leave it out, as in Curry's. This module declares a single syntax, `Lambda`, in which a binder carries an annotation that is either given or omitted, so that both kinds of term are terms of that syntax. The other modules of [`lambda_calculus`](../lambda_calculus.qvr.md) are stated over it.
 
 ## Types and terms
 
-The types are
+The types are built from named base types $b$ and named type variables $\alpha$ by the arrow, the product and the unit type:
 
 $$
-A, B ::= b \mid \alpha \mid A \to B \mid A \times B \mid \mathbf{1},
+A, B ::= b \mid \alpha \mid A \to B \mid A \times B \mid \mathbf{1}.
 $$
 
-with base types $b$ and type variables $\alpha$, both named. A type variable is *rigid*: it stands for an unknown fixed
-type, and a term has type $\alpha \to \alpha$ only if it has that type whatever $\alpha$ is. The terms are
+A type variable is *rigid*: it stands for an unknown fixed type, and so a term has type $\alpha \to \alpha$ only if it has that type whatever $\alpha$ is. No operation in the package instantiates a type variable.
+
+The terms are variables, named constants $c$, abstractions with or without an annotation, applications, pairs, the two projections and the element $\star$ of the unit type:
 
 $$
-M, N ::= x \mid c \mid \lambda x{:}A.\, M \mid \lambda x.\, M \mid M\, N \mid \langle M, N \rangle \mid \pi_1 M \mid \pi_2 M \mid \star,
+M, N ::= x \mid c \mid \lambda x{:}A.\, M \mid \lambda x.\, M \mid M\, N \mid \langle M, N \rangle \mid \pi_1 M \mid \pi_2 M \mid \star.
 $$
 
-with variables as de Bruijn indices, named constants $c$, and binders whose annotation is `Given(A)` or `Omitted`.
-The syntax declaration generates capture-avoiding substitution and equality of terms and types.
+Variables are de Bruijn indices, and the annotation of a binder is `Given(A)` or `Omitted`. From the declaration the compiler generates capture-avoiding substitution and equality on terms and on types (`Lambda.Term.eq` and `Lambda.Type.eq`).
 
-The declaration also states the three contractions of a redex as oriented equations,
+The declaration also states the three contractions of a redex as oriented equations:
 
 $$
-(\lambda x.\, M)\, N \to M[N/x], \qquad \pi_1 \langle M, N \rangle \to M, \qquad \pi_2 \langle M, N \rangle \to N,
+(\lambda x.\, M)\, N \to M[N/x], \qquad \pi_1 \langle M, N \rangle \to M, \qquad \pi_2 \langle M, N \rangle \to N.
 $$
 
-and from them the compiler generates `Lambda.Term.step`, which contracts the leftmost outermost redex, and
-`Lambda.Term.normalize`, which repeats it. The equations are oriented by hand, and the compiler cannot prove that they
-terminate, since beta substitutes a term into a scope. They do not terminate on every term:
-$\Omega = (\lambda x.\, x\, x)\, (\lambda x.\, x\, x)$ steps to itself. The declaration therefore records termination
-as an assumption, and [`lambda_calculus.reduction`](reduction.qvr.md) calls `normalize` only on terms that have a type,
-which are strongly normalizing, and bounds the number of steps on any other term. The three rules have no critical
-pairs, so they are confluent on every term.
+From these the compiler generates `Lambda.Term.step`, which contracts the leftmost outermost redex, and `Lambda.Term.normalize`, which repeats that step until no redex remains. The `beta` equation matches a binder with any annotation, so reduction ignores annotations.
+
+The orientation is a choice made in the declaration, and the compiler cannot prove that the oriented equations terminate, since `beta` substitutes a term into a scope. They do not terminate on every term: $\Omega = (\lambda x.\, x\, x)\, (\lambda x.\, x\, x)$ steps to itself. The declaration thus records termination as an assumption, and [`lambda_calculus.reduction`](reduction.qvr.md) calls `normalize` only on terms that have a type, which are strongly normalizing, and bounds the number of steps on any other term. The three rules are left-linear and have no critical pairs, so reduction is confluent on every term, typed or not.
+
+The declaration below gives the sorts, the constructors and the oriented equations.
 
 ```qvr
 import std.data as D
@@ -72,8 +68,7 @@ export syntax Lambda
 
 ## Constants
 
-A term may use named constants, whose types a signature in the sense of the typed lambda calculus gives. A type
-variable in a constant's type is rigid.
+A term may use named constants. A module of signature `Constants` returns the type of each constant it lists and `None` for any other name, in the manner of a signature of the typed lambda calculus. A type variable in the type of a constant is rigid, like any other. `NoConstants` lists no constant, so every `Const` term is untyped under it.
 
 ```qvr
 #! The types of the constants a term may use.
@@ -88,8 +83,7 @@ export module NoConstants : Constants
 
 ## Annotations
 
-`erase` removes every annotation. `annotated` says whether every binder is annotated and `plain` whether none is. All
-three recurse on the term they are given.
+`erase` replaces every annotation with `Omitted` and changes nothing else. `annotated` holds of a term when every binder is `Given`, and `plain` holds when every binder is `Omitted`. A term with no binder thus satisfies both, and a term with binders of both kinds satisfies neither. All three are structural recursions on the term, and the two predicates share the unexported `binders`.
 
 ```qvr
 #! Remove every binder annotation.
@@ -157,9 +151,7 @@ export define plain(t : Lambda.Term) : Bool !{} =
 
 ## Tests
 
-Erasure leaves a bare term, and erasing twice is erasing once. Both are checked on generated terms. The generated step
-contracts the leftmost outermost redex: in $(\pi_1 \langle I, \star \rangle)\, (I\, c)$ it contracts the projection in
-function position before the redex in the argument, and $\Omega$ steps to itself.
+The property checks, on 300 generated terms, that the erasure of a term is plain and that erasing it a second time returns the same term. Two further checks illustrate the generated step on single terms. In $(\pi_1 \langle I, \star \rangle)\, (I\, c)$, with $I = \lambda x.\, x$, the step contracts the projection in function position before the redex in the argument, and $\Omega$ steps to itself. The last test applies `annotated` and `plain` to an annotated identity, a bare identity and the application of the first to the second, which mixes the two kinds of binder and is thus not annotated.
 
 ```qvr
 define erasure_is_plain(t : Lambda.Term) : Bool !{} =

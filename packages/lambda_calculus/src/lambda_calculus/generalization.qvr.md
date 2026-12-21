@@ -3,21 +3,13 @@ title: "Generalizing undetermined binders"
 description: "Naming the inference variables that nothing determines apart from every type variable in use, and annotating each omitted binder with its solved type."
 ---
 
-Inference in [`lambda_calculus.typing`](typing.qvr.md) solves the equations of a term with the unifier of
-[`lambda_calculus.unification`](unification.qvr.md). This module turns a solution back into types and terms of
-[`lambda_calculus.syntax`](syntax.qvr.md): it names the inference variables that remain, and it annotates the omitted
-binders of a term.
+What type should an omitted binder receive when nothing in the term determines it? Inference in [`lambda_calculus.typing`](typing.qvr.md) solves the equations of a term with the unifier of [`lambda_calculus.unification`](unification.qvr.md). This module converts a solution back into types and terms of [`lambda_calculus.syntax`](syntax.qvr.md): `lower` names the inference variables that remain in a resolved type, and `annotate` fills the omitted binders of a term.
 
-Elaboration fills each omitted binder with its solved type, so that the result is a Church term whose erasure is the
-input. A binder's type may contain an inference variable that nothing determines: in $(\lambda f.\, c)\, (\lambda
-y.\, y)$ at type $e$, with $c : e$, the type of $y$ is unconstrained. Any type would do, and elaboration gives each
-such variable a new type variable, named apart from every type variable of the context, the goal, the term's
-annotations and the types of the constants the term uses. The resulting Church term then has the goal type: the undetermined variables occur neither in the
-context nor in the goal, so making them rigid preserves every equation that inference solved.
+Elaboration fills each omitted binder with its solved type, so that the result is a Church term whose erasure is the input. A binder's type may contain an inference variable that no equation determines. For instance, in $(\lambda f.\, c)\, (\lambda y.\, y)$ at type $e$, with $c : e$, the type of $y$ is unconstrained. Any type would do, and elaboration gives each such variable a type variable of its own, named apart from every type variable of the context, the goal, the term's annotations and the types of the constants that the term uses. The resulting Church term has the goal type, since the undetermined variables occur in neither the context nor the goal, and so making them rigid preserves every equation that inference solved.
 
-`fresh` tries the names `t0`, `t1`, ... in order and skips the names in use. Among the first $n + 1$ candidates, at
-most $n$ are among the $n$ names in use, so `fresh` searches only those. The other functions recurse on the types and
-terms they are given.
+A `Naming` records the names chosen so far for undetermined variables, the names in use and the index of the next candidate. The unexported `fresh` tries the names `t0`, `t1` and so on, starting from that index, and skips the names in use. With $n$ names in use, at most $n$ of the first $n + 1$ candidates are taken, so `fresh` searches only those and always finds one.
+
+`type_names`, `context_names`, `term_names` and `rigid_names` add to an accumulator the type variables of a type, of a context, of the annotations of a term and of an `Inferred` type, and callers use them to build the list of names in use. `lower(t, naming)` expects a resolved type. It sends `Fixed` to `Base` and `Rigid` to `Var`, and it replaces each remaining inference variable by a type variable, reusing the name already chosen for that variable and taking a fresh one otherwise. It returns the type together with the extended naming. These functions recurse on the types and terms they are given, apart from `context_names`, which folds `type_names` over the context.
 
 ```qvr
 import std.data as D
@@ -130,8 +122,7 @@ export define lower(t : Inferred, naming : Naming) : Lambda.Type * Naming !{} =
                     return (Var(name), Names(D.Cons((n, name), table), D.Cons(name, used), next))
 ```
 
-`annotate` walks the term in the same preorder as `infer` and gives the $n$-th omitted binder the lowered type of
-`Binder(n)`. It recurses on the term.
+`annotate(t, s, k, naming)` walks the term in the same preorder as `infer` and gives the $n$-th omitted binder, counting from $k$, the lowered type of `Binder(n)` under the solution `s`. It leaves a given annotation in place. It returns the annotated term, the count of omitted binders after the walk and the extended naming.
 
 ```qvr
 #! The term with the n-th omitted binder annotated by the lowered type of
@@ -166,8 +157,7 @@ export define annotate(t : Lambda.Term, s : Solution, k : Int, naming : Naming) 
 
 ## Tests
 
-`fresh` skips the names in use, wherever they occur in the list, and `lower` names the undetermined variables in the
-order it meets them, giving one variable one name.
+The first test calls `fresh` from index 0 with `t2`, `t0` and `t1` in use, in that order, and checks that it returns `t3` and the next index 4. The names in use are thus skipped wherever they occur in the list, at least on this instance. The second test lowers $?x \to (?y \to ?x)$ with `t0` in use and checks the result $t_1 \to (t_2 \to t_1)$, in which the variables are named in the order `lower` meets them and each variable receives one name.
 
 ```qvr
 define skips() : Bool !{} =

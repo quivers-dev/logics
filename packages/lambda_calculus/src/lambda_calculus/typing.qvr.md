@@ -3,24 +3,15 @@ title: "Type inference, elaboration and typed normalization"
 description: "Inference of the types of terms with omitted annotations over a signature of constants, principal types, elaboration into Church terms, and normalization of typable terms."
 ---
 
-A term with omitted annotations is typed by inference. This module infers its type with the unifier of
-[`lambda_calculus.unification`](unification.qvr.md), names what nothing determines with
-[`lambda_calculus.generalization`](generalization.qvr.md), and normalizes typable terms with
-[`lambda_calculus.reduction`](reduction.qvr.md).
+What type does a term have when its binders carry no types, and which Church term does it stand for? This module infers the type of a term with omitted annotations using the unifier of [`lambda_calculus.unification`](unification.qvr.md), names what nothing determines with [`lambda_calculus.generalization`](generalization.qvr.md), and normalizes typable terms with [`lambda_calculus.reduction`](reduction.qvr.md). The type formers are the arrow, the product and the unit type of [`lambda_calculus.syntax`](syntax.qvr.md).
 
 ## Inference
 
-Inference follows the term. The $n$-th omitted binder in preorder (a binder before its body, a function before its
-argument) gets the variable `Binder(n)`. The `Fresh` variables are numbered by a counter that inference threads through
-the term: an application first infers its function and its argument, then takes one variable for its result, and a
-projection first infers the pair, then takes two, one for each component. Thus no two of these variables are equal, and elaboration reads the type of each omitted binder from the solution by its
-position alone.
+Inference follows the term. The $n$-th omitted binder in preorder (a binder before its body, a function before its argument) receives the variable `Binder(n)`. The `Fresh` variables are numbered by a counter that inference threads through the term: an application first infers its function and its argument and then takes one variable for its result, and a projection first infers its argument and then takes two, one for each component of the product. No two of these variables are thus equal, and elaboration can read the type of each omitted binder from the solution by its position alone.
 
-Inference is a typing judgment read as an algorithm, and its rules are those that
-[`lambda_calculus.checking`](checking.qvr.md) states for Church terms, with an inference variable where an annotation
-is missing. A QVR `judgment` over the syntax would solve the same equations by unification on the host, through
-`Program.judgments`, but no QVR computation can call it, and the logics of [`lambda_calculus`](../lambda_calculus.qvr.md)
-need inference from QVR. `infer` is thus a recursion on the term, which threads the substitution and the two counters.
+Inference is a typing judgment read as an algorithm. Its rules are those that [`lambda_calculus.checking`](checking.qvr.md) states for Church terms, with an inference variable where an annotation is missing. A QVR `judgment` over the syntax would solve the same equations by unification, but a compiled judgment runs on the host, through `Program.judgments`, and cannot be called from a QVR computation. Since the logics of [`lambda_calculus`](../lambda_calculus.qvr.md) call inference from QVR, `infer` is a recursion on the term that threads the substitution and the two counters.
+
+`Inference` is the result of that recursion: either a type with the substitution and the two counters, or the `Problem` that leaves the term untypable.
 
 ```qvr
 import std.data as D
@@ -43,9 +34,13 @@ export family Inference : Type
 
 ## Typing with constants
 
-`Typing(Sig)` gathers inference, checking against a goal, elaboration and normalization for terms over the constants
-of `Sig`. A term *has type* $A$ when some solution of its equations makes its inferred type equal to $A$, with the
-type variables of $A$ rigid. `principal` gives the inferred type itself, with its undetermined variables named.
+`Typing(Sig)` gathers inference, checking against a goal, elaboration and normalization for terms over the constants of a `Constants` module `Sig`, and `Pure` is `Typing(NoConstants)`. Contexts list types innermost first. `infer` returns `Untypable` with `FreeVariable(i)` for an index outside the context, with `UnknownConstant(c)` for a constant that `Sig` does not list, and with the `Clash` or `Cyclic` that unification reports otherwise.
+
+A term *has type* $A$ in a context when its inferred type unifies with $A$, with the type variables of $A$ and of the context rigid. `has_type` decides this for terms whose annotations are given, omitted or mixed. `principal` returns the inferred type itself, with each undetermined variable named apart from the type variables of the context, of the term's annotations and of the resolved type, the last of which include those of any constant whose type occurs in it.
+
+`elaborate` returns a Church term of the goal type whose erasure is the erasure of the input, or the `Problem` when the input does not have the goal type. It names undetermined binder types apart from the type variables of the context, the goal, the term's annotations and the types of the constants that the term uses. `normalize` takes no goal. It returns the normal form of a term that has some type in the context, and the `Problem` for a term that has none.
+
+That the inferred type is principal, in that every type of the term is an instance of it, is the standard property of this algorithm. The tests below compare `principal` with the known principal type of the S combinator and check that generated terms have the type it returns. They do not check that every other type of a term is an instance.
 
 ```qvr
 export module Typing(Sig : Constants)
@@ -234,11 +229,15 @@ export module Pure = Typing(NoConstants)
 
 ## Tests
 
-A type variable of the goal is rigid and distinct from every inference variable. Elaboration names an undetermined
-binder type apart from the type variables in use, including those of the constants a term uses. $\Omega$ has no type,
-so typed normalization refuses it, and refuses $(\lambda x.\, c)\, \Omega$ too, though that term has a normal form.
-The properties check, on generated closed terms, that a term elaborates at its principal type into a Church term of
-that type whose erasure is the erasure of the term, and that its normal form has the same type.
+The unit tests check single terms, and I group them by the export they concern.
+
+For normalization, $\Omega$ is `Unfinished` under a bound of 50 steps and `normalize` refuses it with `Cyclic`. The term $(\lambda x.\, c)\, \Omega$ reaches $c$ under `reduce`, and `normalize` refuses it too, though it has a normal form. Under `Pure`, the problem reported for that term is the unlisted constant $c$, which inference meets before $\Omega$. For $\pi_1 \langle K\, y\, x, \star \rangle$ in a context that types $x$ and $y$, both normalizers return $y$.
+
+For rigidity, the bare identity has the type $(u_0 \to u_0) \to (u_0 \to u_0)$ and does not have the type $u_0 \to u_1$. A type variable of the goal thus neither collides with an inference variable nor unifies with a different type variable.
+
+For naming, elaborating $(\lambda f.\, x)\, (\lambda y.\, y)$ at $e$, with $x : e$ in the context, gives the undetermined type of $y$ the name `t0`, and the name `t2` when `t0` and `t1` occur in the context and the goal. With a constant $c : t_0$, the principal type of $\lambda x.\, \langle x, c \rangle$ is $t_1 \to t_1 \times t_0$, and elaborating $\pi_1 \langle (\lambda f.\, d)\, (\lambda y.\, y), c \rangle$ at $e$, with $d : e$, gives the type of $y$ the name `t1`. The principal type of the S combinator is $(t_0 \to t_1 \to t_2) \to (t_0 \to t_1) \to t_0 \to t_2$.
+
+The two properties run on 300 generated terms each, in the empty context and without constants. A generated term that has no type there, which includes every term with a free variable or a constant, passes without further check, so the properties bear on the typable terms among those generated. The first checks that such a term elaborates at its principal type into a term that the Church checker accepts at that type and whose erasure is the erasure of the input. The second checks that `normalize` returns a term that has no further step and has the principal type of the input.
 
 ```qvr
 # S = λx. λy. λz. x z (y z), bare.

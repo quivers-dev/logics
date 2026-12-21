@@ -3,36 +3,26 @@ title: "The simply typed lambda calculus"
 description: "Checks Church terms, infers principal types for Curry terms, normalizes, and searches for proofs, reading types as intuitionistic formulas."
 ---
 
-The simply typed lambda calculus of [Church (1940)](https://doi.org/10.2307/2266170) has two readings. Read as a
-programming language, its terms reduce to normal forms. Read as a logic, a type is a formula, a context of types is a
-list of premises, and a term of type $A$ in context $\Gamma$ is a proof of $\Gamma \vdash A$. This package gives both
-readings, with products and a unit type, so that the logic is intuitionistic logic of implication, conjunction and
-truth.
+When does a term have a type, and what does a term of that type prove? The simply typed lambda calculus of [Church (1940)](https://doi.org/10.2307/2266170) has two readings. Read as a programming language, its terms reduce to normal forms. Read as a logic, a type is a formula, a context of types is a list of premises, and a term of type $A$ in context $\Gamma$ is a proof of $\Gamma \vdash A$.
 
-A term may carry the type of each bound variable on its binder, as in Church's formulation, or leave it out, as in
-Curry's. Both are terms of one syntax: a binder carries an annotation that is given or omitted. A *Church term* has
-every binder annotated and is checked by a structural recursion that needs no unification. A *Curry term* has no
-annotation and is checked by type inference. The two logics `Church` and `Curry` differ only in which terms they take
-as proofs, and erasure and elaboration translate proofs between them.
+This package gives both readings for the calculus with arrow types, product types and a unit type, so that the logic is the intuitionistic logic of implication, conjunction and truth. Sum types and an empty type (that is, disjunction and falsity), polymorphism and dependent types are outside it.
+
+A term may carry the type of each bound variable on its binder, as in Church's formulation, or leave it out, as in Curry's. Both are terms of one syntax, in which a binder carries an annotation that is given or omitted. A *Church term* has every binder annotated and is checked by a structural recursion that needs no unification. A *Curry term* has no annotation and is checked by type inference. The two logics `Church` and `Curry` differ only in which terms they take as proofs, and erasure and elaboration translate proofs between them.
 
 ## The parts
 
-The calculus is built in eight modules, which this one gathers under the name `lambda_calculus`.
+The calculus is built in eight modules, which this one re-exports under the name `lambda_calculus`. Each of them explains what it defines.
 
-1. [`lambda_calculus.syntax`](lambda_calculus/syntax.qvr.md) declares types and terms, the reduction rules as oriented
-   equations, signatures of constants, and erasure.
+1. [`lambda_calculus.syntax`](lambda_calculus/syntax.qvr.md) declares types and terms, the reduction rules as oriented equations, signatures of constants, and erasure.
 2. [`lambda_calculus.checking`](lambda_calculus/checking.qvr.md) checks Church terms and says why a term has no type.
 3. [`lambda_calculus.unification`](lambda_calculus/unification.qvr.md) gives inference variables and the unifier.
-4. [`lambda_calculus.generalization`](lambda_calculus/generalization.qvr.md) names undetermined inference variables and
-   annotates omitted binders.
+4. [`lambda_calculus.generalization`](lambda_calculus/generalization.qvr.md) names undetermined inference variables and annotates omitted binders.
 5. [`lambda_calculus.reduction`](lambda_calculus/reduction.qvr.md) gives leftmost outermost reduction under a bound.
-6. [`lambda_calculus.typing`](lambda_calculus/typing.qvr.md) infers principal types, elaborates Curry terms into Church
-   terms, and normalizes typable terms.
+6. [`lambda_calculus.typing`](lambda_calculus/typing.qvr.md) infers principal types, elaborates Curry terms into Church terms, and normalizes typable terms.
 7. [`lambda_calculus.inhabitation`](lambda_calculus/inhabitation.qvr.md) decides inhabitation by uniform proof search.
 8. [`lambda_calculus.models`](lambda_calculus/models.qvr.md) gives set models and satisfaction.
 
-This module reads the calculus as two logics, `Church` and `Curry`, and gives erasure and elaboration as translations
-of proofs between them.
+This module reads the calculus as two logics, `Church` and `Curry`, and gives erasure and elaboration as translations of proofs between them. The imports below re-export the eight modules and open them.
 
 ```qvr
 import std.data as D
@@ -57,13 +47,9 @@ open SetModels
 
 ## Two logics
 
-`Logic(P)` is the calculus read as a logic, with the proofs and checker of a discipline `P`: formulas are types,
-contexts are lists of types, the verdict is the outcome of inhabitation search, and the models are set models. Search
-decides inhabitation, so a verdict is refuted exactly when search finds nothing. The witness of a verdict is the term
-found, as a proof of the discipline. The checker of each discipline shares no code with search.
+`Logic(P)` is the calculus read as a logic, with the proofs and the checker of a discipline `P`. Formulas are types, contexts are lists of types, a verdict is the outcome of inhabitation search, and the models are set models, whose value for a type is its size when the model gives it one. Search decides inhabitation, so a verdict either holds or is refuted, and it is refuted exactly when search finds nothing. The witness of a verdict that holds is the term found, which `proof_of` converts to a proof of the discipline. The context operations `single`, `weakenings` and `cuts` are those of `L.ListContexts`.
 
-- `Church` takes annotated terms as proofs and checks them with `Checking.checks`.
-- `Curry` takes bare terms as proofs and checks them with `Typing.has_type`.
+A `Discipline` supplies `check` and `proof_of`. `ChurchDiscipline` takes annotated terms as proofs, checks them with `PureChecking.checks` and returns a found term unchanged. `CurryDiscipline` takes bare terms as proofs: its `check` refuses a term with any annotation and otherwise calls `Pure.has_type`, and its `proof_of` erases the found term. `Church` and `Curry` are `Logic` applied to these two disciplines, and both are stated without constants. The checker of each discipline shares no code with search, so the agreement between them that the tests examine is not built in.
 
 ```qvr
 #! Which terms are proofs, how they are checked, and how a found Church term
@@ -164,9 +150,7 @@ export module Curry = Logic(CurryDiscipline)
 
 ## Erasure and elaboration
 
-Erasure translates a Church proof of $\Gamma \vdash A$ into a Curry proof of the same judgment. Elaboration
-translates a Curry proof back, and refuses a term that has no type, or not the goal type, with the reason. Both leave
-types and contexts unchanged.
+`Erase` translates a Church proof of $\Gamma \vdash A$ into a Curry proof of the same judgment, and it never fails. `Elaborate` translates a Curry proof back with `Pure.elaborate`. It refuses a term that has no type, or that does not have the goal type, and returns the reason as a `Problem` of [`lambda_calculus.unification`](lambda_calculus/unification.qvr.md). Both leave types and contexts unchanged.
 
 ```qvr
 #! Erasure, from Church proofs to Curry proofs.
@@ -205,10 +189,13 @@ export module Elaborate
 
 ## Tests
 
-The laws of entailment hold for both logics on sample judgments, search agrees with each checker, and what search
-proves is satisfied in set models. Peirce's law separates set models from proofs. The remaining tests check what is
-refused: a bare term as a Church proof, an untypable term in elaboration and typed normalization, a type variable
-read as a placeholder, and a model that does not size a type.
+The tests apply the law checkers of `logic` to five sample types, seven sample judgments and three set models. Each claim below is thus a claim about those samples.
+
+Reflexivity holds for both logics on the sample types, monotonicity holds for `Church` when modus ponens is weakened by each sample type, and transitivity holds for `Curry` on two cuts. Search agrees with the checker of each logic on the seven judgments. `Church` search proves the first five (modus ponens, the constant function, the swap of a product, currying and truth) and refutes $a \vdash b$ and Peirce's law, and no verdict both holds and is refuted.
+
+What search proves is satisfied in each of the three models. The completeness checker fails on exactly one judgment, Peirce's law, which the three models satisfy and search does not prove, so set models satisfy more than the calculus proves. A model that does not size $b$ gives $a \to b$ no value, and the soundness checker reports the judgment as undecided in that model.
+
+The remaining tests concern the two disciplines. `Curry` accepts the bare S combinator at its type and `Church` refuses it. Elaborating S gives a term that `Church` accepts and `Curry` refuses, and whose erasure is S. Erasure preserves the five proofs that search finds, and elaboration preserves their erasures together with S. Elaborating the self-application $\lambda x.\, x\, x$ at $a \to a$ is refused with `Cyclic`.
 
 ```qvr
 module ChurchLaws = L.Laws(Church, Church)

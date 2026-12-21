@@ -3,19 +3,19 @@ title: "Set models of the typed lambda calculus"
 description: "Finite set models that interpret types by the sizes of sets, with satisfaction of a typing judgment and no value for a type the model does not size."
 ---
 
-A set model gives each base type and type variable a finite set, of which only the size matters, and interprets
-$A \to B$ as the functions from $A$ to $B$, $A \times B$ as pairs and $\mathbf{1}$ as a one-element set:
+Which judgments hold when types are read as finite sets? A set model gives each base type and each type variable a finite set, of which only the size matters. It interprets $A \to B$ as the set of functions from $A$ to $B$, $A \times B$ as the set of pairs and $\mathbf{1}$ as a one-element set:
 
 $$
 |A \to B| = |B|^{|A|}, \qquad |A \times B| = |A|\,|B|, \qquad |\mathbf{1}| = 1.
 $$
 
-A type with a base type or type variable that the model does not list has no value in it. $\Gamma \vdash A$ is
-satisfied in a model when there is a function from the product of the premises to $A$, that is, when some premise is
-empty or $A$ is not. Every provable judgment is satisfied in every set model. The converse fails: Peirce's law
-$((a \to b) \to a) \to a$ is satisfied in every set model and has no proof.
+`Sized(bases, variables)` lists the sizes of the base types and of the type variables, in that order. A type that contains a base type or a type variable that the model does not list has no value in it, and `cardinality` returns `None` for such a type. The module does not check that the listed sizes are nonnegative.
 
-`cardinality` recurses on the type. Premises are read with the standard library's `map`, `find` and `any`.
+$\Gamma \vdash A$ is satisfied in a model when there is a function from the product of the premises to $A$, that is, when some premise is empty or $A$ is not. `satisfied` returns `L.Satisfied` or `L.Unsatisfied` by that criterion, and `L.NoValue` when the conclusion or any premise has no value.
+
+Every provable judgment is satisfied in every set model that gives its types a value. The converse fails: Peirce's law $((a \to b) \to a) \to a$ is satisfied in every such model and has no proof. The tests of [`lambda_calculus`](../lambda_calculus.qvr.md) check both statements on its sample judgments and three models.
+
+`cardinality` is a structural recursion on the type, and it computes a power as a product of copies of the base, so that $0^0 = 1$. `satisfied` reads the premises with the standard library's `map`, `find` and `any`.
 
 ```qvr
 import std.data as D
@@ -99,9 +99,7 @@ where
 
 ## Tests
 
-$a \to b$ with two elements in $a$ and three in $b$ has nine elements, $a \times \mathbf{1}$ two, and a type with an
-unsized base type has none. A judgment with an empty premise is satisfied whatever its conclusion, and a judgment with
-an unsized premise has no value.
+The tests use a model in which $a$ has two elements, $b$ three and $z$ none. In it $a \to b$ has nine elements and $a \times \mathbf{1}$ two, and $c \to a$ has no value, since the model does not list $c$. The judgment $z \vdash z$ is satisfied because its premise is empty, $a \vdash z$ is unsatisfied, and $c \vdash a$ has no value.
 
 ```qvr
 define two_three() : Sizes !{} =

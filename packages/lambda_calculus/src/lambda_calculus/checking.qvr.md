@@ -3,8 +3,7 @@ title: "Checking Church terms"
 description: "The type of a term whose binders are all annotated, computed by structural recursion, or the reason it has none."
 ---
 
-A Church term has every binder annotated, and its type in a context is computed by recursion on the term, with no
-unification. The rules are
+What type does a fully annotated term have, and when it has none, which rule fails? A Church term has every binder annotated, so its type in a context is a function of the term and can be computed by recursion on the term, with no unification. The rules for variables, abstractions, applications and the first projection are
 
 $$
 \frac{\Gamma(x) = A}{\Gamma \vdash x : A} \qquad
@@ -13,14 +12,13 @@ $$
 \frac{\Gamma \vdash M : A \times B}{\Gamma \vdash \pi_1 M : A}
 $$
 
-and likewise for constants, pairs, the second projection and $\star : \mathbf{1}$, over the syntax of
-[`lambda_calculus.syntax`](syntax.qvr.md). A context lists the types of the bound variables, innermost first.
-`type_of` returns the type or the reason there is none, and `checks` compares the type with a goal.
+and the rules for constants, pairs, the second projection and $\star : \mathbf{1}$ are analogous, over the syntax of [`lambda_calculus.syntax`](syntax.qvr.md). A context lists the types of the bound variables, innermost first, so that the de Bruijn index $i$ selects its entry at position $i$.
 
-The rules are those of a typing judgment, and QVR can state them as a `judgment` over the syntax. A judgment runs on
-the host, through `Program.judgments`, and no QVR computation can call it, so the checker that the logics of
-[`lambda_calculus`](../lambda_calculus.qvr.md) call from QVR is the structural recursion below. Each of its cases is
-the rule for one constructor, and a rejection names the rule that failed.
+`Checking(Sig)` takes the types of constants from a `Constants` module `Sig`. Its `type_of` returns the type of a term or a `Rejection`, and its `checks` holds when `type_of` succeeds with a type equal to the goal. `PureChecking` is `Checking(NoConstants)`.
+
+A `Rejection` identifies the premise that failed. `Unbound(i)` reports an index outside the context, `Unlisted(c)` a constant to which `Sig` gives no type, and `Unannotated` a binder whose annotation is omitted. `NotFunction(A)` reports a term of type $A$ in function position when $A$ is not an arrow, `ArgumentMismatch(A, B)` an argument of type $B$ where the domain is $A$, and `NotProduct(A)` a projection from a term whose type $A$ is not a product. When both parts of an application or of a pair are rejected, `type_of` returns the rejection of the left part.
+
+These are the rules of a typing judgment, and QVR can state them as a `judgment` over the syntax. But a compiled judgment runs on the host, through `Program.judgments`, and cannot be called from a QVR computation. Since the logics of [`lambda_calculus`](../lambda_calculus.qvr.md) call their checker from QVR, the checker is the structural recursion below, with one case for the rule of each constructor.
 
 ```qvr
 import std.data as D
@@ -127,8 +125,7 @@ export module PureChecking = Checking(NoConstants)
 
 ## Tests
 
-A self-application has no type, a projection needs a pair, an argument must have the domain type, a variable must be
-bound, and a constant must be listed. Each rejection says which.
+The first test checks one term for each of five rejections. The annotated self-application $\lambda x{:}a.\, x\, x$ is rejected with `NotFunction(a)`, a projection from an abstraction with `NotProduct`, the application of the identity on $a$ to the identity on $b$ with `ArgumentMismatch`, a free variable with `Unbound(0)`, and a constant under `NoConstants` with `Unlisted("c")`. `Unannotated` is not among them. The second test checks that the annotated identity on $e$ has the type $e \to e$ and does not have the type $e$.
 
 ```qvr
 define church_rejections() : Bool !{} =

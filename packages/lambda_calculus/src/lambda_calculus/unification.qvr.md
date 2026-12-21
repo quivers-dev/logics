@@ -3,29 +3,17 @@ title: "Unification of types"
 description: "Types with inference variables, idempotent substitutions, and the most general unifier of two types with an occurs check."
 ---
 
-Type inference for terms without annotations, in [`lambda_calculus.typing`](typing.qvr.md), reduces typing to
-equations between types and solves them by unification. This module gives the types that inference works with and
-their unification, over the types of [`lambda_calculus.syntax`](syntax.qvr.md).
+Which assignment of types to unknowns makes two types equal, when some of their parts are not yet known? Type inference for terms with omitted annotations, in [`lambda_calculus.typing`](typing.qvr.md), gives each unknown type an *inference variable* $?n$, reads equations between types off the typing rules, and solves them by unification in the sense of [Robinson (1965)](https://doi.org/10.1145/321250.321253). This module defines the types that inference works with, substitutions for inference variables and the unifier, over the types of [`lambda_calculus.syntax`](syntax.qvr.md).
 
-A term with omitted annotations is typed by inference: each omitted binder, application and projection gets an
-*inference variable* $?n$ for its unknown type, the typing rules give equations between types, and unification
-([Robinson, 1965](https://doi.org/10.1145/321250.321253)) solves them. Inference variables are a separate constructor
-of `Inferred`, the family of types during inference, so they are distinct from every type variable by construction.
-A type variable of the context, the goal or a constant becomes `Rigid` and unifies only with itself or with an
-inference variable.
+`Inferred` is the family of types during inference. It has one constructor for each type former and a further constructor, `Meta`, for an inference variable. Since `Meta` is a constructor of its own, an inference variable is distinct from every type variable by construction. `lift` embeds a type of the syntax, sending a base type to `Fixed` and a type variable to `Rigid`, and a `Rigid` variable unifies only with itself or with an inference variable. An inference variable is either `Binder(n)`, the type of the $n$-th omitted binder of a term in preorder, or `Fresh(n)`, the $n$-th of the variables that inference introduces at applications and projections.
 
-A substitution binds inference variables to types and is kept *idempotent*: no bound variable occurs in any binding.
-Applying it is a single recursion on the type. `extend` keeps it idempotent: the new binding $?n \mapsto A$ has $A$
-already resolved and free of $?n$ (the occurs check), and $A$ replaces $?n$ in every earlier binding.
+A `Solution` is a substitution that binds inference variables to types, and it is kept *idempotent*: no bound variable occurs in any binding. `resolve` can thus apply it in a single recursion on the type. The unexported `extend` preserves idempotence when it adds a binding $?n \mapsto A$, since its callers pass an $A$ that is already resolved and free of $?n$ (the occurs check), and it replaces $?n$ by $A$ in every earlier binding.
 
-Unification is not structural. Each call either binds an inference variable, which lowers the number of unbound
-inference variables, or recurses on the immediate parts of two resolved types, which lowers their size and binds
-nothing; the pair (unbound variables, size) decreases lexicographically, so unification terminates.
+`unify(a, b, s)` returns an extension of `s` under which `a` and `b` resolve to the same type, or a `Problem`. `Clash(A, B)` reports two resolved types whose outermost constructors or names differ, and `Cyclic(n, A)` reports that $?n$ would be bound to a type $A$ that contains it. The other two constructors of `Problem`, `FreeVariable` and `UnknownConstant`, are returned by inference and never by `unify`. The algorithm is the standard one for first-order terms, whose result is a most general unifier. The tests below check that the result unifies, and they do not check that it is most general.
 
-The standard library's `std.syntax.types` unifies the simple types of `std.syntax.lambda`, whose unknowns are named
-types of that syntax. The unknowns here are a separate family, numbered by where inference creates them, and the type
-variables of a term are rigid constants that unify only with themselves, so the two cannot share one unifier. The
-functions below recurse on the types they are given.
+Unification is not a structural recursion, since the second recursive call on a pair of arrows or of products runs under the substitution that the first call returns. Each call either binds an inference variable, which lowers the number of unbound inference variables, or recurses on the immediate parts of two resolved types, which lowers their size and binds nothing. The pair of the number of unbound variables and the size thus decreases lexicographically, and so unification terminates.
+
+The standard library's `std.syntax.types` unifies the simple types of `std.syntax.lambda`, whose unknowns are named types of that syntax. The unknowns here are a separate family, numbered by where inference creates them, and the type variables of a term are rigid constants that unify only with themselves. The two thus cannot share one unifier, and the functions below are recursions on `Inferred`.
 
 ```qvr
 import std.data as D
@@ -202,8 +190,9 @@ where
 
 ## Tests
 
-A unifier makes the two types equal, which the property checks on pairs of generated types. The occurs check refuses
-to bind a variable to a type that contains it, and two rigid type variables with different names clash.
+The property checks, on 500 generated pairs of types, that whenever `unify` succeeds from the empty substitution the two types resolve to equal types. A generated pair that does not unify passes without further check, so the property bears on the unifiable pairs among those generated.
+
+The first test checks each refusal on one instance: binding $?0$ to $?0 \to e$ is `Cyclic`, and the rigid variables `u0` and `u1` give a `Clash`. The second test unifies $?x \to ?y$ with $?y \to e$ and checks that $?x$ resolves to $e$. This requires the later binding of $?y$ to have been substituted into the earlier binding of $?x$, which is what idempotence demands of a chain of bindings.
 
 ```qvr
 define equalizes(a : Inferred, b : Inferred) : Bool !{} =

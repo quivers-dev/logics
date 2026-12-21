@@ -3,22 +3,13 @@ title: "Inhabitation by uniform proof search"
 description: "A decision procedure for whether a type is inhabited in a context, which returns a Church term of the type when there is one."
 ---
 
-Read as a logic, $\Gamma \vdash A$ holds when some term has type $A$ in $\Gamma$. `inhabit` searches for a Church term
-by *uniform proofs* ([Miller, Nadathur, Pfenning and Scedrov, 1991](https://doi.org/10.1016/0168-0072(91)90068-W)): a
-goal $A \to B$ is proved by a binder, $A \times B$ by a pair and $\mathbf{1}$ by $\star$, and an atomic goal by a
-hypothesis followed by a *spine* of eliminations (applications to proved arguments, and projections) that ends in the
-goal. Uniform proofs are complete for the intuitionistic logic of $\to$, $\times$ and $\mathbf{1}$.
+Is there a term of type $A$ in a context $\Gamma$, and if so, which? Read as a logic, $\Gamma \vdash A$ holds when some term has type $A$ in $\Gamma$. `inhabit` searches for a Church term by *uniform proofs* in the sense of [Miller, Nadathur, Pfenning and Scedrov (1991)](https://doi.org/10.1016/0168-0072(91)90068-W). A goal $A \to B$ is proved by a binder, $A \times B$ by a pair and $\mathbf{1}$ by $\star$. An atomic goal, which is a base type or a type variable, is proved by a hypothesis followed by a *spine* of eliminations (applications to proved arguments, and projections) that ends in the goal. Uniform proofs are complete for the intuitionistic logic of $\to$, $\times$ and $\mathbf{1}$.
 
-A branch of the search that meets a goal it is already pursuing in a context with the same set of types is
-abandoned. This loses no proof: the shortest proof never repeats a judgment along a branch, since the proof of the lower occurrence could replace that of the upper one. Every type in a context or goal on a branch is a subformula of the judgment searched, so
-there are finitely many such judgments; each call adds a new one to the branch, and the number not yet on it
-decreases. The search thus terminates, and decides inhabitation.
+A branch of the search that meets a goal it is already pursuing, in a context with the same set of types, is abandoned. This loses no proof, since a shortest proof never repeats a judgment along a branch: the proof of the lower occurrence could replace that of the upper one. Every type in a context or goal on a branch is a subformula of the judgment searched, so there are finitely many such judgments. Each call adds one of them to the branch, and so the number not yet on it decreases. The search thus terminates, and it decides inhabitation.
 
-The search is a recursion over goals and the spines of hypotheses, and it returns the term it finds. A QVR deduction
-over judgments $\Gamma \vdash A$ would derive the same items, but its items are the judgments reachable from one
-runtime goal, and recovering a Church term from a derivation needs the proof witnesses of premise-free rules, which
-Quivers 0.91.0 does not give (draft pull request #552). The search stays a recursion until both are available.
-`member_type`, `subset` and `repeated` are the standard library's `any` and `all`.
+`inhabit(ctx, goal, seen)` takes a context, innermost first, a goal, and the judgments already on the branch, for which a caller passes the empty list. It returns `Found(t)`, where `t` is a term with every binder annotated, or `Empty`. For an atomic goal it tries the hypotheses from the innermost outward and returns the first term it finds.
+
+The search is a recursion over goals and the spines of hypotheses, and it returns the term it finds. A QVR deduction over judgments $\Gamma \vdash A$ would derive the same items. But the items of such a deduction are the judgments reachable from a goal that is known only at run time, and recovering a Church term from a derivation needs a proof witness for each rule without premises, such as the rule for $\mathbf{1}$. I thus state the search as a recursion. `member_type`, `subset` and `repeated` are defined with the standard library's `any` and `all`.
 
 ```qvr
 import std.data as D
@@ -160,9 +151,9 @@ define follow(ctx : D.List[Lambda.Type], head : Lambda.Term, spine : D.List[Elim
 
 ## Tests
 
-Search proves $a \to a$ and $(a \times b) \to (b \times a)$, with terms the Church checker accepts, and finds nothing
-for $a \to b$ or for Peirce's law $((a \to b) \to a) \to a$. The search for Peirce's law meets its own goal again on a
-branch, which the loop check abandons.
+The test checks four judgments. Search finds terms for $a \to a$ and for $(a \times b) \to (b \times a)$, and the test checks that both terms are fully annotated. That the Church checker accepts what search finds is tested in [`lambda_calculus`](../lambda_calculus.qvr.md), through the agreement law of `logic`.
+
+Search finds nothing for $a \to b$ or for Peirce's law $((a \to b) \to a) \to a$. In the search for Peirce's law, the only hypothesis that ends in $a$ is $(a \to b) \to a$, which needs an argument of type $a \to b$, and with $a$ added to the context no hypothesis has a spine that ends in $b$. None of the four judgments repeats a goal along a branch, so the test does not exercise the loop check.
 
 ```qvr
 define church_types(ctx : D.List[Lambda.Type], goal : Lambda.Type) : Bool !{} =

@@ -3,28 +3,19 @@ title: "Reduction and bounded normalization"
 description: "Leftmost outermost reduction from the oriented equations of the syntax, normalization under a bound for any term, and normalization of terms known to terminate."
 ---
 
-One step of reduction contracts a redex:
+How can a term be normalized when reduction may not end? One step of reduction contracts a redex by one of three rules:
 
 $$
 (\lambda x.\, M)\, N \to M[N/x], \qquad \pi_1 \langle M, N \rangle \to M, \qquad \pi_2 \langle M, N \rangle \to N.
 $$
 
-These rules are the oriented equations of [`lambda_calculus.syntax`](syntax.qvr.md), and `step` is the
-`Lambda.Term.step` the compiler generates from them, which contracts the leftmost outermost redex. On an untyped term,
-repeated steps need not end: $\Omega = (\lambda x.\, x\, x)\, (\lambda x.\, x\, x)$ steps to itself. Two normalizers
-guard against this.
+These rules are the oriented equations of [`lambda_calculus.syntax`](syntax.qvr.md). `step` wraps the `Lambda.Term.step` that the compiler generates from them, which contracts the leftmost outermost redex, and returns `None` when the term has no redex. On an untyped term, repeated steps need not end: $\Omega = (\lambda x.\, x\, x)\, (\lambda x.\, x\, x)$ steps to itself. The package thus has two normalizers, one that is bounded and one that is restricted to typable terms.
 
-- `reduce(n, M)` takes at most $n$ steps and says whether it reached a normal form. It folds over a budget of $n$
-  steps, and stops stepping once the term is normal. Leftmost outermost reduction reaches the normal form of every
-  term that has one, given enough steps.
-- `Typing.normalize(Γ, M)` in [`lambda_calculus.typing`](typing.qvr.md) first infers a type for $M$ and refuses a
-  term without one. It then calls `normal_form`, the generated `Lambda.Term.normalize`. Every typable term is strongly
-  normalizing, so the steps it takes end. Strong normalization of the simply typed lambda calculus is the theorem of
-  [Tait (1967)](https://doi.org/10.2307/2271658); his method of reducibility extends to products and the unit type,
-  and it covers Curry terms, since a Curry typing with type variables is a typing with base types. Constants have no
-  reduction rules here, so they do not affect it.
+`reduce(n, M)` takes at most $n$ steps. It returns `Reached(N)` when it arrives at a normal form $N$, and `Unfinished(N)` when the steps run out at a term $N$ that still has a redex. It folds over a budget of $n$ steps and stops stepping once the term is normal. Leftmost outermost reduction reaches the normal form of every term that has one, given enough steps. This is a standard property of the strategy, which the tests below illustrate on single terms.
 
-`normal_form` is therefore exported only for callers that have established termination, as `Typing.normalize` does.
+`Typing.normalize(Γ, M)` in [`lambda_calculus.typing`](typing.qvr.md) first infers a type for $M$ and refuses a term without one. It then calls `normal_form`, which is the generated `Lambda.Term.normalize` and has no bound. Every typable term is strongly normalizing, so the steps it takes end. Strong normalization of the simply typed lambda calculus is established by the reducibility method of [Tait (1967)](https://doi.org/10.2307/2271658), which extends to products and the unit type. It covers Curry terms, since a Curry typing with type variables is a typing with base types, and constants do not affect it, since they have no reduction rules here.
+
+`normal_form` does not return on a term without a normal form. It is exported for callers that have established termination, as `Typing.normalize` does.
 
 ```qvr
 import std.data as D
@@ -81,10 +72,9 @@ export define normal_form(t : Lambda.Term) : Lambda.Term !{} =
 
 ## Tests
 
-$\Omega$ has no normal form, so a bounded reduction stops at $\Omega$ itself. $(\lambda x.\, c)\, \Omega$ has a normal
-form, which leftmost outermost reduction reaches, since it contracts the outer redex and discards $\Omega$. The term
-$\pi_1 \langle K\, y\, x, \star \rangle$, with $K = \lambda x.\, \lambda y.\, x$, needs more than one step to reach $y$.
-The property checks that a reduction reported as reaching a term has reached a normal form.
+The tests use four terms. $\Omega$ has no normal form, and `reduce` with a budget of 50 is `Unfinished` at $\Omega$ itself. $(\lambda x.\, c)\, \Omega$ has the normal form $c$, which `reduce` reaches within five steps, since the leftmost outermost step contracts the outer redex and discards $\Omega$. The term $\pi_1 \langle K\, y\, x, \star \rangle$, with $K = \lambda x.\, \lambda y.\, x$, reaches $y$ within ten steps and is `Unfinished` after one. A variable is `Reached` with a budget of zero.
+
+The property checks, on 300 generated terms with a budget of eight steps, that a term reported as `Reached` has no further step.
 
 ```qvr
 define omega() : Lambda.Term !{} =

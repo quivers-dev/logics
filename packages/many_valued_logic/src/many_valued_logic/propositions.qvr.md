@@ -59,6 +59,12 @@ export define value_at[n : Nat](x : Partial[n], w : Int) : M.Kleene !{} =
     let (defined, truth) = x
     decode(defined[w], truth[w])
 
+#! The pair with the same definedness and with truth cleared wherever the
+#! proposition is undefined, so that truth implies definedness.
+export define normalize[n : Nat](x : Partial[n]) : Partial[n] !{} =
+    let (d, t) = x
+    return (d, for w : Fin n. d[w] && t[w])
+
 #! The partial proposition with the value `v` at every world.
 export define everywhere[n : Nat](v : M.Kleene) : Partial[n] !{} =
     let (d, t) <- encode(v)
@@ -351,6 +357,22 @@ define round_trip(v : M.Kleene) : Bool !{} =
 
 property "every value has one encoding, with truth inside definedness" forall (v : M.Kleene) =
     expect round_trip(v)
+
+# The encoding of the decoded pair keeps the definedness and clears truth
+# outside it.
+define normalized_round_trip(d : Bool, t : Bool) : Bool !{} =
+    let v <- decode(d, t)
+    let (d2, t2) <- encode(v)
+    return d2 == d && t2 == (d && t) && ((not t2) || d2)
+
+property "encoding a decoded pair normalizes it" forall (d : Bool, t : Bool) =
+    expect normalized_round_trip(d, t)
+
+test "normalize identifies the two encodings of an undefined world" =
+    expect normalize[1](([false], [true])) == normalize[1](([false], [false]))
+    expect normalize[1](([false], [true])) == ([false], [false])
+    expect normalize[2](([true, false], [true, true])) == ([true, false], [true, false])
+    expect normalize[1](([true], [true])) != normalize[1](([true], [false]))
 
 test "the lifted disjunction is the De Morgan dual of the lifted conjunction" =
     expect StrongAgreement.disjunction() == StrongAgreement.dual()

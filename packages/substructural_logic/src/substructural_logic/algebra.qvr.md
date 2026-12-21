@@ -3,22 +3,17 @@ title: "Structural laws and residuation"
 description: "Checks structural equations, two-sided residuation and unary adjunction in finite models, including a noncommutative product of subsets."
 ---
 
-When does the denotation of an antecedent depend on its bracketing? Let $x \circ y$ denote the combination of
-two sister constituents. Associativity makes the bracketing immaterial, while commutativity allows the sisters
-to exchange places. The two requirements are independent. We first state them as equations and then ask how
-the product relates to the divisions of the [Lambek calculus](lambek.qvr.md).
+When does the denotation of an antecedent depend on its bracketing, and when on the order of its parts? Let $x \circ y$ denote the combination of two sister constituents. Associativity makes the bracketing immaterial and commutativity lets the sisters exchange places, and neither requirement implies the other. This module states the two requirements as equational theories, checks finite models that separate them, and then relates the product to the two divisions of the [Lambek calculus](lambek.qvr.md) by residuation.
+
+The theories here describe denotations. The sequent calculi with the same names are built in [`substructural_logic.sequents`](sequents.qvr.md), where association and exchange are laws added to a calculus and not equations on a carrier.
 
 ## Four theories of combination
 
-In $\mathbf{NL}$ the product satisfies no stipulated equation. Both extensions use the same operation, so
-their sum $\mathbf{LP}$ has one product and two equations. Each view carries a law into the sum. A model of
-the sum thus yields a model of each summand by forgetting a law.
+The theory `NL` has one sort and one binary operation, `fork`, which satisfies no equation. `NLP` includes `NL` and adds exchange, and `L` includes `NL` and adds association with the order of the leaves fixed. Since both extensions use the same operation, their sum `LP = L + NLP over NL` has one product and two equations. The views `l_into_lp` and `nlp_into_lp` send each summand into the sum, and so a model of `LP` yields a model of each summand as its reduct along the corresponding view. `Intersection` interprets `fork` as Boolean conjunction, and `Associative` and `Commutative` are its two reducts.
 
-A converse claim would be stronger. For instance, the product $x \circ y = x$ on two elements is associative,
-but a model with this product cannot acquire exchange while keeping its operation. The checker can use
-the model of subsets below to refute conservativity of the extension by exchange. For association it finds a countermodel
-of size two by bounded search. The Boolean operation $x \circ y = \neg(x \wedge y)$ commutes, though it fails associativity when
-$x = y = 1$ and $z = 0$.
+The converse does not hold, since a model of one summand need not expand to a model of the sum. For instance, the product $x \circ y = x$ on two elements is associative, but a model with this product cannot acquire exchange while keeping its operation. Neither inclusion of `NL` is declared conservative. The annotation `[search=2]` asks the checker to enumerate the models of `NL` with at most two elements and to record one that has no expansion, as the [reference for theories](https://quivers.dev/reference/qvr/theories/) describes. For the extension by exchange the checker can also use the model of subsets declared at the end of this module, and for association it finds a countermodel of size two by the bounded search.
+
+The Boolean operation $x \circ y = \neg(x \wedge y)$ separates the two laws in the other direction. It is commutative, and it fails associativity at $x = y = 1$ and $z = 0$, where $(x \circ y) \circ z = 1$ and $x \circ (y \circ z) = 0$. The declaration of `CommutativeOnly` below makes the checker verify exchange for this operation at every assignment, and the test evaluates the two bracketings at the assignment just given.
 
 ```qvr
 #! A binary operation on the denotations of antecedents.
@@ -81,9 +76,9 @@ test "exchange alone allows distinct bracketings" =
 
 ## Units and marked exchange
 
-The unit can be added independently. Marked exchange allows a bracketed constituent to cross its sister in
-either direction. A grammar that permits just one direction needs a directed postulate. The equation below
-would license both. An interpretation of the bracket by the identity gives a model whenever exchange holds.
+`Unital` adds a two-sided unit, `empty`, to `NL`, independently of either structural law. `MarkedExchange` adds a unary operation, `mark`, and one equation, which lets a marked constituent exchange places with its sister. The equation licenses movement in both directions, so a grammar that permits only one direction needs a directed postulate of the kind the [sequent calculi](sequents.qvr.md) provide.
+
+The two models below interpret both theories over the Booleans. `UnitWitness` takes conjunction as the product and `true` as its unit. `MarkWitness` interprets the mark as the identity, which gives a model of `MarkedExchange` whenever the product is commutative, as conjunction is.
 
 ```qvr
 #! A two-sided unit for the binary operation.
@@ -122,17 +117,16 @@ model MarkWitness of MarkedExchange
 
 ## Residuation
 
-Write $x \leq y$ for $x \wedge y = x$. The two divisions satisfy
+Write $x \leq y$ for $x \wedge y = x$, the order that a meet operation induces. The product and the two divisions are residuated when, for all $x$, $y$ and $z$,
 
 $$
 y \leq x \backslash z \quad\Longleftrightarrow\quad x \circ y \leq z
 \quad\Longleftrightarrow\quad x \leq z/y.
 $$
 
-For fixed $x$, multiplication on the left and $x \backslash {-}$ form an adjoint pair. Monotonicity and the
-unit and counit inequalities suffice. For instance, if $x \circ y \leq z$, then
-$y \leq x \backslash (x \circ y) \leq x \backslash z$. Conversely, if $y \leq x \backslash z$, then
-$x \circ y \leq x \circ (x \backslash z) \leq z$. The other pair follows by fixing $y$.
+An equational theory cannot state these biconditionals directly, and so `Residuated` states inequalities that imply them. For fixed $x$, multiplication on the left by $x$ and $x \backslash {-}$ form an adjoint pair as soon as both are monotone and the unit and counit inequalities hold. For instance, if $x \circ y \leq z$, then $y \leq x \backslash (x \circ y) \leq x \backslash z$ by the unit and monotonicity. Conversely, if $y \leq x \backslash z$, then $x \circ y \leq x \circ (x \backslash z) \leq z$ by monotonicity and the counit. The pair for the other division follows in the same way with $y$ fixed.
+
+`MeetOrder` below is the theory of a meet semilattice, and `Residuated` adds the product, `under` for $x \backslash z$ and `over` for $z / y$. Each of its eight equations writes one inequality $s \leq t$ as $s \wedge t = s$. The model `Two` interprets the product as Boolean conjunction and the two divisions as implication, and the checker verifies the eight equations at every assignment of Booleans.
 
 ```qvr
 #! The order induced by a meet operation.
@@ -181,8 +175,9 @@ model Two of Residuated
 
 ## Unary modalities
 
-The same argument applies to the unary pair $\Diamond$ and $\Box^\downarrow$. In the two-element model
-below the bracket and its right adjoint both act as the identity.
+The same argument applies to the unary pair $\Diamond$ and $\Box^\downarrow$. The theory `Modal` below states that both are monotone, that $x \leq \Box^\downarrow \Diamond x$ and that $\Diamond \Box^\downarrow x \leq x$. In the two-element model `Transparent` the diamond and its right adjoint both act as the identity.
+
+The view `structural` at the end of the block reads the operation of `NL` as the product of a residuated structure. `Combinations` is the reduct of `Two` along it, which makes Boolean conjunction a declared model of `NL`.
 
 ```qvr
 #! A unary adjunction on a meet semilattice.
@@ -212,10 +207,9 @@ model Combinations = reduct Two along structural
 
 ## A product that distinguishes the divisions
 
-Consider the subsets of $\{l,r\}$ with the product induced by left projection on points. If $Y$ is empty,
-$X \circ Y$ is empty. Otherwise $X \circ Y = X$. Thus $X \backslash Z$ is the whole set if $X \subseteq Z$
-and the empty set otherwise, while $Z/Y$ is the whole set if $Y$ is empty and $Z$ otherwise. The model
-checks the two adjunctions at every assignment to the four subsets.
+Since conjunction is commutative, the two divisions coincide in `Two`. To separate them, consider the subsets of $\{l, r\}$ with the product induced by left projection on points. If $Y$ is empty then $X \circ Y$ is empty, and otherwise $X \circ Y = X$. Thus $X \backslash Z$ is the whole set if $X \subseteq Z$ and the empty set otherwise, while $Z/Y$ is the whole set if $Y$ is empty and $Z$ otherwise.
+
+The block below writes the four subsets as the constructors of `Region` and declares `Projection`, the model of `Residuated` with these operations. The checker verifies the eight equations of `Residuated`, and with them the two adjunctions, at every assignment of the four subsets. `ProjectionProduct` is the corresponding model of `NL`, and `AssociativeOnly` declares the same product a model of `L`. The test evaluates the product at $\{l\}$ and $\{r\}$ in both orders, where the results differ, and evaluates each division once at these arguments.
 
 ```qvr
 family Region : Type deriving (Eq, Show)

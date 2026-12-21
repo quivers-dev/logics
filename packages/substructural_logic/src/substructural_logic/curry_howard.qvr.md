@@ -3,26 +3,21 @@ title: "Proofs as terms"
 description: "Reads a certificate of the sequent calculi as a Church lambda term, with types that forget slash direction and mode."
 ---
 
-Under the [Curry-Howard correspondence](https://ncatlab.org/nlab/show/propositions+as+types), each rule of a Lambek
-calculus is an operation on lambda terms, so that a proof of $A_1, \dots, A_n \vdash C$ determines a term of type $C$
-in the variables $x_1 : A_1, \dots, x_n : A_n$ ([van Benthem, 1991](https://doi.org/10.1016/S0049-237X(09)X7024-2)).
-This module computes that term, as a Church term of the [simply typed lambda calculus](https://github.com/quivers-dev/logics/blob/main/packages/lambda_calculus/src/lambda_calculus.qvr.md),
-for a certificate of the [sequent calculi](sequents.qvr.md). It is generic in the language of formulas, and needs only
-a type for each atom.
+What does a derivation compute? Under the [Curry-Howard correspondence](https://ncatlab.org/nlab/show/propositions+as+types), each rule of a Lambek calculus is an operation on lambda terms, so that a proof of $A_1, \dots, A_n \vdash C$ determines a term of type $C$ in the variables $x_1 : A_1, \dots, x_n : A_n$ ([van Benthem, 1991](https://doi.org/10.1016/S0049-237X(09)X7024-2)). This module computes that term for a certificate of the [sequent calculi](sequents.qvr.md), as a Church term of the [simply typed lambda calculus](https://github.com/quivers-dev/logics/blob/main/packages/lambda_calculus/src/lambda_calculus.qvr.md). It is generic in the language of formulas, and it needs only a type for each atom.
 
 ## Types
 
-A formula's type forgets direction and mode:
+The type of a formula forgets direction and mode. With a type $\tau_0(p)$ given for each atom $p$, the type $\tau(A)$ is defined by
 
 $$
 \tau(p) = \tau_0(p), \quad \tau(A/B) = \tau(B \backslash A) = \tau(B) \to \tau(A), \quad
 \tau(A \bullet B) = \tau(A \wedge B) = \tau(A) \times \tau(B), \quad \tau(\mathbf{1}) = \mathbf{1}, \quad
-\tau(\Diamond A) = \tau(\Box^{\downarrow} A) = \tau(A),
+\tau(\Diamond A) = \tau(\Box^{\downarrow} A) = \tau(A).
 $$
 
-with $\tau_0$ given for each atom. A disjunction has no type in a calculus without sums, and the translation refuses a
-formula that contains one, or an atom with no type, and names it. An antecedent's types are those of its hypotheses,
-left to right, whatever its bracketing; the hypothesis at position $i$ is the variable with index $i$.
+A disjunction has no type, since the target calculus has no sums. The types of an antecedent are those of its hypotheses, left to right, whatever its bracketing, and the hypothesis at position $i$ is the variable with index $i$.
+
+The block below declares the signature `AtomTypes`, through which a client supplies $\tau_0$, and the family `Untyped`, which lists the reasons a formula or certificate has no term. It then opens the module `CurryHoward(F, A)`. `type_of(a)` returns $\tau(a)$, or `UntypedAtom` or `Disjunction` with the offending subformula. `leaves` lists the hypotheses of an antecedent and `context_types` their types, with the first refusal if any hypothesis has none.
 
 ```qvr
 import std.data as D
@@ -140,8 +135,7 @@ export module CurryHoward(F : SL.Formulas, A : AtomTypes with family Formula = F
 
 ## Term assignment
 
-The interpreter carries a list of terms, one per hypothesis, and each inference transforms the list as it transforms
-the antecedent. The rules for the divisions are abstraction and application,
+The interpreter carries a list of terms, one for each hypothesis, and each inference transforms the list as it transforms the antecedent. The rules for the divisions are abstraction and application,
 
 $$
 \frac{\Gamma \circ x : B \vdash t : A}{\Gamma \vdash \lambda x{:}\tau(B).\, t : A/B}
@@ -149,8 +143,7 @@ $$
 \frac{\Gamma \vdash u : B \qquad \Delta[z : A] \vdash t : C}{\Delta[f : A/B \circ \Gamma] \vdash t[z := f\, u] : C},
 $$
 
-and likewise for $\backslash$, since direction constrains the antecedent and not the term. The product and the meet
-are pairs, the first splitting the context and the second sharing it:
+and likewise for $\backslash$, since direction constrains the antecedent and not the term. The product and the conjunction are both pairs, where the product splits the context and the conjunction shares it:
 
 $$
 \frac{\Gamma \vdash t : A \quad \Delta \vdash u : B}{\Gamma \circ \Delta \vdash \langle t, u \rangle : A \bullet B}
@@ -160,13 +153,9 @@ $$
 \frac{\Delta[x : A_i] \vdash t : C}{\Delta[z : A_1 \wedge A_2] \vdash t[x := \pi_i z] : C}.
 $$
 
-The unit axiom is $\star$, the left rule for the unit discards the unit's term, and the modal rules leave every term
-unchanged. Among the structural rules, association and links change nothing, exchange swaps the terms of two sisters, a
-postulate permutes the terms of the hypotheses it moves, weakening drops the terms of the discarded sister, and
-contraction copies the terms of a subtree. Expansion merges two equal sisters into one, and so needs their two terms to
-be equal; the interpreter refuses it otherwise with `UnequalCopies`.
+The unit axiom is $\star$, the left rule for the unit discards the term of the unit, and the modal rules leave every term unchanged. Among the structural rules, association and links change nothing, exchange swaps the terms of two sisters, a postulate permutes the terms of the hypotheses it moves, weakening drops the terms of the discarded sister, and contraction copies the terms of a subtree. Expansion merges two equal sisters into one, and so it needs their two lists of terms to be equal. The interpreter refuses it otherwise with `UnequalCopies`.
 
-A term's position is the number of hypotheses to the left of it. For the hole of a frame,
+The position of a term is the number of hypotheses to its left. For the hole of a frame, with $|\Gamma|$ the number of hypotheses of $\Gamma$, the position is computed by
 
 $$
 \mathrm{offset}([\ ]) = 0, \qquad
@@ -174,9 +163,9 @@ $$
 \mathrm{offset}(\Delta[\Gamma \circ_m [\ ]]) = \mathrm{offset}(\Delta) + |\Gamma|.
 $$
 
-An abstraction binds a new variable with index 0, so every term already in the list is shifted by one. The interpreter
-recurses on the certificate. It reads a certificate only as far as it needs, and returns `Mismatch` where the list of
-terms does not fit the recorded rule, so it does not by itself check a certificate; `meaning` checks first.
+An abstraction binds a new variable with index 0, and so every term already in the list is shifted by one.
+
+The block below defines three exported functions. `interpret(s, p, env)` computes the term of the certificate `p` for the sequent `s` when the hypotheses denote the terms in `env`. It recurses on the certificate, reads only as much of it as it needs, and returns `Mismatch` where the list of terms does not fit the recorded rule. It thus does not by itself check a certificate. `meaning(calc, s, proof, terms)` does: it returns `HypothesisCount` if the number of terms differs from the number of hypotheses and `InvalidProof` if `Calc.check` rejects the certificate, and only then interprets. `term(premises, proof, conclusion)` interprets a certificate in the variables of its hypotheses after confirming that every formula of the sequent has a type, and it does not run the checker either.
 
 ```qvr
     define offset(frame : Calc.Frame) : Int !{} =
@@ -491,8 +480,7 @@ terms does not fit the recorded rule, so it does not by itself check a certifica
 
 ## Translations
 
-`ToChurch` is the translation as a proof translation into the logic `Church`: a formula goes to its type, an antecedent
-to the list of its hypotheses' types, and a certificate to its term. `ToCurry` composes it with erasure.
+`ToChurch` packages the translation as a proof translation, in the sense of `logic.translation`, into the logic `Church` of the lambda calculus package. A formula goes to its type, an antecedent to the list of the types of its hypotheses, and a certificate to its term. `ToCurry` composes it with the erasure of type annotations.
 
 ```qvr
     family LambekSource : Type = F.Formula
@@ -523,8 +511,7 @@ to the list of its hypotheses' types, and a certificate to its term. `ToCurry` c
 
 ## Tests
 
-The tests use the [Lambek formulas](lambek.qvr.md), with each atom typed by a base type of the same name. A proof of
-$a/b \circ b \vdash a$ has the term $x_0\, x_1$ and one of $b \circ b \backslash a \vdash a$ the term $x_1\, x_0$.
+The tests instantiate the module at the [Lambek formulas](lambek.qvr.md), with each atom typed by a base type of the same name. Each takes the certificate that search finds and compares its term with an expected one. The first test checks that a proof of $a/b \circ b \vdash a$ has the term $x_0\, x_1$ and that one of $b \circ b \backslash a \vdash a$ has the term $x_1\, x_0$.
 
 ```qvr
 family LambekFormula : Type = K.Formula
@@ -586,10 +573,7 @@ test "application is application in either direction" =
     expect applications() == (true, true)
 ```
 
-Lifting $a \vdash b/(a \backslash b)$ gives $\lambda k{:}a \to b.\, k\, x_0$, and composition in $\mathbf{L}$,
-$a/b \circ b/c \vdash a/c$, gives $\lambda z{:}c.\, x_0\, (x_1\, z)$, with the hypotheses shifted under the binder.
-Products give pairs and projections, the unit gives $\star$, and each image is a Church proof of the image of the
-sequent.
+The next two tests check six further terms. Lifting $a \vdash b/(a \backslash b)$ gives $\lambda k{:}a \to b.\, k\, x_0$, and composition in $\mathbf{L}$, $a/b \circ b/c \vdash a/c$, gives $\lambda z{:}c.\, x_0\, (x_1\, z)$, with the hypotheses shifted under the binder. The product on the right gives a pair, and the product on the left followed by exchange gives the pair of its projections in reverse order, as does a conjunction proved from the reversed conjunction. The unit axiom gives $\star$.
 
 ```qvr
 define lifting_and_composition() : Bool * Bool !{} =
@@ -636,8 +620,7 @@ test "products and meets are pairs, and the unit is star" =
     expect meets()
 ```
 
-The translation refuses a disjunction and an untyped atom, and an expansion whose two copies have different terms.
-`meaning` checks the certificate and the number of meanings before it reads a term.
+The refusals are tested next. The test checks that `type_of` refuses a disjunction, and that it types $a \bullet \Diamond \mathbf{1}$ as $a \times \mathbf{1}$. It then takes the certificate of $a \circ a \vdash a$ by expansion, which `meaning` refuses with `UnequalCopies` when the two copies denote different constants and interprets when they denote the same one. `meaning` also reports a wrong number of meanings and rejects the same certificate in $\mathbf{NL}$, which has no expansion. No test supplies an atom without a type, so the `UntypedAtom` refusal is not exercised.
 
 ```qvr
 define disjunction(r : D.Result[Untyped[K.Formula], Lc.Lambda.Type]) : Bool !{} =
@@ -700,9 +683,9 @@ test "a disjunction, unequal copies and an invalid certificate have no term" =
 
 ## The translation against the laws
 
-Every certificate of $\mathbf{NL}$ and $\mathbf{L}$ that search finds translates to a Church proof of the image, and
-its erasure to a Curry proof. Entailment is preserved but not reflected: $b \circ a/b \vdash a$ is refuted in
-$\mathbf{NL}$, and its image $b, b \to a \vdash a$ holds intuitionistically, since the image forgets order.
+The last tests instantiate the law checkers of `logic.translation`. Of six sample judgments, search proves five in $\mathbf{NL}$ and all six in $\mathbf{L}$. Each of these certificates translates to a term that the Church checker accepts as a proof of the translated sequent, and for $\mathbf{L}$ the erased term is accepted by the Curry checker.
+
+Entailment is preserved on the same six judgments, but it is not reflected. $b \circ a/b \vdash a$ is refuted in $\mathbf{NL}$, and its image $b, b \to a \vdash a$ holds intuitionistically, since the image forgets order.
 
 ```qvr
 module NLToChurch = T.ProofLaws(K.NL, Lc.Church, CH.ToChurch)

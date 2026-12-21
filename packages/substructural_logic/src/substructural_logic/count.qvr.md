@@ -3,32 +3,26 @@ title: "Count invariance"
 description: "Refutes Lambek sequents whose atom counts differ across the turnstile before search begins, using van Benthem's count invariant."
 ---
 
-A sequent of a Lambek calculus uses each hypothesis once, so a proof can neither lose an argument that a functor seeks
-nor introduce one that no functor seeks. [van Benthem (1991)](https://doi.org/10.1016/S0049-237X(09)X7024-2) turns
-this into a numerical test: each atom has an integer *count* in every formula, and a provable sequent has the same
-count on both sides. Provability in $\mathbf{L}$ is NP-complete ([Pentus, 2006](https://doi.org/10.1016/j.tcs.2006.03.018)),
-while the count takes one pass over the sequent per atom, so the test can refute a sequent before search considers a
-single bracketing.
+Can a sequent be refuted without searching for its proof? A sequent of a Lambek calculus uses each hypothesis once, so a proof can neither lose an argument that a functor seeks nor introduce one that no functor seeks. [van Benthem (1991)](https://doi.org/10.1016/S0049-237X(09)X7024-2) turns this observation into a numerical test: each atom has an integer *count* in every formula, and a provable sequent has the same count on both sides. Provability in $\mathbf{L}$ is NP-complete ([Pentus, 2006](https://doi.org/10.1016/j.tcs.2006.03.018)), while the count takes one pass over the sequent per atom, and so the test can refute a sequent before search considers a single bracketing.
 
-This module is generic in the language of formulas, as the [sequent calculi](sequents.qvr.md) are, and it reads a
-formula only through its view.
+This module is generic in the language of formulas, as the [sequent calculi](sequents.qvr.md) are, and it reads a formula only through its view.
 
 ## Polarity and the count
 
-An occurrence of an atom $p$ is positive or negative according to the number of argument positions that enclose it.
-Writing $\pi_p(A) = (\pi_p^{+}(A), \pi_p^{-}(A))$ for the numbers of positive and negative occurrences,
+An occurrence of an atom $p$ is positive or negative according to whether the number of argument positions that enclose it is even or odd. Write $\pi_p(A) = (\pi_p^{+}(A), \pi_p^{-}(A))$ for the numbers of positive and negative occurrences of $p$ in $A$. A division exchanges the polarities of its argument,
 
 $$
 \pi_p(A/B) = \pi_p(B \backslash A) = \bigl(\pi_p^{+}(A) + \pi_p^{-}(B),\ \pi_p^{-}(A) + \pi_p^{+}(B)\bigr),
 $$
+
+and the other connectives add or pass on the occurrences of their parts,
 
 $$
 \pi_p(A \bullet B) = \pi_p(A \wedge B) = \pi_p(A \vee B) = \pi_p(A) + \pi_p(B), \qquad
 \pi_p(\Diamond A) = \pi_p(\Box^{\downarrow} A) = \pi_p(A),
 $$
 
-with $\pi_p(p) = (1, 0)$ and $\pi_p(q) = \pi_p(\mathbf{1}) = (0, 0)$ for an atom $q \neq p$. Two atoms are the same when
-the language's `same_formula` says so. The *count* is $\sharp_p(A) = \pi_p^{+}(A) - \pi_p^{-}(A)$, that is,
+with $\pi_p(p) = (1, 0)$ and $\pi_p(q) = \pi_p(\mathbf{1}) = (0, 0)$ for an atom $q \neq p$. Two atoms are the same when the `same_formula` of the language says so. The *count* is $\sharp_p(A) = \pi_p^{+}(A) - \pi_p^{-}(A)$, which satisfies
 
 $$
 \sharp_p(p) = 1, \quad \sharp_p(q) = \sharp_p(\mathbf{1}) = 0, \quad
@@ -37,11 +31,9 @@ $$
 \sharp_p(\Diamond A) = \sharp_p(\Box^{\downarrow} A) = \sharp_p(A).
 $$
 
-The count of an antecedent is the sum of the counts of its hypotheses, whatever its bracketing and modes. There is no
-clause for an additive: from $A$ we derive $A \vee B$, and from $A \wedge B$ we derive $A$, so a count of $A \vee B$ or
-$A \wedge B$ would have to equal both $\sharp_p(A)$ and $\sharp_p(B)$. `count` thus has no value on a formula with an
-additive subformula, which `additive` finds. All the functions below recurse on the structure of a formula or an
-antecedent.
+The count of an antecedent is the sum of the counts of its hypotheses, whatever its bracketing and modes. The count has no clause for an additive. Since $A$ derives $A \vee B$ and $A \wedge B$ derives $A$, a count of $A \vee B$ or of $A \wedge B$ would have to equal both $\sharp_p(A)$ and $\sharp_p(B)$.
+
+The block below opens the module `Count(F)` and defines three functions by recursion on the formula. `occurrences(p, a)` returns the pair $\pi_p(a)$ and is defined on every formula, additives included. `additive(a)` returns the first additive subformula of `a` in left-to-right order, if there is one. `count(p, a)` returns $\sharp_p(a)$, or `None` when `a` has an additive subformula.
 
 ```qvr
 import std.data as D
@@ -129,33 +121,25 @@ export module Count(F : SL.Formulas)
 
 ## Count invariance
 
-A sequent $\Gamma \vdash A$ is *balanced* when $\sharp_p(\Gamma) = \sharp_p(A)$ for every atom $p$.
+A sequent $\Gamma \vdash A$ is *balanced* when $\sharp_p(\Gamma) = \sharp_p(A)$ for every atom $p$. Count invariance is the following claim.
 
 > If $\Gamma \vdash A$ is provable and no additive occurs in it, then $\Gamma \vdash A$ is balanced.
 
-The count interprets formulas in the free abelian group $\mathbb{Z}^P$ on the atoms, ordered by equality, where the
-product is addition and both residuals are subtraction. The proof is an induction on a cut-free proof. For the left
-rule for $/$,
+The count interprets formulas in the free abelian group $\mathbb{Z}^P$ on the atoms, ordered by equality, where the product is addition and both residuals are subtraction. The proof of the claim is an induction on a cut-free proof. For the left rule for $/$, the count of the conclusion is computed from the counts of the two premises:
 
 $$
 \frac{\Gamma \vdash B \qquad \Delta[A] \vdash C}{\Delta[A/B \circ \Gamma] \vdash C}
 \qquad
-\sharp_p(\Delta[A/B \circ \Gamma]) = \sharp_p(\Delta[A]) - \sharp_p(B) + \sharp_p(\Gamma) = \sharp_p(C),
+\sharp_p(\Delta[A/B \circ \Gamma]) = \sharp_p(\Delta[A]) - \sharp_p(B) + \sharp_p(\Gamma) = \sharp_p(C).
 $$
 
-and the other logical rules are as direct. Association, exchange, links and linear postulates rearrange hypotheses
-without changing their multiset, and so keep the count. Three laws change that multiset: read from conclusion to
-premise, weakening discards a hypothesis, contraction copies a subtree, and expansion merges two equal sisters. Under
-any of them the claim fails, since $a \circ b \vdash a$ is provable with weakening. These are the *resource laws*.
+The other logical rules are as direct. Association, exchange, links and linear postulates rearrange hypotheses without changing their multiset, and so they keep the count. The module does not check this proof mechanically. Its tests compare the screen with search on the sequents listed below.
 
-A calculus with the additives still satisfies the claim for a sequent without them: the rules are cut-free and every
-premise consists of subformulas of the conclusion, so a proof of a sequent without additives uses none.
+Three laws do change the multiset of hypotheses. Read from conclusion to premise, weakening discards a hypothesis, contraction copies a subtree, and expansion merges two equal sisters. The claim fails under each of them, since the unbalanced sequents $a \circ b \vdash a$, $a \vdash a \bullet a$ and $a \circ a \vdash a$ are provable with weakening, contraction and expansion respectively. I refer to these three as the *resource laws*, after the constructor `ResourceLaw` below.
 
-`balance` reports `IllFormed` for a sequent the calculus does not admit, `Inapplicable(ResourceLaw(law))` for a
-calculus with a resource law, naming the outermost one, and `Inapplicable(AdditiveFormula(a))` for a sequent with an
-additive, naming the first in the antecedent or, failing that, in the goal. Otherwise it compares the counts of the
-atoms in order of occurrence, antecedent first, and reports `Unbalanced(p, i, j)` for the first atom $p$ with
-$\sharp_p(\Gamma) = i \neq j = \sharp_p(A)$, or `Balanced`.
+A calculus with the additives still satisfies the claim for a sequent without them. The rules are cut-free and every premise consists of subformulas of the conclusion, and so a proof of a sequent without additives uses none.
+
+`balance(calc, s)` applies the test and says when it does not apply. It reports `IllFormed` for a sequent the calculus does not admit. It reports `Inapplicable(ResourceLaw(law))` for a calculus with a resource law, naming the outermost one, and `Inapplicable(AdditiveFormula(a))` for a sequent with an additive, naming the first in the antecedent or, failing that, in the goal. Otherwise it compares the counts of the atoms in order of occurrence, antecedent first, and reports `Unbalanced(p, i, j)` for the first atom $p$ with $\sharp_p(\Gamma) = i \neq j = \sharp_p(A)$, or `Balanced` if there is none. `weight(p, x)` is the count of `p` in an antecedent.
 
 ```qvr
     #! A law that changes the number of copies of a hypothesis, or a formula
@@ -292,15 +276,14 @@ $\sharp_p(\Gamma) = i \neq j = \sharp_p(A)$, or `Balanced`.
 
 ## Order
 
-The *order* of a formula measures how deeply its arguments are themselves functors:
+The *order* of a formula measures how deeply its arguments are themselves functors. It is defined by
 
 $$
 o(p) = o(\mathbf{1}) = 0, \qquad o(A/B) = o(B \backslash A) = \max\bigl(o(A),\ o(B) + 1\bigr), \qquad
 o(A \bullet B) = o(A \wedge B) = o(A \vee B) = \max\bigl(o(A),\ o(B)\bigr),
 $$
 
-and $o(\Diamond A) = o(\Box^{\downarrow} A) = o(A)$. A formula of order one is used by application alone; one of order
-two or more takes a functor as an argument, which a proof may have to build by the right rule for division.
+and $o(\Diamond A) = o(\Box^{\downarrow} A) = o(A)$. A formula of order one is used by application alone. A formula of order two or more takes a functor as an argument, which a proof may have to build by the right rule for division. The block below defines `order` by recursion on the formula. The screen does not use it, and one test below evaluates it at $a/(a \backslash b)$, whose order is two.
 
 ```qvr
     define larger(i : Int, j : Int) : Int !{} =
@@ -341,10 +324,9 @@ two or more takes a functor as an argument, which a proof may have to build by t
 
 ## Screened search
 
-By count invariance, an `Unbalanced` verdict means that search would return `Refuted`. The screened search returns
-that answer directly and otherwise searches, so the two agree on every sequent, which the tests below check. A negative
-contraction budget stays `Invalid`. Balance is far from sufficient for provability, since every permutation of a
-provable antecedent is balanced; what the screen adds is a diagnosis that names an atom and the size of the mismatch.
+By count invariance and the completeness of search, an `Unbalanced` verdict means that search would return `Refuted`. `search(calc, s, contractions)` below returns that answer directly for an unbalanced sequent and otherwise calls `Calc.search`, and `prove` is `search` with no contraction budget. The screened and unscreened searches should thus return results of the same kind on every sequent, and the tests in the next section check that they do on twelve sequents. A negative contraction budget stays `Invalid`.
+
+Balance is far from sufficient for provability, since every permutation of a provable antecedent is balanced. What the screen adds to a refutation is a diagnosis that names an atom and the size of the mismatch.
 
 ```qvr
     #! Refuted for an unbalanced sequent, and search otherwise.
@@ -365,8 +347,9 @@ provable antecedent is balanced; what the screen adds is a diagnosis that names 
 
 ## Tests against search
 
-The tests use the [Lambek formulas](lambek.qvr.md). Each sequent is given to the screen and to search; a sequent that
-the screen calls unbalanced must be refuted by search, and the screened and unscreened results must agree.
+The tests instantiate `Count` at the [Lambek formulas](lambek.qvr.md). The helper `agrees` gives one sequent to the screen and to search. It requires that the screened and unscreened results be of the same kind, and that search refute any sequent that the screen calls unbalanced.
+
+The first test takes a functor with a missing argument. $a/b \circ b \vdash a$ is balanced, while $a/b \circ a \vdash a$ is unbalanced at $a$, with count two in the antecedent and one in the goal, and the screened prover refutes it. The test also checks that $\sharp_b(a/b) = -1$ and the order mentioned above.
 
 ```qvr
 module Q = Count(K.LambekFormulas)
@@ -476,9 +459,7 @@ test "a missing argument is unbalanced and refuted without search" =
     expect missing_argument() == (true, true, true, true, true)
 ```
 
-The screen is checked against search on the conformance sequents of the [Lambek module](lambek.qvr.md), in the
-calculi they are stated in, provable and refuted alike. A permutation of a provable antecedent is balanced and
-refuted, so balance does not imply provability.
+The next test runs `agrees` on six sequents in $\mathbf{NL}$ and six in $\mathbf{L}$, most of them conformance sequents of the [Lambek module](lambek.qvr.md) and both provable and refuted ones among them. A further test checks that balance does not imply provability: $b \circ a/b \vdash a$, a permutation of a provable antecedent, is balanced and refuted in $\mathbf{NL}$.
 
 ```qvr
 define over(x : K.Formula, y : K.Formula) : K.Formula !{} =
@@ -545,9 +526,7 @@ test "balance does not imply provability" =
     expect balanced_but_refuted() == (true, true)
 ```
 
-The screen does not apply where the claim fails. With weakening, $a \circ b \vdash a$ is unbalanced and provable, and
-`balance` names the law instead of calling it unbalanced. A sequent with an additive, and one the calculus does not
-admit, are reported as such.
+The last test checks that the screen does not apply where the claim fails. With weakening, $a \circ b \vdash a$ is unbalanced and provable, and `balance` names the law where without weakening it reports the sequent unbalanced. A sequent with an additive is reported as such in a calculus with the additives, and as ill formed in $\mathbf{NL}$.
 
 ```qvr
 define is_proved(r : Q.Calc.Result) : Bool !{} =

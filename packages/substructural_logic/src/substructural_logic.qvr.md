@@ -3,31 +3,22 @@ title: "Substructural logics"
 description: "The signature a language of formulas supplies, with a view of each formula's root connective, so sequent calculi stay generic."
 ---
 
-A substructural logic restricts the structural rules of a sequent calculus. Without exchange the order of premises
-matters, without weakening every premise must be used, and without contraction none may be used twice. The
-nonassociative Lambek calculus $\mathbf{NL}$ of [Lambek (1961)](https://doi.org/10.1090/psapm/012/9972) gives up all
-of them, including associativity, so that its antecedents are binary trees. The calculi of type-logical grammar add
-structural rules back selectively, for some modes of combination and not others
-([Moortgat, 1996](https://doi.org/10.1007/BF00159344)).
+What must a sequent calculus know about its formulas if its rules are to be written once and used with more than one syntax of categories? A substructural logic restricts the structural rules of a sequent calculus: without exchange the order of premises matters, without weakening every premise must be used, and without contraction no premise may be used twice. The nonassociative Lambek calculus $\mathbf{NL}$ of [Lambek (1961)](https://doi.org/10.1090/psapm/012/9972) gives up all three and associativity as well, so that its antecedents are binary trees. The multimodal calculi of type-logical grammar add structural rules back selectively, for some modes of combination and not for others ([Moortgat, 1996](https://doi.org/10.1007/BF00159344)).
 
-This package gives such calculi for any language of formulas that has the connectives they need. A language of
-formulas supplies the signature `Formulas`: equality of formulas, modes and directions, and a *view* that says which
-connective a formula has at its root. The calculus in [`substructural_logic.sequents`](substructural_logic/sequents.qvr.md)
-reads formulas only through the view. [`substructural_logic.lambek`](substructural_logic/lambek.qvr.md) gives one
-language of formulas and the logics $\mathbf{NL}$ and $\mathbf{L}$.
+The calculi of this package are stated for any language of formulas that has the connectives they need. Such a language implements the signature `Formulas` defined below, which asks for an equality on formulas, on modes and on directions, and for a *view* that returns the connective at the root of a formula together with its immediate parts. The rules in [`substructural_logic.sequents`](substructural_logic/sequents.qvr.md) read a formula only through its view, and [`substructural_logic.lambek`](substructural_logic/lambek.qvr.md) gives one language of formulas together with the logics $\mathbf{NL}$ and $\mathbf{L}$.
+
+This module declares two types and has no tests of its own. The modules that implement or consume `Formulas` test the views they define.
 
 ## The shape of a formula
 
-A formula's shape is one of
+The shape of a formula is one of the following nine forms, which are an atom, the unit, a division of mode $m$ in either direction, a product of mode $m$, the two unary modalities of mode $m$, and the additive conjunction and disjunction.
 
 $$
 p \qquad \mathbf{1} \qquad A /_m B \qquad B \backslash_m A \qquad A \bullet_m B \qquad \Diamond_m A \qquad
-\Box^{\downarrow}_m A \qquad A \wedge B \qquad A \vee B,
+\Box^{\downarrow}_m A \qquad A \wedge B \qquad A \vee B
 $$
 
-an atom, the unit, a division of mode $m$ in either direction, a product of mode $m$, the two unary modalities of mode
-$m$, and the additive conjunction and disjunction. `Residual(d, m, a, b)` is $a /_m b$ when $d$ is rightward and
-$b \backslash_m a$ when $d$ is leftward: the result comes first and the argument second.
+The family `Shape[Fm, Md, Dr]` below has one constructor for each form except that the two divisions share `Residual`, and it is parameterized by the types of formulas, modes and directions. `Residual(d, m, a, b)` is $a /_m b$ when $d$ is the rightward direction and $b \backslash_m a$ when $d$ is the leftward one. That is, the result always comes first and the argument second, whichever side the argument is sought on.
 
 ```qvr
 import std.data as D
@@ -46,9 +37,9 @@ export family Shape[Fm : Type, Md : Type, Dr : Type] : Type
 
 ## Languages of formulas
 
-A language of formulas gives its formulas, modes and directions with an equality for each, the plain mode and the two
-directions, the view, and a canonical form. `canonical(a)` returns the formula in the form the calculus compares, or
-`None` if the language does not accept it as a formula.
+The signature `Formulas` below states what a language of formulas supplies. It has three types (`Formula`, `Mode` and `Direction`), an equality on each, the plain mode, the two directions, the view, and a canonical form. `canonical(a)` returns the formula in the form in which the calculus compares it, or `None` if the language does not accept `a` as a formula. Every operation is pure.
+
+The signature states no laws, and so the type checker establishes only that an implementation has these operations at these types. The rules of the calculus compare formulas, modes and directions through the three equalities alone. Their results thus mean what the rules say only if each equality is an equivalence relation and `view` returns equal shapes for equal formulas, which an implementation must ensure for itself.
 
 ```qvr
 #! What the calculus needs to know about formulas.

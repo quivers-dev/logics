@@ -3,33 +3,47 @@ title: "Sequent calculi with structured antecedents"
 description: "Cut-free calculi built from NL by adding chosen structural rules and postulates, with proof search and an independent certificate checker."
 ---
 
-The calculi of this module are cut-free sequent calculi for the connectives of
-[`substructural_logic`](../substructural_logic.qvr.md), generic in the language of formulas. An antecedent is a tree:
+Given a sequent and a choice of structural rules, is the sequent derivable, and does a given derivation establish it? This module answers both questions for cut-free sequent calculi over the connectives of [`substructural_logic`](../substructural_logic.qvr.md), for any language of formulas that implements `Formulas`. An antecedent is a tree, which is the empty structure, a hypothesis, a fork of mode $m$ or a bracket of mode $m$:
 
 $$
-\Gamma, \Delta ::= \epsilon \mid A \mid (\Gamma \circ_m \Delta) \mid \langle \Gamma \rangle^m,
+\Gamma, \Delta ::= \epsilon \mid A \mid (\Gamma \circ_m \Delta) \mid \langle \Gamma \rangle^m.
 $$
 
-the empty structure, a hypothesis, a fork of mode $m$, and a bracket of mode $m$. A sequent $\Gamma \vdash A$ is
-`Entails(x, a)`. A *calculus* is $\mathbf{NL}$ with a list of added permissions: further binary and unary modes,
-association, exchange, links between modes, postulates, weakening, expansion and contraction, the empty antecedent,
-the unit, the additives, or the exclusion of products.
+A sequent $\Gamma \vdash A$ is written `Entails(x, a)`. A *calculus* is $\mathbf{NL}$ together with a list of laws, each of which admits further modes or connectives, adds a structural rule, or (in one case) excludes the product. Every rule reads a formula only through its view, and compares formulas, modes and directions only through the equalities of the language.
 
-Every rule reads a formula only through its view, and compares formulas, modes and directions only through the
-equalities of the language. Proof search and the proof checker are separate: the checker shares no code with search.
+The rules appear twice in the code, once as the function `steps`, which generates the rule instances that end in a given sequent, and once as the predicate `licensed`, which decides whether a recorded instance is one. Proof search uses the first and the certificate checker uses the second. The checker never calls `steps` or the rewriting functions behind it, and it shares with search only the data types and the operations on structures and patterns (`plug`, `combine`, `extend` and `capture`). This module has no tests of its own, and [`substructural_logic.lambek`](lambek.qvr.md) tests the two statements of the rules against each other on its conformance sequents.
 
 ## Calculi
 
-A *pattern* describes a structure with numbered slots, and a postulate $\Gamma \Rightarrow \Delta$ lets a premise with
-an instance of $\Delta$ prove a conclusion with the corresponding instance of $\Gamma$. `NL` admits only the plain
-binary mode, and `With(law, calc)` adds a law. `associative()` gives $\mathbf{L}$, and `marked_exchange(m, k, calc)`
-adds the two postulates
+`NL` admits only the plain binary mode, and `With(law, calc)` adds one law to a calculus. The following table gives each law as a rule read from premise to conclusion, where $\Gamma[\ ]$ is an antecedent with one hole.
+
+| Law | What it adds |
+|---|---|
+| `BinaryMode(m)` | forks, products and divisions of mode $m$ |
+| `UnaryMode(m)` | brackets and the two modalities of mode $m$ |
+| `Associate(m)` | rebracketing of two nested forks of mode $m$, in either direction |
+| `Exchange(m)` | from $\Gamma[\Delta_2 \circ_m \Delta_1] \vdash C$, infer $\Gamma[\Delta_1 \circ_m \Delta_2] \vdash C$ |
+| `Link(m, k)` | from $\Gamma[\Delta_1 \circ_k \Delta_2] \vdash C$, infer $\Gamma[\Delta_1 \circ_m \Delta_2] \vdash C$ |
+| `Postulate(p, q)` | from $\Gamma[\Delta'] \vdash C$, infer $\Gamma[\Delta] \vdash C$, where $\Delta$ is an instance of the pattern $p$ and $\Delta'$ the corresponding instance of $q$ |
+| `Weaken(d, m)` | from $\Gamma[\Delta_1] \vdash C$, infer $\Gamma[\Delta_1 \circ_m \Delta_2] \vdash C$ when $d$ is rightward, and from $\Gamma[\Delta_2] \vdash C$ when $d$ is leftward |
+| `Expand(m)` | from $\Gamma[\Delta] \vdash C$, infer $\Gamma[\Delta \circ_m \Delta] \vdash C$ |
+| `Contract(m)` | from $\Gamma[\Delta \circ_m \Delta] \vdash C$, infer $\Gamma[\Delta] \vdash C$, for nonempty $\Delta$ |
+| `AllowEmpty` | the empty antecedent |
+| `WithUnit` | the unit $\mathbf{1}$ as a formula, and the empty antecedent |
+| `ProductFree` | nothing: it excludes every formula that contains a product |
+| `Additives` | the formulas $A \wedge B$ and $A \vee B$ |
+
+Thus `Weaken(d, m)` discards the sister on the side that $d$ names, `Link(m, k)` makes whatever follows from a fork of mode $k$ follow from the same fork in mode $m$, and exchange, association and links apply only to the mode they name. A *pattern* is a structure with numbered slots in place of substructures, built from `Slot`, `Fork` and `Mark`. The well-formedness check below requires the two patterns of a postulate to be linear.
+
+Two calculi are built by name. `associative()` is $\mathbf{L}$, that is, `NL` with association of the plain mode. `marked_exchange(m, k, calc)` adds to `calc` the two postulates
 
 $$
 \langle \Gamma \rangle^k \circ_m \Delta \ \longleftrightarrow\ \Delta \circ_m \langle \Gamma \rangle^k,
 $$
 
-which let a bracketed constituent move past its sister.
+which let a constituent bracketed in mode $k$ move past its sister in mode $m$, in either direction. A calculus with exchange or with both exchange and association is written directly, for instance `With(Exchange(p), NL)` for the plain mode `p`. The module exports no name for either.
+
+The block below opens the module `Sequents(F)` and defines these types and constructors. `pattern_eq` and `law_eq` compare patterns and laws through the equalities of `F`. `enabled(calc, law)` holds when the law is in the calculus, where `NL` itself counts as containing `BinaryMode` of the plain mode, and `admits_empty(calc)` holds when the calculus has `AllowEmpty` or `WithUnit`.
 
 ```qvr
 import std.data as D
@@ -156,9 +170,9 @@ export module Sequents(F : SL.Formulas)
 
 ## Antecedents and frames
 
-`combine` treats the empty structure as a unit of the plain fork, and only of it, so that
-$\epsilon \circ \Gamma = \Gamma = \Gamma \circ \epsilon$. A *frame* $\Delta[\ ]$ is a structure with one hole, given
-as the path from the hole to the root, and `plug` fills the hole.
+The next block defines antecedents, sequents and frames. `combine(m, x, y)` builds the fork of mode $m$, except that it treats the empty structure as a unit of the plain fork, and only of the plain fork, so that $\epsilon \circ \Gamma = \Gamma = \Gamma \circ \epsilon$. `comma` is `combine` in the plain mode, `sequence` joins a list of formulas as hypotheses that branch to the right, and `width` counts the hypotheses of a structure. `structure_eq` and `sequent_eq` compare trees node by node, so that two bracketings of the same hypotheses are different structures.
+
+A *frame* $\Delta[\ ]$ is a structure with one hole. It is represented as the path from the hole to the root, where `First` and `Second` say which sister of a fork the hole lies in and `Inside` says that it lies in a bracket. `plug(frame, x)` fills the hole with `x`, building each fork with `combine`. Plugging the empty structure beside a sister in the plain mode thus leaves only the sister.
 
 ```qvr
     export family Structure : Type
@@ -289,10 +303,9 @@ as the path from the hole to the root, and `plug` fills the hole.
 
 ## Well-formed sequents
 
-A sequent is well formed in a calculus when every connective and every structural mode it uses is one the calculus
-admits, an empty antecedent occurs only where the calculus allows one, and every postulate of the calculus is linear:
-its two patterns have the same slots, each once, and the premise pattern is no larger. `canonical` checks this and
-puts each formula in the canonical form of the language.
+A sequent is well formed in a calculus when three conditions hold. First, every connective and every structural mode that it uses is one the calculus admits, and it contains no product if the calculus is product-free. Second, an empty structure occurs in the antecedent only if the calculus admits one. Third, the laws of the calculus are themselves admissible: each `Link` and each `Contract` names declared binary modes, and each postulate is linear, in that its two patterns use declared modes and have the same slots, each exactly once, with the premise pattern having no more forks and marks than the conclusion pattern.
+
+`canonical(calc, s)` returns `None` for a sequent that fails any of these conditions. Otherwise it returns the sequent with each formula replaced by the canonical form that the language gives and with each fork rebuilt by `combine`. The modes named by `Associate`, `Exchange`, `Expand` and `Weaken` are not checked against the declared modes, since a rule for an undeclared mode never applies to a well-formed sequent.
 
 ```qvr
     define well_formed(calc : Calculus, a : F.Formula) : Bool !{} =
@@ -438,8 +451,7 @@ puts each formula in the canonical form of the language.
 
 ## Postulates
 
-To apply a postulate to a structure, `capture` matches the conclusion pattern and binds each slot, and `build` fills
-the premise pattern with the bindings.
+To apply a postulate to a structure, `capture` matches the conclusion pattern against the structure and binds each slot to a substructure, and `build` fills the premise pattern with the bindings. The exported `instantiate(conclusion, premise, x)` composes the two. It returns the rewritten structure together with a list that gives, for each hypothesis of the result in order, the position that hypothesis had in `x`, and it returns `None` when the pattern does not match or the premise pattern mentions a slot that was not bound. The translation to lambda terms in [`curry_howard`](curry_howard.qvr.md) uses the list to permute terms.
 
 ```qvr
     family Binding : Type
@@ -521,7 +533,7 @@ the premise pattern with the bindings.
 
 ## Rules
 
-The rules are
+The logical rules for the divisions and the product are the following four and the mirror images of the first two for $\backslash$. In the left rule for division, the fork that joins the functor and its argument must have the mode of the division.
 
 $$
 \frac{\Gamma \circ_m B \vdash A}{\Gamma \vdash A /_m B} \qquad
@@ -530,18 +542,20 @@ $$
 \frac{\Gamma[A \circ_m B] \vdash C}{\Gamma[A \bullet_m B] \vdash C}
 $$
 
-and their mirror images for $\backslash$, the rules for the modalities
+The rules for the modalities trade a connective for a bracket of the same mode.
 
 $$
 \frac{\Gamma \vdash A}{\langle \Gamma \rangle^m \vdash \Diamond_m A} \qquad
 \frac{\Gamma[\langle A \rangle^m] \vdash C}{\Gamma[\Diamond_m A] \vdash C} \qquad
 \frac{\langle \Gamma \rangle^m \vdash A}{\Gamma \vdash \Box^{\downarrow}_m A} \qquad
-\frac{\Gamma[A] \vdash C}{\Gamma[\langle \Box^{\downarrow}_m A \rangle^m] \vdash C},
+\frac{\Gamma[A] \vdash C}{\Gamma[\langle \Box^{\downarrow}_m A \rangle^m] \vdash C}
 $$
 
-the rules for the unit and the additives, the identity $A \vdash A$, and one rule for each structural law, which
-rewrites the structure at a hole. `steps` lists every rule instance whose conclusion is a given sequent, with its
-premises. Search uses it.
+The remaining rules are the identity $A \vdash A$, the two rules for the unit, the four for the additives, and one rule for each structural law in the table above, which rewrites the structure at a hole. The unit axiom is $\epsilon \vdash \mathbf{1}$, and the left rule for the unit replaces a hypothesis $\mathbf{1}$ by the empty structure. A conjunction on the right needs both conjuncts from the whole antecedent, and on the left it is replaced by either conjunct. A disjunction on the right needs either disjunct, and on the left it needs the goal from each disjunct in the same frame.
+
+Two further instances arise only in a calculus that admits the empty antecedent, and only in the plain mode. The right rule for the product may give either factor the empty antecedent and the other factor the whole one, and the left rule for division may apply a functor to the empty structure as its argument.
+
+In the block below, an `Inference` names a rule with the data that locate it, namely a direction, a frame, or for a structural rule the law, the frame and the structure at the hole of the conclusion. A `Step` is the identity, the unit axiom, or an inference with its one or two premises. `steps(calc, s)` lists every rule instance whose conclusion is `s`, each with its premises. It does not check that `s` is well formed, and search calls it only on sequents obtained from a canonical one.
 
 ```qvr
     export family Inference : Type
@@ -832,14 +846,13 @@ premises. Search uses it.
 
 ## Certificates
 
-A *certificate* records the rule instance at each node of a proof:
+A *certificate* records the rule instance at each node of a proof, where `Close` stands for either axiom:
 
 $$
 \pi ::= \mathsf{Close} \mid \mathsf{Apply}(r, \pi) \mid \mathsf{Split}(r, \pi_1, \pi_2).
 $$
 
-The root sequent is not part of the certificate, so that one certificate can be checked against several goals or
-calculi.
+Each step records its premises, but the root sequent is not part of the certificate, so that one certificate can be checked against several goals or calculi. The block below defines certificates and the four results of search, which are described with [search](#search).
 
 ```qvr
     export family Proof : Type
@@ -856,17 +869,11 @@ calculi.
 
 ## Checking a certificate
 
-`check` decides whether a certificate proves a sequent. It does not consult `steps`. At each node, `licensed` takes
-the recorded instance and checks it against the rule it names: it locates the hole of the recorded frame in the
-conclusion, confirms that plugging the hole gives the conclusion back, and compares what the rule requires with the
-recorded premises. For a structural law, `relates` checks the law as a relation between the structure at the hole of
-the conclusion and the one at the hole of the premise; a postulate is checked by matching its two patterns against the
-two structures and comparing what each slot binds. The checker recurses on the certificate, so it ends.
+`check(calc, s, proof)` decides whether a certificate proves a sequent in a calculus. It first makes the sequent canonical. At each node, `licensed` then takes the recorded instance and checks it against the rule it names. For a left rule it locates the hole of the recorded frame in the conclusion, confirms that plugging the hole gives the conclusion back, and compares what the rule requires with the recorded premises. For a structural rule, the exported `relates` checks the law as a relation between the structure at the hole of the conclusion and the one at the hole of the premise. A postulate is checked by matching its two patterns against the two structures and comparing what each slot binds.
 
-If a certificate fails, `diagnose` reports the first node at which it fails, parent first and left to right, as
-`At(path, sequent, reason)`, where the path gives the child index at each inference from the root. The reasons are
-`IllFormedRoot`, `CannotClose` (a `Close` where neither the identity nor the unit axiom applies), `WrongArity` (a
-recorded step with a different number of premises than subproofs) and `UnlicensedStep`.
+Each case of `licensed` computes what its rule requires and compares, and none enumerates candidates. The checker recurses on the certificate and so terminates on every input.
+
+If a certificate fails, `diagnose` reports the first node at which it fails, taking a parent before its children and the left subproof before the right. The report is `At(path, sequent, reason)`, where the path gives the child index at each inference from the root. There are four reasons: (i) `IllFormedRoot`, when the sequent is not well formed in the calculus; (ii) `CannotClose`, for a `Close` where neither the identity nor the unit axiom applies; (iii) `WrongArity`, for a recorded step whose number of premises differs from the number of subproofs; and (iv) `UnlicensedStep`, for a step that is not an instance of its rule at that sequent. `diagnose` returns `None` exactly when `check` returns `true`.
 
 ```qvr
     #! Why a certificate does not prove a sequent.
@@ -1360,18 +1367,11 @@ recorded step with a different number of premises than subproofs) and `Unlicense
 
 ## Search
 
-Search is depth-first and backward from the goal: at each sequent it tries the instances that `steps` lists, in order,
-and returns the first certificate found. If the same sequent occurs twice along a branch of a proof, the subproof at
-the second occurrence suffices for the first, so search abandons a branch on which a sequent recurs. No rule other
-than contraction increases the number of connectives, forks and brackets of a sequent, and every formula in a premise
-is a subformula of one in the conclusion, so without contraction the set of sequents reachable from the goal is
-finite. Each step of search adds one of them to the branch, which lowers the number that are not yet on it, so search ends and its
-answer decides the sequent.
+Search is depth-first and proceeds backward from the goal. At each sequent it tries the instances that `steps` lists, in order, and it returns the first certificate it finds. If the same sequent occurs twice along a branch of a proof, the subproof at the second occurrence suffices for the first, and so search abandons a branch on which a sequent recurs.
 
-Contraction is bounded instead: each backward contraction spends one unit of a budget, which applies to each branch
-separately and is zero in `prove`. `Proved` returns a certificate, `Refuted` reports that search exhausted the
-alternatives, `Incomplete` that it exhausted the contraction budget on some branch with no proof found elsewhere, and
-`Invalid` that the goal is not well formed or the budget is negative.
+The argument that search terminates is as follows. No rule other than contraction increases the total number of connectives, forks and brackets of a sequent from conclusion to premise, and every formula in a premise is a subformula of one in the conclusion. Without contraction, the set of sequents reachable from the goal is thus finite. Each step of search adds one of them to the branch, which lowers the number that are not yet on it. Search thus ends, and its answer decides whether the sequent is derivable in the calculus. This argument is given here on paper, and the package does not check it mechanically.
+
+Contraction is bounded instead. Each backward contraction spends one unit of a budget, which applies to each branch separately and is zero in `prove`. `search(calc, s, contractions)` returns one of four results. `Proved` returns a certificate, `Refuted` reports that search exhausted the alternatives, `Incomplete` reports that it exhausted the contraction budget on some branch and found no proof elsewhere, and `Invalid` reports that the goal is not well formed or the budget is negative. Search does not pass the certificate it returns to `check`, and a caller that wants the independent check runs it.
 
 ```qvr
     define visit(calc : Calculus, s : Sequent, ancestors : D.List[Sequent], budget : Int) : Result !{} =
@@ -1450,9 +1450,9 @@ alternatives, `Incomplete` that it exhausted the contraction budget on some bran
 
 ## Contexts
 
-The structural laws of [`logic`](https://github.com/quivers-dev/logics/blob/main/packages/logic/src/logic.qvr.md) need
-the contexts obtained by adding a hypothesis to an antecedent and by cutting a structure in for a hypothesis. A
-hypothesis can be added as either sister of any subtree, and a structure can replace any occurrence of the hypothesis.
+The calculi have no cut rule, and this module does not prove that cut is admissible in them. The structural laws of [`logic`](https://github.com/quivers-dev/logics/blob/main/packages/logic/src/logic.qvr.md) are instead tested on chosen instances, and for that they need two operations on antecedents, which are adding a hypothesis and cutting a structure in for a hypothesis.
+
+The block below supplies both. `positions(x, frame)` lists every subtree of `x` with the frame that locates it, root first. `weakenings(m, x, a)` adds the hypothesis `a` as either sister of each subtree, in mode `m`, and `cuts(x, a, inner)` puts `inner` in place of each single occurrence of the hypothesis `a`, one result per occurrence.
 
 ```qvr
     #! Every subtree of `x` with the frame that locates it, root first.

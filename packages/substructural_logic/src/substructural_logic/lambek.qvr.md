@@ -3,22 +3,20 @@ title: "Lambek calculi"
 description: "NL and L over formulas with named modes, modalities, and additives, interpreted in powerset residuated groupoid models."
 ---
 
-This module gives a language of formulas with every connective of
-[`substructural_logic`](../substructural_logic.qvr.md), in any number of named modes, and the logics $\mathbf{NL}$
-and $\mathbf{L}$ over it. Its models are the powerset residuated groupoids of
-[Došen (1992)](https://doi.org/10.1002/malq.19920380113), in which a formula denotes a set of points of a groupoid.
+Which sequences of categories derive a sentence when order and bracketing both matter, and which when only order does? This module gives a language of formulas with every connective of [`substructural_logic`](../substructural_logic.qvr.md), in any number of named modes, and the logics $\mathbf{NL}$ and $\mathbf{L}$ over it. Its models are the powerset residuated groupoids surveyed by [Došen (1992)](https://doi.org/10.1002/malq.19920380113), in which a formula denotes a set of points of a groupoid.
+
+Most of the module is tests. They run the [sequent calculi](sequents.qvr.md) on contrasting pairs of sequents, check certificates that search returns and certificates written by hand, and check the two logics against the laws and models of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package on small samples.
 
 ## Formulas
 
-The formulas are
+The formulas are those of the following grammar, in which a mode $m$ is either plain or named by a string.
 
 $$
 A, B ::= p \mid A /_m B \mid B \backslash_m A \mid A \bullet_m B \mid \Diamond_m A \mid \Box^{\downarrow}_m A \mid
-\mathbf{1} \mid A \wedge B \mid A \vee B,
+\mathbf{1} \mid A \wedge B \mid A \vee B
 $$
 
-with modes $m$ that are plain or named. `Slash(d, m, a, b)` is $a /_m b$ when $d$ is `Rightward` and $b \backslash_m a$
-when $d$ is `Leftward`: the result comes first and the argument second, as in the view.
+In the block below, `Slash(d, m, a, b)` is $a /_m b$ when $d$ is `Rightward` and $b \backslash_m a$ when $d$ is `Leftward`. The result comes first and the argument second, as in the view. `LambekFormulas` implements `Formulas` with the derived structural equalities, so that two formulas are the same exactly when they are built alike, and its `canonical` accepts every formula unchanged. `Calc` is the module of sequent calculi over this language.
 
 ```qvr
 import std.data as D
@@ -92,24 +90,17 @@ export module Calc = S.Sequents(LambekFormulas)
 
 ## Groupoid models
 
-A groupoid is a set $G$ with a binary operation. In the powerset model over $G$, with each atom denoting a subset,
+A groupoid is a set $G$ with a binary operation, written here by juxtaposition. In the powerset model over $G$, each atom denotes a subset of $G$ and the connectives of the plain mode denote as follows.
 
 $$
-[\![A /_m B]\!] = \{z : \forall y \in [\![B]\!].\ z y \in [\![A]\!]\}, \qquad
-[\![B \backslash_m A]\!] = \{z : \forall y \in [\![B]\!].\ y z \in [\![A]\!]\}, \qquad
-[\![A \bullet_m B]\!] = \{x y : x \in [\![A]\!], y \in [\![B]\!]\},
+[\![A / B]\!] = \{z : \forall y \in [\![B]\!].\ z y \in [\![A]\!]\}, \qquad
+[\![B \backslash A]\!] = \{z : \forall y \in [\![B]\!].\ y z \in [\![A]\!]\}, \qquad
+[\![A \bullet B]\!] = \{x y : x \in [\![A]\!], y \in [\![B]\!]\}
 $$
 
-$[\![A \wedge B]\!] = [\![A]\!] \cap [\![B]\!]$ and $[\![A \vee B]\!] = [\![A]\!] \cup [\![B]\!]$, for the plain mode
-$m$. A fork denotes the products of the points of its two sides, and $\Gamma \vdash A$ is satisfied when
-$[\![\Gamma]\!] \subseteq [\![A]\!]$. Every theorem of $\mathbf{NL}$ with the additives is satisfied in every such
-model, and associativity of the groupoid validates $\mathbf{L}$.
+The additives are intersection and union, $[\![A \wedge B]\!] = [\![A]\!] \cap [\![B]\!]$ and $[\![A \vee B]\!] = [\![A]\!] \cup [\![B]\!]$. A plain fork denotes the products of the points of its two sides, and $\Gamma \vdash A$ is satisfied when $[\![\Gamma]\!] \subseteq [\![A]\!]$. Every theorem of $\mathbf{NL}$ with the additives is satisfied in every such model, and every theorem of $\mathbf{L}$ in every model over an associative groupoid. The module does not prove this soundness result. The tests at the end check it for four judgments in three associative groupoids.
 
-A model is a size $n$, the operation as a table of $n^2$ entries read row by row (the product $x y$ is entry
-$x n + y$), and the points of each atom. A formula has no value in a model that does not list one of its atoms, whose
-table has an entry outside $\{0, \dots, n - 1\}$ or is too short, or when it uses a named mode, a modality or the unit,
-which a groupoid does not interpret. An antecedent with an empty structure, a bracket or a named fork likewise has no
-value.
+A model `Table(n, table, atoms)` gives a size $n$, the operation as a table of $n^2$ entries read row by row (the product $x y$ is entry $x n + y$), and the points of each atom. Evaluation is partial, and `inside(m, a, z)` returns `None` when the formula has no value. A formula has no value in a model that does not list one of its atoms, or when evaluating it reads a table entry that is missing or lies outside $\{0, \dots, n - 1\}$, or when it uses a named mode, a modality or the unit, none of which a groupoid interprets. An antecedent with an empty structure, a bracket or a named fork likewise has no value under `inside_structure`.
 
 ```qvr
 #! A finite groupoid, its table read row by row, and the points of each atom.
@@ -295,10 +286,9 @@ define included(m : Groupoid, x : Calc.Structure, a : Formula, z : Int, n : Int,
 
 ## The logics
 
-`Logic(K)` is the calculus `K.calculus()` as a logic: contexts are antecedents, the verdict is the result of search,
-and a proof is a certificate, checked by `Calc.check`. A verdict holds when search proves the sequent and is refuted
-when search exhausts the alternatives; an ill-formed sequent, or one on which search exhausted its contraction budget,
-is neither. A weakening adds a hypothesis in the plain mode.
+`Logic(K)` presents the calculus `K.calculus()` as a logic in the sense of the `logic` package. Its contexts are antecedents, its verdict is the result of `Calc.prove`, and its proofs are certificates, which `Calc.check` checks. A verdict holds when search proves the sequent and is refuted when search exhausts the alternatives. Neither is the case for an ill-formed sequent or for one on which search exhausted its contraction budget, which is zero here. A weakening adds a hypothesis in the plain mode, and `value` and `satisfies` evaluate in a groupoid.
+
+The block below defines the functor and applies it twice. `NL` is the nonassociative Lambek calculus and `Lambek` is the associative one, $\mathbf{L}$.
 
 ```qvr
 #! A calculus over Lambek formulas.
@@ -380,9 +370,7 @@ export module Lambek = Logic(LCalculus)
 
 ## Conformance
 
-Each test below states a contrast between a sequent that holds and one that does not, where the two differ in a premise, an
-order, a modality or a structural permission. `proved` requires a certificate from search that `Calc.check` accepts.
-`refuted` requires that search exhaust the alternatives, and `invalid` that the sequent be outside the calculus.
+Each test in this section states a contrast between a sequent that holds and one that does not, where the two differ in a premise, an order, a modality or a structural permission. The helpers below fix what the tests mean by each outcome. `proved` requires a certificate from search that `Calc.check` accepts, and so each use of it also tests search against the checker. `refuted` requires that search exhaust the alternatives, `invalid` that the sequent be outside the calculus, and `incomplete` that search stop for want of contraction budget.
 
 ```qvr
 define a() : Formula !{} =
@@ -430,7 +418,7 @@ define incomplete(calc : Calc.Calculus, s : Calc.Sequent) : Bool !{} =
             return false
 ```
 
-An atomic identity $a \vdash a$ has the identity as its only rule instance, and search closes it at once.
+An atomic identity $a \vdash a$ has the identity as its only rule instance. The test below checks that `steps` lists exactly one instance for it, that `Calc.licensed` accepts that instance, and that search closes the sequent at once.
 
 ```qvr
 define all_licensed(calc : Calc.Calculus, s : Calc.Sequent, steps : D.List[Calc.Step]) : Bool !{} =
@@ -465,10 +453,7 @@ test "the initial sequent is licensed" =
     expect initial() == (true, true, true)
 ```
 
-Application $a/b \circ b \vdash a$ requires $b$ on the right of $a/b$; reversing the constituents or replacing the
-argument fails. Both liftings $a \vdash b/(a \backslash b)$ and $a \vdash (b/a) \backslash b$ need a hypothetical
-argument and no association, and $a \vdash b/(b/a)$ is refuted. Composition $a/b \circ b/c \vdash a/c$ needs
-association, and holds in $\mathbf{L}$ only in that order.
+Application $a/b \circ b \vdash a$ requires $b$ on the right of $a/b$, and it fails when the constituents are reversed or the argument is replaced by $a$. Both liftings $a \vdash b/(a \backslash b)$ and $a \vdash (b/a) \backslash b$ hold in $\mathbf{NL}$, since they need a hypothetical argument and no association, while $a \vdash b/(b/a)$ is refuted. Composition $a/b \circ b/c \vdash a/c$ is refuted in $\mathbf{NL}$ and holds in $\mathbf{L}$, though only in that order. The three tests below check these eleven verdicts.
 
 ```qvr
 define application() : Bool * Bool * Bool * Bool * Bool !{} =
@@ -514,8 +499,7 @@ test "association licenses harmonic composition without changing order" =
     expect composition() == (true, true, true)
 ```
 
-$(a \bullet b) \bullet c \vdash a \bullet (b \bullet c)$ holds with association and fails with exchange alone, and
-$a \bullet b \vdash b \bullet a$ shows the opposite. A product in the product-free fragment is outside the calculus.
+The product separates association from exchange. $(a \bullet b) \bullet c \vdash a \bullet (b \bullet c)$ holds with association and is refuted both in $\mathbf{NL}$ and with exchange alone, and $a \bullet b \vdash b \bullet a$ holds with exchange and is refuted with association alone. In a product-free calculus a sequent that contains a product is invalid.
 
 ```qvr
 define products() : Bool * Bool * Bool * Bool * Bool * Bool !{} =
@@ -539,9 +523,7 @@ test "product respects association and permutation independently" =
     expect products() == (true, true, true, true, true, true)
 ```
 
-A word of category $(a \backslash a) \backslash b$ yields $b$ only if $a \backslash a$ follows from the empty
-antecedent. `AllowEmpty` licenses empty antecedents, and `WithUnit` also makes the unit a formula; $a \vdash
-\mathbf{1}$ stays refuted.
+A word of category $(a \backslash a) \backslash b$ yields $b$ only if $a \backslash a$ follows from the empty antecedent. `AllowEmpty` admits empty antecedents, and `WithUnit` also makes the unit a formula. The tests below check that $\vdash a \backslash a$ is invalid in $\mathbf{L}$ and proved with `AllowEmpty`, that $\vdash \mathbf{1}$ is invalid with `AllowEmpty` alone and proved with `WithUnit`, and that $a \vdash \mathbf{1}$ stays refuted with the unit.
 
 ```qvr
 define empty_antecedents() : Bool * Bool * Bool * Bool * Bool !{} =
@@ -578,11 +560,9 @@ test "the multiplicative unit and the empty antecedent are independent options" 
     expect units() == (true, true, true, true, true)
 ```
 
-The modalities give $\Diamond_m \Box^{\downarrow}_m A \vdash A$ and $A \vdash \Box^{\downarrow}_m \Diamond_m A$ and
-neither converse, and only for one mode. A bracket around an argument blocks application, and a bracket around the
-whole application gives a diamond. Linking mode $j$ to mode $i$ gives $a \bullet_j b \vdash a \bullet_i b$ and
-$a /_i b \vdash a /_j b$ and neither converse, and exchange in mode $j$ does not license it in mode $i$. With
-`marked_exchange`, only a bracketed constituent may cross its sister.
+The modalities give $\Diamond_m \Box^{\downarrow}_m a \vdash a$ and $a \vdash \Box^{\downarrow}_m \Diamond_m a$, and only when the two modalities have the same mode. The first test below refutes the converse $a \vdash \Diamond_m \Box^{\downarrow}_m a$ and does not try the converse of the second. It also checks that a bracket around an argument blocks application and that a bracket around the whole application gives a diamond.
+
+The second test concerns links. Linking mode $j$ to mode $i$ gives $a \bullet_j b \vdash a \bullet_i b$ and $a /_i b \vdash a /_j b$ and neither converse, and exchange in mode $j$ does not license exchange in mode $i$. The third test checks that with `marked_exchange` a bracketed constituent may cross its sister and an unbracketed one may not.
 
 ```qvr
 define modalities() : Bool * Bool * Bool * Bool * Bool * Bool * Bool !{} =
@@ -640,8 +620,7 @@ test "only marked structural subtrees may cross the controlled boundary" =
     expect controlled() == (true, true, true)
 ```
 
-A postulate that moves a marked argument across a sister lets a leftward functor take it, and lets a second functor
-compose across the first; removing the postulate or the mark blocks both.
+A single directed postulate has narrower consequences than the pair that `marked_exchange` adds. The postulate below lets a marked constituent on the right of its sister be read on the left. With it, a leftward functor can take a marked argument that follows it, and a second functor can compose across the first. The test checks that both derivations are refuted without the postulate and that the second is refuted when the argument is unmarked.
 
 ```qvr
 define control() : Bool * Bool * Bool * Bool * Bool * Bool !{} =
@@ -675,9 +654,7 @@ test "the weighted control rules have distinct structural premises" =
     expect control() == (true, true, true, true, true, true)
 ```
 
-One occurrence of $a$ proves both conjuncts of $a \wedge a$ and not both factors of $a \bullet a$, and a disjunction in
-the antecedent requires the goal from each disjunct. Expansion identifies equal sisters, weakening discards one on its
-declared side, and contraction copies a resource, which search does only within its budget.
+The additives share a context where the product splits it. One occurrence of $a$ proves both conjuncts of $a \wedge a$ and not both factors of $a \bullet a$, and a disjunction in the antecedent requires the goal from each disjunct. Among the resource laws, expansion identifies equal sisters, weakening discards a sister on its declared side, and contraction copies a resource. Search contracts only within its budget, and so the sequent $a \vdash a \bullet a$ is incomplete at budget zero and proved at budget one.
 
 ```qvr
 define additives() : Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool !{} =
@@ -729,9 +706,7 @@ test "weakening, expansion and contraction act in their declared directions" =
 
 ## Certificates written by hand
 
-The certificate below proves $a/b \circ b \vdash a$ by division left, with $b \vdash b$ and $a \vdash a$ as premises.
-Changing the goal, giving one subproof where the rule has two, or claiming a structural step the calculus does not
-have, is each rejected at the node where it goes wrong.
+The certificate below proves $a/b \circ b \vdash a$ by the left rule for division, with $b \vdash b$ and $a \vdash a$ as premises. The test checks four ways of going wrong, each of which `diagnose` reports with the expected reason: the same certificate against the goal $b$ is unlicensed, one subproof where the rule has two is a wrong arity, an exchange step in $\mathbf{NL}$ is unlicensed, and a root with a disjunction is ill formed in $\mathbf{NL}$. A fifth case puts a right rule for division where the first premise $b \vdash b$ should be closed, and the test checks that the report names the first child, path $[0]$.
 
 ```qvr
 define rule() : Calc.Step !{} =
@@ -794,10 +769,9 @@ test "a changed goal or a fabricated subproof fails the check" =
 
 ## The logics against the laws and the models
 
-$\mathbf{NL}$ is reflexive and admits cut on its samples and is not monotone: $a \vdash a$ holds and $a \circ b \vdash
-a$ does not. Search agrees with the checker, and what it proves is satisfied in the sample groupoids. The groupoid
-$\{0, 1, 2\}$ with $x y = y$ refutes weakening. A judgment with a modality, an unlisted atom or a malformed table has no
-value.
+The last tests instantiate the law checkers of `logic` at the two logics. A clean report from a checker covers the instances listed in the test and no others.
+
+On four sample formulas $\mathbf{NL}$ and $\mathbf{L}$ are reflexive. $\mathbf{NL}$ is not monotone, since $a \vdash a$ holds and its weakening by $b$ is refuted, and it admits the one sampled cut, of $b \vdash (a/b) \backslash a$ into $a/b \circ (a/b) \backslash a \vdash a$. On four judgments, search in each logic agrees with the checker, and what it proves is satisfied in the three sample groupoids. The groupoid $\{0, 1, 2\}$ with $x y = y$ refutes the weakening $a \circ b \vdash a$. A judgment with a modality, an unlisted atom, a table that is too short or a bracket has no value, and no verdict of $\mathbf{NL}$ on the four judgments both holds and is refuted.
 
 ```qvr
 module NLLaws = L.Laws(NL, NL)

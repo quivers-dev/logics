@@ -8,10 +8,10 @@ The package has no cut rule and proves no metatheorem. Cut admissibility, soundn
 
 ## Getting started
 
-Use Quivers >=0.91 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `substructural_logic` dependency of your project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains your project's `qvr.toml`, which requires that the package be available from the registry.
+Use Quivers >=0.95 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `substructural_logic` dependency of your project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains your project's `qvr.toml`, which requires that the package be available from the registry.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.91'
+python -m pip install 'quivers[layers]>=0.95'
 qvr add substructural_logic
 ```
 
@@ -44,7 +44,7 @@ Run `qvr ci source --member substructural_logic` at the workspace root to stage 
 
 ## Versions
 
-The manifest identifies version 0.1.0, which requires Quivers >=0.91. See the [changelog](CHANGELOG.md) for changes and migration notes.
+The manifest identifies version 0.1.0, which requires Quivers >=0.95. See the [changelog](CHANGELOG.md) for changes and migration notes.
 
 ## License
 

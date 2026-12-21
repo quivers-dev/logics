@@ -8,10 +8,10 @@ The fragment has the tensor, the linear implication and the two first-order quan
 
 ## Getting started
 
-Use Quivers >=0.91 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `linear_logic` dependency of your project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains your project's `qvr.toml`, which requires that the package be available from the registry.
+Use Quivers >=0.95 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `linear_logic` dependency of your project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains your project's `qvr.toml`, which requires that the package be available from the registry.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.91'
+python -m pip install 'quivers[layers]>=0.95'
 qvr add linear_logic
 ```
 
@@ -41,7 +41,7 @@ Run `qvr ci source --member linear_logic` at the workspace root to stage depende
 
 ## Versions
 
-The manifest identifies version 0.1.0, which requires Quivers >=0.91. See the [changelog](CHANGELOG.md) for changes and migration notes.
+The manifest identifies version 0.1.0, which requires Quivers >=0.95. See the [changelog](CHANGELOG.md) for changes and migration notes.
 
 ## License
 

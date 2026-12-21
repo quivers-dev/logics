@@ -195,7 +195,7 @@ test "disjunction introduction holds in K3 and fails in Bochvar's logic" =
     expect addition() == (true, false)
     expect addition_countermodel() == (L.Satisfied, L.Unsatisfied)
 
-test "the strong Kleene operations are the minimum and maximum" =
+test "five entries of the strong and weak Kleene tables" =
     expect StrongKleene.conj(Undefined, True) == Undefined
     expect StrongKleene.disj(Undefined, False) == Undefined
     expect StrongKleene.neg(Undefined) == Undefined

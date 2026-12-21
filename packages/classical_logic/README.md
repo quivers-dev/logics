@@ -32,7 +32,7 @@ The guarantees are of three kinds. The loader checks the equations of the Boolea
 
 ## Examples
 
-- [Checking quantified proofs](src/classical_logic/examples/quantified_proofs.qvr.md) asks which quantifier and equality steps the first-order checker accepts. Each of its five tests passes on one accepted derivation and on at least one rejected variant, for instance a witness that is out of scope or an existential elimination whose conclusion mentions the fresh parameter.
+- [Checking quantified proofs](src/classical_logic/examples/quantified_proofs.qvr.md) shows which quantifier and equality steps the first-order checker accepts and which it rejects. Each of its five tests passes on one accepted derivation and on at least one rejected variant, for instance a witness that is out of scope or an existential elimination whose conclusion mentions the fresh parameter.
 
 ## Checks
 

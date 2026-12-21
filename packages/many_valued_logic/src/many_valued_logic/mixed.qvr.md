@@ -9,13 +9,16 @@ A many-valued propositional logic is fixed by several choices that can vary inde
 
 Four signatures state what a client supplies. `ValueSet` gives a finite set of truth values as a list, with an equality on them. `TruthValues` gives the operations `neg`, `conj` and `disj` that interpret negation, conjunction and disjunction. `Standard` gives a predicate `designated` that picks out the values a premise or a conclusion must take.
 
-`DeMorganValues` adds to `TruthValues` four laws that hold in every [De Morgan algebra](https://ncatlab.org/nlab/show/De+Morgan+algebra):
+`DeMorganValues` adds to `TruthValues` the constants `bottom` and `top` and eight laws of a bounded [De Morgan algebra](https://ncatlab.org/nlab/show/De+Morgan+algebra):
 
 $$
-\neg\neg x = x, \qquad \neg(x \wedge y) = \neg x \vee \neg y, \qquad x \wedge y = y \wedge x, \qquad x \wedge (x \vee y) = x.
+\begin{gathered}
+\neg\neg x = x, \qquad \neg(x \wedge y) = \neg x \vee \neg y, \qquad x \wedge y = y \wedge x, \qquad x \wedge (x \vee y) = x, \\
+(x \wedge y) \wedge z = x \wedge (y \wedge z), \qquad x \wedge (y \vee z) = (x \wedge y) \vee (x \wedge z), \qquad \bot \vee x = x, \qquad \top \wedge x = x.
+\end{gathered}
 $$
 
-These four laws do not axiomatize De Morgan algebras, since associativity, distributivity and the bounds are not among them. The theories in [`many_valued_logic.algebra`](algebra.qvr.md) state the full set of equations.
+With involution and the De Morgan law, these equations give the dual laws for disjunction, and so the eight laws axiomatize bounded De Morgan algebras. The theories in [`many_valued_logic.algebra`](algebra.qvr.md) state the same equations for theories and their models.
 
 Since the values are finite, the strict loader `quivers.dsl.load` checks each law at every assignment of values to its variables when a module is ascribed this signature. It refuses an algebra that violates a law and names the law and the assignment. The command-line runner does not perform this check, and so `qvr test` alone does not establish the laws for an ascribed module.
 

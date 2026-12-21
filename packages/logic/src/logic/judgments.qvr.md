@@ -221,4 +221,30 @@ property "cutting a premise into itself gives the context once per occurrence" [
 test "weakenings and cuts of a two-premise list" =
     expect Names.weakenings(D.Cons("p", D.Cons("q", D.Nil)), "r") == D.Cons(D.Cons("r", D.Cons("p", D.Cons("q", D.Nil))), D.Cons(D.Cons("p", D.Cons("r", D.Cons("q", D.Nil))), D.Cons(D.Cons("p", D.Cons("q", D.Cons("r", D.Nil))), D.Nil)))
     expect Names.cuts(D.Cons("p", D.Cons("q", D.Cons("p", D.Nil))), "p", D.Cons("r", D.Cons("s", D.Nil))) == D.Cons(D.Cons("r", D.Cons("s", D.Cons("q", D.Cons("p", D.Nil)))), D.Cons(D.Cons("p", D.Cons("q", D.Cons("r", D.Cons("s", D.Nil)))), D.Nil))
+
+family Ruling : Type deriving (Eq, Show)
+    constructor Upheld : Ruling
+    constructor Overturned : Ruling
+    constructor Pending : Ruling
+
+module Rulings : ClassifiedVerdicts
+    export family Verdict : Type = Ruling
+    export define classify(v : Ruling) : VerdictStatus !{} =
+        case v
+            Upheld =>
+                return Entailed
+            Overturned =>
+                return Refuted
+            Pending =>
+                return Undetermined
+
+module RulingReaders = VerdictReaders(Rulings)
+
+test "a classified verdict holds, is refuted, or neither, and never both" =
+    expect RulingReaders.holds(Upheld)
+    expect not RulingReaders.refuted(Upheld)
+    expect not RulingReaders.holds(Overturned)
+    expect RulingReaders.refuted(Overturned)
+    expect not RulingReaders.holds(Pending)
+    expect not RulingReaders.refuted(Pending)
 ```

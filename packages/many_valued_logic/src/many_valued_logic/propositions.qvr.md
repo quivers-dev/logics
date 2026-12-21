@@ -368,11 +368,20 @@ define normalized_round_trip(d : Bool, t : Bool) : Bool !{} =
 property "encoding a decoded pair normalizes it" forall (d : Bool, t : Bool) =
     expect normalized_round_trip(d, t)
 
+define undefined_encodings_identified() : Bool !{} =
+    let a <- normalize[1](([false], [true]))
+    let b <- normalize[1](([false], [false]))
+    return a == b && a == ([false], [false])
+
+define truth_cleared_only_outside_definedness() : Bool !{} =
+    let mixed <- normalize[2](([true, false], [true, true]))
+    let true_world <- normalize[1](([true], [true]))
+    let false_world <- normalize[1](([true], [false]))
+    return mixed == ([true, false], [true, false]) && true_world != false_world
+
 test "normalize identifies the two encodings of an undefined world" =
-    expect normalize[1](([false], [true])) == normalize[1](([false], [false]))
-    expect normalize[1](([false], [true])) == ([false], [false])
-    expect normalize[2](([true, false], [true, true])) == ([true, false], [true, false])
-    expect normalize[1](([true], [true])) != normalize[1](([true], [false]))
+    expect undefined_encodings_identified()
+    expect truth_cleared_only_outside_definedness()
 
 test "the lifted disjunction is the De Morgan dual of the lifted conjunction" =
     expect StrongAgreement.disjunction() == StrongAgreement.dual()

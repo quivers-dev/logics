@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.0
+## Unreleased
+
+### Added
 
 - Add `many_valued_logic.mixed`, which defines finite value sets, algebras of truth values with four laws of a De Morgan algebra, designation standards, propositional formulas with a constant for each value, valuations, and the functor `Mixed` for mixed consequence.
 - Add `many_valued_logic.kleene`, which defines the three Kleene values, the strong and weak Kleene operations, the strict and tolerant standards, and the logics K3, LP, ST, TS and Bochvar's logic.

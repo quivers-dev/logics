@@ -3,7 +3,7 @@ title: Distinguishing two occurrences of a formula
 description: A tensor proof needs two uses. Two occurrences of the same formula suffice when the proof names them separately.
 ---
 
-A tensor proof needs two uses. Two occurrences of the same formula suffice when the proof names them separately.
+Do two occurrences of one formula count as two hypotheses? A proof of a tensor needs one hypothesis for each factor. The following test gives the checker the hypotheses $a, a$ and a proof of $a \otimes a$ that uses hypothesis 0 for the first factor and hypothesis 1 for the second, with no parameters, and it expects the checker to accept the proof.
 
 ```qvr
 import linear_logic as M

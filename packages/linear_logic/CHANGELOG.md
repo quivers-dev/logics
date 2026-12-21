@@ -2,4 +2,6 @@
 
 ## 0.1.0
 
-- Add `linear_logic`: MILL1 formulas over first-order terms; `linear_logic.first_order`, a natural deduction checker, a sequent prover that decides provability, and MILL1 as a logic; and `linear_logic.lambek`, the translation of Lambek formulas into MILL1 by string positions.
+- Add `linear_logic`, which defines the terms and formulas of MILL1 and the check that a formula's free variables are in scope.
+- Add `linear_logic.first_order`, which defines a checker for natural deductions, a prover that searches for cut-free sequent proofs, and MILL1 as a logic.
+- Add `linear_logic.lambek`, which translates Lambek formulas into MILL1 by string positions.

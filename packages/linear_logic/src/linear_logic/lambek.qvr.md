@@ -3,8 +3,7 @@ title: "Lambek formulas in first-order linear logic"
 description: "Moot and Piazza's translation of Lambek judgments into MILL1, placing each formula between string positions and refusing connectives it cannot translate."
 ---
 
-[Moot & Piazza (2001)](https://doi.org/10.1023/A:1008399708659) translate the Lambek calculus into
-[MILL1](first_order.qvr.md). A formula that spans the string from position $l$ to position $r$ becomes
+How can a logic without order say where a word occurs? [Moot & Piazza (2001)](https://doi.org/10.1023/A:1008399708659) translate the Lambek calculus into [MILL1](first_order.qvr.md) by giving every atom two arguments, the string positions between which its constituent lies. A formula that spans the string from position $l$ to position $r$ is translated by the following four clauses.
 
 $$
 \lVert p\rVert^{l,r} = p(l, r), \qquad
@@ -16,18 +15,13 @@ $$
 \lVert B \backslash A\rVert^{l,r} = \forall x.\ \lVert B\rVert^{x,l} \multimap \lVert A\rVert^{x,r}.
 $$
 
-The product quantifies existentially over its interior boundary, and either slash universally over the far end of its
-argument. Each clause introduces one binder, so both endpoints are shifted past it. The translation is generic in the
-language of formulas, as the [sequent calculi](https://github.com/quivers-dev/logics/blob/main/packages/substructural_logic/src/substructural_logic/sequents.qvr.md)
-are, and needs a predicate name for each atom. It covers the plain binary mode and the two slashes and the product;
-a named mode, a modality, the unit or an additive has no clause, and the translation refuses it and names the formula.
+The product quantifies existentially over its interior boundary, and either slash quantifies universally over the far end of its argument. Each clause introduces one binder, and so both endpoints are shifted past it in the de Bruijn representation.
 
-A judgment $A_1 \circ \dots \circ A_n \vdash C$ becomes $\lVert A_1\rVert^{0,1}, \dots, \lVert A_{n-1}\rVert^{n-2,n-1},
-\lVert A_n\rVert^{n-1,\omega} \vdash \lVert C\rVert^{0,\omega}$, with the positions as constants and $\omega$ the
-constant `end`. The last position has its own name because a context and a goal are translated separately, and the
-goal must end where the context does whatever its length. An empty antecedent then gives a goal from 0 to $\omega$
-with nothing between, which is not provable, as in $\mathbf{L}$. A bracket or a fork of a named mode in the antecedent
-is refused.
+The translation is generic in the language of formulas, as the [sequent calculi](https://github.com/quivers-dev/logics/blob/main/packages/substructural_logic/src/substructural_logic/sequents.qvr.md) are, and it needs a predicate name for each atom. It covers the two slashes and the product in the plain binary mode. A named mode, a modality, the unit and an additive have no clause, and the translation refuses a formula that contains one and names the subformula.
+
+A judgment $A_1 \circ \dots \circ A_n \vdash C$ becomes $\lVert A_1\rVert^{0,1}, \dots, \lVert A_{n-1}\rVert^{n-2,n-1}, \lVert A_n\rVert^{n-1,\omega} \vdash \lVert C\rVert^{0,\omega}$, with the positions as constants and $\omega$ the constant `end`. The last position has its own name because a context and a goal are translated separately, and the goal must end where the context does whatever the length of the context. The bracketing of the antecedent is forgotten, and a bracket or a fork of a named mode in the antecedent is refused. An empty antecedent gives a goal from 0 to $\omega$ with no hypothesis between them. For instance, the image of $a \backslash a$ is then $\forall x.\ a(x, 0) \multimap a(x, \omega)$, which is not provable, in agreement with $\mathbf{L}$.
+
+The block below declares the signature `AtomPredicates`, through which a client names the predicate of each atom, and the family `Unplaced` of refusals. It then opens the module `Positions(F, P)`. `place(a, l, r)` translates one formula between two terms, `context_of` translates an antecedent and `goal_of` a goal, and `ToMILL1` packages the last two as a translation in the sense of `logic.translation`. Each returns `Unpredicated` for an atom with no predicate, `Untranslatable` for a formula outside the fragment, or `OutsideStructure` for an antecedent with a bracket or a named fork.
 
 ```qvr
 import std.data as D
@@ -213,10 +207,7 @@ export module Positions(F : SL.Formulas, P : AtomPredicates with family Formula 
 
 ## Translating both slashes and product
 
-A determiner $np/n$ spanning 4 to 5 becomes $\forall x.\ n(5, x) \multimap np(4, x)$, so its argument must start at 5.
-A verb $np \backslash s$ spanning 6 to 7 takes a noun phrase ending at 6. The interior
-boundary of a product spanning 4 to 6 is existentially bound. A slash of a named mode is refused, and so is an atom
-with no predicate.
+The tests instantiate the translation at the Lambek formulas of `substructural_logic.lambek`, with each atom named by its own string. The first test checks one instance of each clause. A determiner $np/n$ spanning 4 to 5 becomes $\forall x.\ n(5, x) \multimap np(4, x)$, so that its argument must start at 5. A verb $np \backslash s$ spanning 6 to 7 becomes $\forall x.\ np(x, 6) \multimap s(x, 7)$ and takes a noun phrase that ends at 6. A product $n \bullet np$ spanning 4 to 6 becomes $\exists x.\ n(4, x) \otimes np(x, 6)$. The test also checks that a slash of a named mode is refused. No test supplies an atom without a predicate.
 
 ```qvr
 family LambekAtom : Type = K.Formula
@@ -274,14 +265,13 @@ test "Lambek connectives constrain the shared endpoints" =
     expect endpoints() == (true, true, true, true)
 ```
 
-In translating $(np \backslash s)/np$, the end of the object is bound at the outer binder and the start of the subject
-at the inner one,
+In the translation of a transitive verb $(np \backslash s)/np$ spanning 1 to 2, the end of the object is bound at the outer binder and the start of the subject at the inner one:
 
 $$
-\lVert (np \backslash s)/np\rVert^{1,2} = \forall y.\ np(2, y) \multimap \forall x.\ \bigl(np(x, 1) \multimap s(x, y)\bigr),
+\lVert (np \backslash s)/np\rVert^{1,2} = \forall y.\ np(2, y) \multimap \forall x.\ \bigl(np(x, 1) \multimap s(x, y)\bigr).
 $$
 
-so the index of the object's end rises by one inside the inner implication.
+The index of the end of the object thus rises by one inside the inner implication, and the test below compares the output of `place` with this formula written in de Bruijn indices.
 
 ```qvr
 define transitive() : Bool !{} =
@@ -304,9 +294,7 @@ test "the two arguments of a transitive verb have distinct endpoints" =
 
 ## A lexical assignment
 
-In *Kim admires Sandy*, with $np, (np \backslash s)/np, np \vdash s$, the verb spans 1 to 2, and the natural deduction
-instantiates its universals at the end of the object and the start of the subject. Swapping the hypotheses for *Kim*
-and *Sandy* keeps their categories but breaks the positions the verb requires, and so does reordering the words.
+In *Kim admires Sandy*, with $np, (np \backslash s)/np, np \vdash s$, the verb spans 1 to 2, and a natural deduction of the translated judgment instantiates the two universals of the verb at the end of the object and the start of the subject. The test below checks that the MILL1 checker accepts this deduction. It also checks two rejections: swapping the hypotheses for *Kim* and *Sandy* in the deduction keeps their categories but breaks the positions the verb requires, and so does the same deduction over the reordered words.
 
 ```qvr
 define sentence(xs : D.List[K.Formula], p : FO.Proof) : Bool !{} =
@@ -340,12 +328,9 @@ test "the position translation distinguishes two occurrences of np" =
 
 ## The translation against the laws
 
-The translation preserves the entailments of $\mathbf{L}$ on the samples. It does not reflect them, for
-two reasons. First, the translation forgets the bracketing of the antecedent, so that $a/b \circ b/c \vdash a/c$ is refuted in
-$\mathbf{NL}$ and has a provable image. Second, MILL1 allows an implication to be proved from no hypotheses. The image of
-$b/b$ over an empty span is provable for this reason, and so $a/(b/b) \vdash a$, which is refuted in $\mathbf{L}$, has a
-provable image. The translation
-refuses an antecedent with a bracket and a formula with the unit.
+The last test instantiates the law checkers of `logic.translation` at $\mathbf{L}$ and at $\mathbf{NL}$. On four sample judgments, three provable in $\mathbf{L}$ and one refuted, the translation preserves the entailments of $\mathbf{L}$.
+
+The translation does not reflect entailment, for two reasons, and the test checks one instance of each. First, the translation forgets the bracketing of the antecedent, so that $a/b \circ b/c \vdash a/c$ is refuted in $\mathbf{NL}$ and has a provable image. Second, MILL1 allows an implication to be proved from no hypotheses. The image of $b/b$ over an empty span is provable for this reason, and so $a/(b/b) \vdash a$, which is refuted in $\mathbf{L}$, has a provable image. The test also checks that the translation refuses an antecedent with a bracket and a formula with the unit.
 
 ```qvr
 module LEntailment = T.EntailmentLaws(K.Lambek, FO.MILL1, Q.ToMILL1)

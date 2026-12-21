@@ -3,15 +3,13 @@ title: "Proofs in first-order linear logic"
 description: "A checker for MILL1 natural deductions, covering term constraints and linearity, and a prover using cut-free sequent search with unification."
 ---
 
-A proof in MILL1 must meet two independent conditions: the constraints on terms, which quantifier instantiation and
-unification settle, and linearity, the use of each hypothesis exactly once. This module gives a checker for explicit
-natural deductions, which verifies both, and a prover, which decides provability by cut-free sequent search. The two
-share no code beyond the language of [`linear_logic`](../linear_logic.qvr.md), and the tests check that the prover
-proves what the checker accepts.
+Does a given natural deduction prove its conclusion in MILL1, and does a given judgment have any proof at all? A proof in MILL1 must meet two independent conditions. The first is the set of constraints on terms, which quantifier instantiation and unification settle, and the second is linearity, the use of each hypothesis exactly once.
+
+This module gives a checker for explicit natural deductions, which verifies both conditions, and a prover, which searches for a cut-free sequent proof. The two state their rules separately, in different calculi, and they share no code beyond the language of [`linear_logic`](../linear_logic.qvr.md). The tests compare them on the judgments listed in the [last section](#the-checker-and-the-prover-agree).
 
 ## Natural deductions
 
-A proof term has one constructor for each rule. Contexts are multisets of formula occurrences:
+A proof term has one constructor for each rule, and contexts are multisets of formula occurrences. The rules for the hypothesis, the implication and the tensor are the following five.
 
 $$
 \frac{}{A \vdash A}\ \mathsf{Hyp}
@@ -27,6 +25,8 @@ $$
 \frac{\Gamma \vdash A \otimes B \qquad \Delta, A, B \vdash C}{\Gamma, \Delta \vdash C}\ \mathsf{Unpack}
 $$
 
+The quantifiers have an introduction and an elimination rule each.
+
 $$
 \frac{\Gamma \vdash A}{\Gamma \vdash \forall x.\, A}\ \mathsf{Generalize}^{\ast}
 \qquad
@@ -37,16 +37,13 @@ $$
 \frac{\Gamma \vdash \exists x.\, A \qquad \Delta, A \vdash C}{\Gamma, \Delta \vdash C}\ \mathsf{Open}^{\ast}
 $$
 
-The starred rules carry an eigenvariable condition: $x$ is not free in $\Gamma$ for `Generalize`, nor in $\Delta$ or
-$C$ for `Open`.
+The starred rules have an eigenvariable condition: $x$ is not free in $\Gamma$ for `Generalize`, nor in $\Delta$ or $C$ for `Open`.
 
-The checker threads the context through the proof. A hypothesis index counts assumptions, including those already
-used, so using hypothesis $i$ marks it `Spent` and leaves the other indices unchanged; the hypotheses that the first
-premise of a binary rule leaves unused pass to the second, which splits the context without enumerating splits. Each
-hypothesis records the number of parameters when it was introduced, and is shifted past the parameters introduced
-since when it is used, so a new parameter never occurs free in an older hypothesis: the eigenvariable condition holds
-by construction. `Open` also checks that the witness's parameter does not escape into the conclusion. The checker
-recurses on the proof.
+The checker threads the context through the proof. `Hyp(i)` names an assumption by its index, where index 0 is the most recently introduced assumption and the initial hypotheses follow in the order of the list. An index counts assumptions that have already been used, and so using hypothesis $i$ marks it `Spent` and leaves the other indices unchanged. The hypotheses that the first premise of a binary rule leaves unused pass to the second, which splits the context without enumerating its splits. A rule that introduces assumptions (`Abstract`, `Unpack` and `Open`) requires its subproof to have spent them.
+
+Parameters are handled by the same threading. Each hypothesis records the number of parameters in scope when it was introduced, and it is shifted past the parameters introduced since then when it is used. A parameter thus never occurs free in an older hypothesis, and the eigenvariable condition on the context holds by construction. `Open` also checks that the parameter of its witness does not occur in the conclusion.
+
+The block below defines the proof terms and the checker, which recurses on the proof. `infer(xs, p, parameters)` returns the conclusion of `p` from the hypotheses `xs`, read under the given number of parameters. It returns `None` if a hypothesis is not scoped at that number, if a rule is misapplied, or if some hypothesis is left unused. `check(xs, p, goal, parameters)` holds when `infer` returns a formula equal to `goal` up to the names of bound variables.
 
 ```qvr
 import std.data as D
@@ -274,7 +271,7 @@ export define check(xs : D.List[Logic.Formula], p : Proof, goal : Logic.Formula,
 
 ## Deciding provability
 
-The prover searches for a cut-free sequent proof, backward from the goal, with the rules
+The prover searches backward from the goal for a cut-free sequent proof. Its rules for the axiom, the tensor and the implication are
 
 $$
 \frac{}{P(\vec s) \vdash P(\vec t)}\ \vec s = \vec t \qquad
@@ -284,6 +281,8 @@ $$
 \frac{\Gamma \vdash A \quad \Delta, B \vdash C}{\Gamma, \Delta, A \multimap B \vdash C}
 $$
 
+and its rules for the quantifiers are
+
 $$
 \frac{\Gamma \vdash A[x := a]}{\Gamma \vdash \forall x.\, A}{}^{\ast} \qquad
 \frac{\Gamma, A[x := t] \vdash C}{\Gamma, \forall x.\, A \vdash C} \qquad
@@ -291,22 +290,13 @@ $$
 \frac{\Gamma, A[x := a] \vdash C}{\Gamma, \exists x.\, A \vdash C}{}^{\ast},
 $$
 
-where the starred rules take a fresh eigenvariable $a$. The instance $t$ of the other two quantifier rules is not
-guessed: it is a metavariable, and the axiom binds metavariables by unification ([Robinson,
-1965](https://doi.org/10.1145/321250.321253)). A metavariable records how many eigenvariables existed when it was
-made, and may be bound only to a term whose eigenvariables are all older, which is the eigenvariable condition. When it
-is bound to a term with a younger metavariable, that metavariable inherits the older limit.
+where the starred rules take a fresh eigenvariable $a$. The axiom applies only to atoms. The instance $t$ of the other two quantifier rules is not guessed. It is a metavariable, and the axiom binds metavariables by unification ([Robinson, 1965](https://doi.org/10.1145/321250.321253)). A metavariable records how many eigenvariables existed when it was made, and it may be bound only to a term whose eigenvariables are all older, which enforces the eigenvariable condition. When it is bound to a term that contains a younger metavariable, that metavariable inherits the older limit.
 
-The rules for $\multimap$ on the right, $\otimes$ on the left, $\forall$ on the right and $\exists$ on the left are
-invertible, and search applies them first, without choice; the others are tried in every way. A premise of each rule
-has fewer connectives and quantifiers than its conclusion, and each rule has finitely many instances once its
-metavariables are left open, so search ends. Its answer is a decision: the cut-free calculus is complete for MILL1,
-invertible rules may be applied first, and a most general unifier stands for every instance. Search returns every
-state of the metavariables under which the sequent is proved, since a later branch may need a different binding from
-an earlier one.
+The rules for $\multimap$ on the right, $\otimes$ on the left, $\forall$ on the right and $\exists$ on the left are invertible, and search applies them first, without choice. The other rules are tried in every way. A premise of each rule has fewer connectives and quantifiers than its conclusion, and each rule has finitely many instances once its metavariables are left open, and so search ends.
 
-Before search, formulas are put in a form in which opening a quantifier is total: a bound variable is `Bound(i)`, a
-metavariable `Meta(i)` and an eigenvariable `Eigen(i)`.
+That the answer of search is a decision rests on three facts about MILL1, which this module assumes and does not prove: the cut-free calculus with atomic axioms is complete, invertible rules may be applied first, and a most general unifier stands for every instance. Search returns every state of the metavariables under which it finds the sequent proved, since a later branch may need a different binding from an earlier one.
+
+Before search, formulas are put in a form in which opening a quantifier is total. The block below defines this form, in which a bound variable is `Bound(i)`, a metavariable is `Meta(i)` and an eigenvariable is `Eigen(i)`. `goal_of` converts a formula, and `open_with(a, depth, t)` replaces the variable bound at `depth` in the body of a quantifier by the closed instance `t`.
 
 ```qvr
 #! A term during search.
@@ -413,11 +403,9 @@ export define open_with(a : Goal, depth : Int, t : Instance) : Goal !{} =
 
 ## Unification
 
-A state holds the bindings of metavariables, the limit of each metavariable, and the counters for the next
-metavariable and eigenvariable. `walk` follows bindings; it ends because a variable is bound only to a term in which it
-does not occur after resolution, so the bindings have no cycle. `unify` either binds an unbound metavariable, which
-lowers the number of unbound ones, or recurses on the arguments of two applications, which lowers their size without
-binding, so it ends by the lexicographic order of (unbound metavariables, size).
+A state holds the bindings of metavariables, the limit of each metavariable, and the counters for the next metavariable and the next eigenvariable. In the block below, `resolved(s, t)` replaces every bound metavariable in `t` by its binding. It ends because a metavariable is bound only to a resolved term in which it does not occur, and so the bindings have no cycle.
+
+`unify(x, y, s)` returns a state that extends `s` and makes the two terms equal, or `None` if there is none or if a binding would violate a limit. It either binds an unbound metavariable, which lowers the number of unbound ones, or recurses on the arguments of two applications, which lowers their size without binding. It thus ends by the lexicographic order on the pair of the number of unbound metavariables and the size.
 
 ```qvr
 #! Bindings, limits, the next metavariable and the next eigenvariable.
@@ -594,10 +582,7 @@ define unify_all(xs : D.List[Instance], ys : D.List[Instance], s : State) : D.Op
 
 ## Search
 
-`solve(Γ, C, s)` lists the states extending $s$ under which $\Gamma \vdash C$ has a proof. The invertible rules come
-first; then, if the goal is atomic and $\Gamma$ is one atom, the axiom; then $\otimes$ on the right and $\exists$ on
-the right; then $\multimap$ and $\forall$ on the left, at each hypothesis. A binary rule splits the remaining hypotheses
-in every way.
+`solve(ctx, goal, s)` lists the states extending `s` under which the sequent with hypotheses `ctx` and conclusion `goal` has a proof, and it returns the empty list when search finds none. The invertible rules come first. Then come the axiom, if the goal is atomic and the context is a single atom, the right rules for $\otimes$ and $\exists$, and the left rules for $\multimap$ and $\forall$ at each hypothesis. A binary rule splits the remaining hypotheses in every way, and the second premise is solved from each state that proves the first.
 
 ```qvr
 define fresh_meta(s : State) : Instance * State !{} =
@@ -773,9 +758,9 @@ where
 
 ## The logic
 
-`MILL1` is the logic of closed formulas with lists of hypotheses. A judgment is decided by search, and a natural
-deduction is checked by the checker. A judgment with a formula that is not closed is `Unscoped`, neither holding nor
-refuted.
+`decide(premises, conclusion)` runs search on a judgment of closed formulas. It returns `Provable` if `solve` returns a state, `Unprovable` if it returns none, and `Unscoped` if some formula of the judgment is not closed.
+
+`MILL1` presents the result as a logic in the sense of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package. Its contexts are lists of hypotheses, its verdict is the `Decision`, and its proofs are natural deductions, which `check` checks with no parameters. A verdict holds when it is `Provable` and is refuted when it is `Unprovable`, so that an `Unscoped` judgment neither holds nor is refuted. `FormulaEquality` compares formulas up to the names of bound variables.
 
 ```qvr
 #! The verdict of search.
@@ -866,10 +851,9 @@ export module MILL1
 
 ## Counting occurrences
 
-Each occurrence of a formula is a distinct hypothesis. From $a, a$ we prove $a \otimes a$ using each once, but not by
-using one twice or leaving one unused. The tensor is commutative, and the hypotheses that tensor elimination
-introduces are also used once. Implication introduction discharges one occurrence, so $b \multimap a$ does not follow
-from $a$, as it would with weakening.
+Each occurrence of a formula is a distinct hypothesis. The first test below checks that the hypotheses $a, a$ prove $a \otimes a$ when each is used once, and that the checker refuses a proof that uses one twice or leaves one unused. It also checks that the tensor is commutative, and that the two hypotheses introduced by tensor elimination must both be used.
+
+The second test concerns implication. Introduction discharges exactly one occurrence, and so the checker refuses a proof of $b \multimap a$ from $a$, which weakening would allow, and a proof that uses the discharged hypothesis twice.
 
 ```qvr
 define atom(name : String) : Logic.Formula !{} =
@@ -914,10 +898,9 @@ test "linear implication abstracts one occurrence" =
 
 ## Parameters and witnesses
 
-Reading a hypothesis under a new binder raises its free indices, so generalizing over $P(y)$, with $y$ free, gives
-$\forall x.\, P(y)$ and not $\forall x.\, P(x)$, and substitution under an existential shifts the substituted term.
-The witness of existential elimination is fresh: it is not a parameter of another hypothesis, and it may not occur in
-the conclusion, even under a new universal.
+Reading a hypothesis under a new binder raises its free indices. The first test below checks two consequences. Generalizing over a hypothesis $P(y)$, with $y$ a parameter, gives $\forall x.\, P(y)$ and not $\forall x.\, P(x)$, and specializing a universal whose body is an existential shifts the substituted term under the existential. The test also checks that a formula with a free index is refused when no parameter is declared.
+
+The second test concerns the witness of existential elimination, which is fresh. It may instantiate a universal hypothesis and may be packed again, but it may not occur in the conclusion, even under a new universal, and it does not match a parameter that another hypothesis already mentions.
 
 ```qvr
 define index(i : Int) : Logic.Term !{} =
@@ -964,9 +947,7 @@ test "the eigenvariable is fresh and local to the continuation" =
 
 ## Order of quantification
 
-$\exists x.\, \forall y.\, f(x, y) \vdash \forall y.\, \exists x.\, f(x, y)$ holds and its converse does not. The
-checker accepts a proof of the first and rejects one candidate proof of the converse, by instantiating the universal at
-a constant and then generalizing over it; the prover decides both, and so shows that the converse has no proof at all.
+$\exists x.\, \forall y.\, f(x, y) \vdash \forall y.\, \exists x.\, f(x, y)$ holds and its converse does not. The test below checks four things. The checker accepts a proof of the first judgment. It rejects one candidate proof of the converse (stated with the argument places of $f$ exchanged), which instantiates the universal at a constant and then tries to generalize over that constant. The prover finds the first judgment provable and the converse unprovable. Only the last of these bears on whether the converse has any proof, and it does so insofar as search is complete.
 
 ```qvr
 define fixed() : Logic.Formula !{} =
@@ -1006,8 +987,7 @@ test "a uniform witness can be used after universal introduction" =
 
 ## Terms with internal structure
 
-From $\forall x.\, s(x)$ we specialize at the successor of a fresh parameter and generalize over the parameter. A
-witness for existential introduction must match the premise structurally.
+Terms may be built with function symbols. The test below checks that from $\forall x.\, s(x)$ one may specialize at the successor of a fresh parameter and then generalize over the parameter. It also checks that a witness for existential introduction must match the premise structurally: $s(\mathrm{successor}(x))$ proves $\exists y.\, s(y)$ with the witness $\mathrm{successor}(x)$ and not with the witness $x$.
 
 ```qvr
 define structured() : Bool * Bool * Bool * Bool !{} =
@@ -1029,11 +1009,9 @@ test "a complex witness is compared structurally" =
 
 ## A Dutch verb cluster
 
-In *Jan Henk Cecilia de nijlpaarden zag helpen voeren* ('Jan saw Henk help Cecilia feed the hippos') the three verbs
-take four noun phrases as arguments, with noun phrase $k$ depending on verb $k$. Each word is a hypothesis, and the
-predicate `inf` takes two pairs of positions, since the nominal and verbal parts of an infinitival phrase can be
-separated. Changing one instantiation in the analysis from 6 to 5 keeps the eight lexical occurrences but makes two
-predicates disagree about a position, and the checker rejects it.
+In *Jan Henk Cecilia de nijlpaarden zag helpen voeren* ('Jan saw Henk help Cecilia feed the hippos') the three verbs take four noun phrases as arguments, with noun phrase $k$ depending on verb $k$. Each word is a hypothesis, and the predicate `inf` takes two pairs of positions, since the nominal and verbal parts of an infinitival phrase can be separated.
+
+The test below checks one natural deduction of $s(1, 9)$ from the eight lexical hypotheses. It then changes one instantiation in the analysis from 6 to 5, which keeps the eight lexical occurrences but makes two predicates disagree about a position, and it checks that the checker rejects the result. The example illustrates the use of position arguments for a discontinuous constituent, and the lexical entries are those written in the block.
 
 ```qvr
 define inf(l : Logic.Term, r : Logic.Term, i : Logic.Term, j : Logic.Term) : Logic.Formula !{} =
@@ -1116,9 +1094,9 @@ test "a discontinuous infinitive must match all four positions" =
 
 ## The checker and the prover agree
 
-Every judgment for which the tests above have an accepted proof is provable, and the prover refuses what linearity
-forbids: $a, a \vdash a$, $a \vdash a \otimes a$ and $a \vdash b \multimap a$. MILL1 is reflexive and transitive on its
-samples and is not monotone, and no verdict both holds and is refuted.
+The first test below runs the prover on six judgments. It finds $a \otimes b \vdash b \otimes a$ and $\exists x.\, p(x),\ \forall x.\, (p(x) \multimap q) \vdash q$ provable, both of which have a natural deduction that the checker accepts in the tests above, and it finds $\vdash \forall x.\, (p(x) \multimap p(x))$ provable. It finds unprovable the three judgments that linearity forbids, $a, a \vdash a$, $a \vdash a \otimes a$ and $a \vdash b \multimap a$. A judgment with an open formula is `Unscoped`.
+
+The second test instantiates the law checkers of `logic`. On three sample formulas MILL1 is reflexive, it is not monotone, since $a \vdash a$ holds and its weakening by $b$ is refuted, and it admits the one sampled cut. No verdict both holds and is refuted.
 
 ```qvr
 module Laws = L.Laws(MILL1, MILL1)

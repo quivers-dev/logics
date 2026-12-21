@@ -3,16 +3,13 @@ title: "First-order linear logic: the language"
 description: "Terms and formulas of MILL1, where predicates take string positions as arguments, and a check that free variables are in scope."
 ---
 
-In first-order multiplicative intuitionistic [linear logic](https://ncatlab.org/nlab/show/linear+logic) (MILL1) the
-connectives are the tensor, the linear implication and the two quantifiers, and each hypothesis of a proof is used
-exactly once. [Moot & Piazza (2001)](https://doi.org/10.1023/A:1008399708659) use it as a target for the Lambek
-calculus: a predicate takes the string positions that its constituent spans as arguments, and word order becomes a
-matter of unifying positions.
+What does a logic of resources need in order to say where in a string a resource lies? In first-order multiplicative intuitionistic [linear logic](https://ncatlab.org/nlab/show/linear+logic) (MILL1) the connectives are the tensor, the linear implication and the two quantifiers, and each hypothesis of a proof is used exactly once. [Moot & Piazza (2001)](https://doi.org/10.1023/A:1008399708659) use it as a target for the Lambek calculus. A predicate takes as arguments the string positions that its constituent spans, and word order becomes a matter of unifying positions.
 
-This module gives the formulas. The [`first_order`](linear_logic/first_order.qvr.md) module checks natural deductions
-and decides provability, and the [`lambek`](linear_logic/lambek.qvr.md) module translates Lambek formulas.
+This module gives the terms and formulas. The [`first_order`](linear_logic/first_order.qvr.md) module checks natural deductions and searches for proofs, and the [`lambek`](linear_logic/lambek.qvr.md) module translates Lambek formulas. The language has no additive connectives, no exponentials, no units and no classical (multiple-conclusion) sequents.
 
 ## Terms and formulas
+
+The formulas $A, B$ and terms $t$ are those of the following grammar, where $P$ is a predicate symbol, $f$ a function symbol and $x$ a variable.
 
 $$
 A, B ::= P(t_1, \dots, t_n) \mid A \otimes B \mid A \multimap B \mid \forall x.\, A \mid \exists x.\, A,
@@ -20,9 +17,7 @@ A, B ::= P(t_1, \dots, t_n) \mid A \otimes B \mid A \multimap B \mid \forall x.\
 t ::= x \mid f(t_1, \dots, t_n).
 $$
 
-A predicate or function symbol is a name with a list of arguments that ends in `End`, so a constant is a function with
-no arguments. The quantifiers bind term variables, with `Logic.Term.var(0)` the nearest enclosing binder. The syntax
-declaration generates capture-avoiding substitution, shifting and equality over these de Bruijn indices.
+In the syntax declaration below, a predicate or function symbol is a name with a list of arguments that ends in `End`, so that a constant is a function with no arguments. The quantifiers bind term variables, which are de Bruijn indices: `Logic.Term.var(0)` is the variable of the nearest enclosing binder. From the declaration QVR generates capture-avoiding substitution, shifting and equality over these indices, and equality of formulas is thus equality up to the names of bound variables. `constant(name)` builds a constant, and `span(name, l, r)` builds the binary predicate that the translation of Lambek formulas uses for a constituent from position `l` to position `r`.
 
 ```qvr
 import std.data as D
@@ -54,9 +49,7 @@ export define span(name : String, l : Logic.Term, r : Logic.Term) : Logic.Formul
 
 ## Scope
 
-A formula is read relative to a number of *parameters*, the free term variables it may mention. `scoped(A, n)` holds
-when every free index of $A$ is below $n$; a closed formula is scoped at zero. All three functions recurse on their
-argument.
+A formula is read relative to a number of *parameters*, the free term variables that it may mention. `scoped(a, n)` holds when $n$ is not negative and every free index of `a` is below $n$, so that a closed formula is scoped at zero. `term_ok(t, depth)` is the same condition on a term. Both functions recurse on their argument, and neither has a test in this module. The tests of [`first_order`](linear_logic/first_order.qvr.md) use them through the checker.
 
 ```qvr
 #! Whether every free index of a term is below `depth`.

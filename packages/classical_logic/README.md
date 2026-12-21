@@ -46,4 +46,4 @@ The manifest gives version 0.1.0, the initial development version, for Quivers 0
 
 ## License
 
-The package is distributed under the MIT License, copyright Julian Grove and Aaron Steven White. See [LICENSE](LICENSE).
+The package is distributed under the MIT License, copyright Aaron Steven White. See [LICENSE](LICENSE).

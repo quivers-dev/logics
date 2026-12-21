@@ -45,4 +45,4 @@ The manifest identifies version 0.1.0, which requires Quivers >=0.91. See the [c
 
 ## License
 
-The package is distributed under the MIT License, with the copyright notice of Julian Grove and Aaron Steven White in the [package license](LICENSE).
+The package is distributed under the MIT License, with the copyright notice of Aaron Steven White in the [package license](LICENSE).

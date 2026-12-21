@@ -117,4 +117,4 @@ qvr provenance derive --from @quivers.dev/tlg@0.3.0 \
 
 ## License
 
-The workspace and each of its members are distributed under the MIT License, copyright Julian Grove and Aaron Steven White. See the [workspace license](LICENSE) and the `LICENSE` file of each member. The workspace includes no third-party material under other terms.
+The workspace and each of its members are distributed under the MIT License, copyright Aaron Steven White. See the [workspace license](LICENSE) and the `LICENSE` file of each member. The workspace includes no third-party material under other terms.

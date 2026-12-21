@@ -12,6 +12,15 @@ Each module is a [literate program](https://quivers.dev/reference/qvr/literate-m
 
 Use Quivers >=0.91 with its `layers` extra. To work from a checkout, set the `lambda_calculus` dependency of your project to the path of this package before running `qvr lock`, and import `lambda_calculus` in a QVR module. The [first worked example](src/lambda_calculus/examples/beta_reduction.qvr.md) is a runnable QVR test of a single beta reduction. To use a published release instead, see [Add to a QVR project](#add-to-a-qvr-project).
 
+### Add to a QVR project
+
+To use a published release, install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory that contains your project's `qvr.toml`. The two commands below do this.
+
+```sh
+python -m pip install 'quivers[layers]>=0.91'
+qvr add lambda_calculus
+```
+
 ## Interface
 
 The principal objects are the syntax `Lambda` of types and terms, the two logics `Church` and `Curry`, and the parameterized modules `Checking(Sig)` and `Typing(Sig)`. A client chooses the signature of constants `Sig`, and `PureChecking` and `Pure` are the two modules applied to the empty signature. A client also chooses between annotated and bare binders, and between the bounded normalizer `reduce` and the typed normalizer `Typing.normalize`.
@@ -33,15 +42,6 @@ The table gives, for each public module, what it exports and the mathematical co
 | [`lambda_calculus.typing`](src/lambda_calculus/typing.qvr.md) | `Inference`, `Typing`, `Pure` | principal types; elaboration; normalization of typable terms |
 | [`lambda_calculus.inhabitation`](src/lambda_calculus/inhabitation.qvr.md) | `Search`, `inhabit` | inhabitation decided by uniform proof search |
 | [`lambda_calculus.models`](src/lambda_calculus/models.qvr.md) | `Sizes`, `cardinality`, `satisfied` | set models, with no value for an unsized type |
-
-### Add to a QVR project
-
-To use a published release, install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory that contains your project's `qvr.toml`. The two commands below do this.
-
-```sh
-python -m pip install 'quivers[layers]>=0.90'
-qvr add lambda_calculus
-```
 
 `Church` and `Curry` have the members that the signatures of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package require, and `logic` states the laws against which they are tested.
 

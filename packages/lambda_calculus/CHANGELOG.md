@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.0
+## Unreleased
+
+### Added
 
 - Add `lambda_calculus`, the simply typed lambda calculus with products and a unit type, in one syntax for annotated and unannotated binders (`lambda_calculus.syntax`).
 - Add a structural checker for annotated terms (`lambda_calculus.checking`).

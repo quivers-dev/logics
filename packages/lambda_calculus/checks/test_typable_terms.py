@@ -5,13 +5,19 @@ pairs, the two projections and the unit element. Its size is its number of
 constructors. The script enumerates the terms of each size whose variables are
 all bound, and decides typability with its own first-order unifier over the
 arrow, product and unit types. The counts are an independent reference for the
-exhaustive test in `lambda_calculus.typing`.
+exhaustive test in `lambda_calculus.typing`, and the test below compares them
+with the counts that test states.
 
-Run it as `python checks/typable_terms.py` from the package directory.
+Run it with `python -m pytest -q checks` from the package directory.
 """
 
+import re
 from collections.abc import Iterator
 from functools import cache
+from pathlib import Path
+
+_TYPING = Path(__file__).resolve().parents[1] / "src" / "lambda_calculus" / "typing.qvr.md"
+_STATED = re.compile(r"expect exhaustive\((\d+)\) == \((\d+), (\d+), true\)")
 
 Term = tuple
 Type = tuple
@@ -194,6 +200,9 @@ def counts(largest: int) -> Iterator[tuple[int, int, int]]:
         yield size, len(everything), sum(typable(t) for t in everything)
 
 
-if __name__ == "__main__":
-    for size, total, typed in counts(7):
-        print(size, total, typed)
+def test_counts_agree_with_the_exhaustive_test() -> None:
+    source = _TYPING.read_text(encoding="utf-8")
+    stated = tuple(tuple(int(group) for group in found.groups()) for found in _STATED.finditer(source))
+    assert stated, f"no `expect exhaustive(...)` line in {_TYPING}"
+    assert tuple(size for size, _, _ in stated) == tuple(range(1, len(stated) + 1))
+    assert tuple(counts(len(stated))) == stated

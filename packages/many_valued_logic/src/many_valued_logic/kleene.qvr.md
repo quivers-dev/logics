@@ -3,7 +3,7 @@ title: "The Kleene values and five logics"
 description: "The three Kleene values with the strong and weak operations, the strict and tolerant standards, and K3, LP, ST, TS and Bochvar's logic as applications of one functor."
 ---
 
-This module instantiates the parts of [`many_valued_logic.mixed`](mixed.qvr.md) at the three Kleene values.
+How do K3, LP, ST, TS and Bochvar's logic differ once they are stated over the same three values? This module instantiates the parts of [`many_valued_logic.mixed`](mixed.qvr.md) at the three Kleene values, so that each logic is determined by a choice of operations and a choice of two standards. The sources for the five logics are cited in the [root module](../many_valued_logic.qvr.md).
 
 ## The Kleene values and five logics
 
@@ -14,19 +14,18 @@ $$
 \neg x = 1 - x, \qquad x \wedge y = \min(x, y), \qquad x \vee y = \max(x, y),
 $$
 
-and they form a De Morgan algebra, which `StrongKleene` is ascribed. The weak Kleene operations agree with them on
-$\{0, 1\}$ and give $\tfrac12$ whenever an operand is $\tfrac12$. They are not a De Morgan algebra: absorption fails at
-$x = 0$, $y = \tfrac12$, where $x \wedge (x \vee y) = \tfrac12 \neq x$. Ascribing them `DeMorganValues` is refused by
-the strict loader for that reason, so `WeakKleene` is ascribed only `TruthValues`.
+and they form a De Morgan algebra. `StrongKleene` is ascribed `DeMorganValues`, whose four laws the strict loader checks at every assignment. The remaining laws of a De Morgan algebra are checked for these operations by the model `Strong` in [`many_valued_logic.algebra`](algebra.qvr.md).
 
-The strict standard designates $\{1\}$ and the tolerant standard $\{\tfrac12, 1\}$. Then
+The weak Kleene operations agree with the strong ones on $\{0, 1\}$ and give $\tfrac12$ whenever an operand is $\tfrac12$. They do not form a De Morgan algebra, since absorption fails at $x = 0$, $y = \tfrac12$, where $x \wedge (x \vee y) = \tfrac12 \neq x$. The strict loader refuses an ascription of `DeMorganValues` to them for that reason, and so `WeakKleene` is ascribed only `TruthValues`.
+
+The strict standard `Strict` designates $\{1\}$ and the tolerant standard `Tolerant` designates $\{\tfrac12, 1\}$. Writing $s$ and $t$ for the two standards and $\mathrm{Mixed}(P, C)$ for mixed consequence with premise standard $P$ and conclusion standard $C$, the logics are
 
 $$
 \mathrm{K3} = \mathrm{Mixed}(s, s), \quad \mathrm{LP} = \mathrm{Mixed}(t, t), \quad \mathrm{ST} = \mathrm{Mixed}(s, t),
 \quad \mathrm{TS} = \mathrm{Mixed}(t, s)
 $$
 
-over the strong Kleene operations, and Bochvar's logic is $\mathrm{Mixed}(s, s)$ over the weak ones.
+over the strong Kleene operations, and Bochvar's logic is $\mathrm{Mixed}(s, s)$ over the weak ones. `KleeneFormulas` is the propositional language over the three values, which the five logics share, and `KleeneSet` lists the values in increasing order, so the value that `valuations` gives to an unlisted atom is `False`.
 
 ```qvr
 import std.data as D
@@ -134,10 +133,9 @@ export module KleeneFormulas = Propositional(KleeneSet)
 
 ## Tests
 
-The values are finite, so each property below is checked at every assignment of values to its variables. The weak
-operations agree with the strong ones wherever no operand is undefined, the strong ones are the minimum and maximum in
-the order, and the strong ones satisfy the four De Morgan laws. Absorption fails for the weak operations at
-$x = 0$, $y = \tfrac12$.
+Since the values are finite, each of the three properties below is checked at all nine assignments of values to its two variables. The properties state that (i) the weak operations agree with the strong ones wherever no operand is undefined; (ii) the strong conjunction and disjunction are the minimum and maximum in the order; and (iii) the strong operations satisfy the four laws of `DeMorganValues`. The third property thus checks those four laws and not the full axioms of a De Morgan algebra.
+
+The final test checks that absorption fails for the weak operations at $x = 0$, $y = \tfrac12$.
 
 ```qvr
 define agree(a : Kleene, b : Kleene) : Bool !{} =

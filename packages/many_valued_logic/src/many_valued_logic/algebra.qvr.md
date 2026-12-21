@@ -3,12 +3,13 @@ title: "Lattice laws of the Kleene tables"
 description: "Checks the equations shared by strong and weak Kleene operations and the additional lattice and order laws of the strong tables."
 ---
 
-Which equations of the [strong Kleene tables](kleene.qvr.md) survive the change to the weak
-tables? Both conjunction and disjunction remain associative, commutative and idempotent. Negation remains an
-involution that interchanges the two operations. But the weak tables fail absorption. We can thus interpret
-the first two theories below on either set of tables, and the lattice theory only on the strong tables.
+Which equations of the [strong Kleene tables](kleene.qvr.md) survive the change to the weak tables? Both conjunction and disjunction remain associative, commutative and idempotent, and negation remains an involution that interchanges the two operations. But the weak tables fail absorption. Thus the first two theories below can be interpreted on either set of tables, and the lattice theory only on the strong tables.
+
+The module states each set of equations as a QVR theory and each interpretation as a model. A model declaration asserts that its operations satisfy every equation of its theory, and over the three Kleene values each equation is checked at every assignment of values to its variables.
 
 ## What the tables share
+
+`Bisemilattice` has two operations, each associative, commutative and idempotent, with no law that relates them. `Involutive` adds a unary operation that is its own inverse and satisfies both De Morgan laws. The model `Weak` interprets `Involutive` by the weak Kleene operations.
 
 ```qvr
 import many_valued_logic as M
@@ -46,16 +47,13 @@ model Weak of Involutive
 
 ## Absorption and the order
 
-Absorption identifies the orders given by the two semilattices. In a lattice, $x \leq y$ can equivalently
-be written $x \wedge y = x$ or $x \vee y = y$. Adding bounds and distributivity to the lattice with a
-De Morgan involution gives a bounded De Morgan algebra. A Kleene algebra in this sense also satisfies
+Absorption identifies the orders given by the two semilattices: in a lattice, $x \leq y$ can equivalently be written $x \wedge y = x$ or $x \vee y = y$. `Lattice` adds the two absorption laws to `Bisemilattice`. `DeMorgan` combines `Lattice` and `Involutive` over their common part and adds a least element, a greatest element and distributivity, which gives a bounded De Morgan algebra. A Kleene algebra, in the lattice-theoretic sense of the term, is a De Morgan algebra that also satisfies
 
 $$
 x \wedge \neg x \leq y \vee \neg y.
 $$
 
-In the three-element chain the left side is at most the middle value and the right side at least that
-value. We express the inequality as a meet equation and check it at all nine assignments.
+In the three-element chain the left side is at most the middle value and the right side is at least that value. `KleeneAlgebra` states the inequality as the meet equation `consistency`, and the model `Strong` is checked against it at all nine assignments of values to $x$ and $y$.
 
 ```qvr
 #! The two semilattice operations satisfy absorption.
@@ -97,10 +95,9 @@ model Strong of KleeneAlgebra
     neg = M.StrongKleene.neg
 ```
 
-A view from the common theory to the stronger one lets us read the same operations as a model of the
-common equations. One pair of inputs suffices to distinguish the two models. Set $x$ to false
-and $y$ to undefined. The strong tables give $x$ for $x \wedge (x \vee y)$, while the weak tables give
-the value of $y$.
+The view `common` from `Involutive` to `KleeneAlgebra` gives the reduct `StrongCommon`, which reads the strong operations as a model of the common equations. Both sets of tables are thus models of `Involutive`, and only the strong tables are a model of `Lattice`.
+
+One pair of inputs suffices to distinguish the two models with respect to absorption. With $x$ false and $y$ undefined, the strong tables give $x$ for $x \wedge (x \vee y)$, while the weak tables give the value of $y$. The following test checks both values.
 
 ```qvr
 view common : Involutive -> KleeneAlgebra

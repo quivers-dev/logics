@@ -3,25 +3,21 @@ title: "Truth-value algebras, standards and mixed consequence"
 description: "Signatures for finite value sets, truth-value algebras and standards, the propositional language over a value set, and the functor that builds a mixed consequence relation from them."
 ---
 
-This module gives the parts from which [`many_valued_logic`](../many_valued_logic.qvr.md) builds its logics: value
-sets, the algebras that interpret the connectives, the standards a premise and a conclusion must meet, the formulas
-over a value set, and the functor `Mixed` that combines them into a consequence relation.
+What must be fixed to obtain a many-valued propositional logic, and which of the choices can vary independently? This module defines the parts from which [`many_valued_logic`](../many_valued_logic.qvr.md) builds its logics: value sets, the algebras that interpret the connectives, the standards that a premise and a conclusion must meet, the formulas over a value set, and the functor `Mixed` that combines them into a consequence relation.
 
 ## Values and algebras
 
-`ValueSet` gives a finite set of truth values with an equality. `TruthValues` gives the operations that interpret
-negation, conjunction and disjunction. `DeMorganValues` adds four laws of a
-[De Morgan algebra](https://ncatlab.org/nlab/show/De+Morgan+algebra):
+Four signatures state what a client supplies. `ValueSet` gives a finite set of truth values as a list, with an equality on them. `TruthValues` gives the operations `neg`, `conj` and `disj` that interpret negation, conjunction and disjunction. `Standard` gives a predicate `designated` that picks out the values a premise or a conclusion must take.
+
+`DeMorganValues` adds to `TruthValues` four laws that hold in every [De Morgan algebra](https://ncatlab.org/nlab/show/De+Morgan+algebra):
 
 $$
 \neg\neg x = x, \qquad \neg(x \wedge y) = \neg x \vee \neg y, \qquad x \wedge y = y \wedge x, \qquad x \wedge (x \vee y) = x.
 $$
 
-The values are finite, so the strict loader `quivers.dsl.load` checks each law at every assignment of values to its
-variables when a module is ascribed this signature, and refuses an algebra that violates one, naming the law and the
-assignment. The command line runner does not perform this check.
+These four laws do not axiomatize De Morgan algebras, since associativity, distributivity and the bounds are not among them. The theories in [`many_valued_logic.algebra`](algebra.qvr.md) state the full set of equations.
 
-A `Standard` designates the values a premise or a conclusion must take.
+Since the values are finite, the strict loader `quivers.dsl.load` checks each law at every assignment of values to its variables when a module is ascribed this signature. It refuses an algebra that violates a law and names the law and the assignment. The command-line runner does not perform this check, and so `qvr test` alone does not establish the laws for an ascribed module.
 
 ```qvr
 import std.data as D
@@ -63,14 +59,14 @@ $$
 A, B ::= p \mid c_v \mid \neg A \mid A \wedge B \mid A \vee B \qquad (v \in V),
 $$
 
-with a constant $c_v$ for each value. The language depends on the value set and not on the algebra, so that logics
-that differ only in their algebra share their formulas.
+with a constant $c_v$ for each value. The language has no conditional connective. It depends on the value set and not on the algebra, so that logics that differ only in their algebra share their formulas.
 
-A valuation lists values for finitely many atoms and gives every other atom one stated value, so that it is total.
-`atoms` lists the atoms of a judgment once each, and `valuations` lists every valuation of a list of atoms: one for
-each function from the atoms to $V$, with every other atom taking the first value of $V$. `atoms` recurses on each
-formula and folds over the premises, and `valuations` folds over the atoms. Equality of formulas recurses on them,
-since a constant's value is compared with the value set's own equality, which a derived equality cannot use.
+The functor `Propositional(V)` exports the formulas together with the following operations, all of which are pure.
+
+- `same_formula(a, b)` is syntactic equality. It is defined by recursion on the two formulas, since the value of a constant is compared with the equality of the value set, which a derived equality cannot use.
+- A valuation `Assign(entries, other)` lists values for finitely many atoms and gives every other atom the value `other`, so that it is total. `lookup(m, name)` returns the first value listed for `name`, or `other` when none is listed.
+- `atoms(premises, conclusion)` lists the atoms of a judgment once each, by recursion on each formula and a fold over the premises.
+- `valuations(names)` lists one valuation for each function from the atoms `names` to $V$, with the first atom varying slowest and every unlisted atom taking the first value of $V$. For $k$ distinct atoms it returns $|V|^k$ valuations, and for a value set with no values it returns none.
 
 ```qvr
 #! The propositional language over a set of truth values.
@@ -164,17 +160,22 @@ export module Propositional(V : ValueSet)
 
 ## Mixed consequence
 
-Fix an algebra, a premise standard $P$ and a conclusion standard $C$. A valuation $M$ satisfies $\Gamma \vdash A$ when,
-if every premise takes a value in $P$, the conclusion takes a value in $C$:
+Fix an algebra, a premise standard $P$ and a conclusion standard $C$, and write $[\![A]\!]_M$ for the value of a formula $A$ in a valuation $M$, computed by recursion on $A$ with the operations of the algebra. A valuation $M$ satisfies $\Gamma \vdash A$ when, if every premise takes a value in $P$, the conclusion takes a value in $C$:
 
 $$
 M \vDash \Gamma \vdash A \iff \bigl(\forall B \in \Gamma.\ [\![B]\!]_M \in P\bigr) \Rightarrow [\![A]\!]_M \in C,
 $$
 
-and $\Gamma \vdash A$ holds when every valuation of its atoms satisfies it. Every formula has a value in every
-valuation, so satisfaction is never without value. The verdict is a Boolean, decided by the truth table: it holds or it
-is refuted. Contexts are lists. The value of a formula recurses on it, and the checks over premises and valuations are
-the standard library's `all`, which stops at the first failure.
+and $\Gamma \vdash A$ holds when every valuation of its atoms satisfies it.
+
+The functor `Mixed(S, V, Premise, Conclusion)` takes a value set, an algebra and two standards, all over the same family of values, and implements the entailment and satisfaction interfaces of `logic`. It requires only `TruthValues` of the algebra, so the consequence relation is defined whether or not the algebra satisfies the laws of `DeMorganValues`. Its operations are pure and have the following contracts.
+
+- `value(m, a)` is $[\![a]\!]_m$. Every formula has a value in every valuation.
+- `satisfies(m, premises, conclusion)` returns `L.Satisfied` or `L.Unsatisfied` according to the displayed condition, and never `L.NoValue`.
+- `entails(premises, conclusion)` is true when every valuation of the atoms of the judgment satisfies it. The verdict is a Boolean, decided by the truth table, so it either holds or is refuted, and `holds` and `refuted` read it accordingly. Over a value set with no values, there are no valuations and `entails` is true of every judgment.
+- `single`, `weakenings` and `cuts` are the list-context operations of `L.ListContexts`, and contexts are lists of formulas.
+
+The checks over premises and over valuations use `all` from the standard library, which stops at the first failure.
 
 ```qvr
 #! Mixed consequence: premises meet one standard and the conclusion another,
@@ -255,9 +256,9 @@ export module Mixed(S : ValueSet, V : TruthValues with family Value = S.Value, P
 
 ## Tests
 
-Over the two Boolean values, `valuations` lists one valuation for each function from the atoms to the values, the first
-atom varying slowest, and an atom without an entry takes the first value. Mixed consequence over the Boolean operations
-with both standards strict is classical consequence.
+The tests instantiate the functor at the two Boolean values, with the Boolean operations and with truth as the standard on both sides. The first test checks that `valuations` returns four valuations for two atoms, that the second of them assigns false to the first atom and true to the second, and that an atom without an entry takes the first value, false.
+
+By the definition above, mixed consequence at this instance is classical two-valued consequence. The second test checks three judgments against that reading: excluded middle and explosion hold, and $p \vee q \vdash p$ does not. Classical logic enters this package only as this instance. A proof calculus and a countermodel interface for it are in the sibling `classical_logic` package.
 
 ```qvr
 family Bit : Type = Bool

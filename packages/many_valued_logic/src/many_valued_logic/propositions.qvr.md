@@ -3,11 +3,9 @@ title: "Kleene connectives on propositions over finite worlds"
 description: "Lifts the strong and weak Kleene operations world by world to partial propositions, stored as masks of definedness and truth."
 ---
 
-A formula of the [three-valued logics](../many_valued_logic.qvr.md) takes one value in a valuation. A sentence is
-often evaluated at several worlds instead, and then denotes a *partial proposition*: a function from the worlds to the
-Kleene values, true at some worlds, false at others, and undefined at the rest. This module gives the operations of
-the package's Kleene algebras on such propositions over a finite set of $n$ worlds, world by world, and reads a finite
-set of worlds as a finite set of valuations of the logics built by `Mixed`.
+What does a three-valued formula denote when it is evaluated at several worlds at once? A formula of the [three-valued logics](../many_valued_logic.qvr.md) takes one value in a valuation. A sentence evaluated at several worlds denotes a *partial proposition*: a function from the worlds to the Kleene values, which is true at some worlds, false at others, and undefined at the rest.
+
+This module applies the strong and weak Kleene operations of the package to partial propositions over a finite set of $n$ worlds, world by world. It also relates the two levels, by reading a model over $n$ worlds as $n$ valuations of the logics built by `Mixed`. The number of worlds is a static dimension, and each operation is specialized at the dimension it uses.
 
 ## The encoding
 
@@ -19,10 +17,11 @@ $$
 t \subseteq d,
 $$
 
-so that each function from $W$ to $\{0, \tfrac12, 1\}$ has exactly one representation, and there are $3^n$ of them.
-The subsets are stored as Boolean vectors. `encode` and `decode` translate a value to its pair of Booleans and back,
-`value_at` reads the value of a partial proposition at a world, and `everywhere` is the partial proposition with one
-value at every world.
+so that each function from $W$ to $\{0, \tfrac12, 1\}$ has exactly one representation, and there are $3^n$ of them. The subsets are stored as Boolean vectors of length $n$.
+
+The type `Partial[n]` does not enforce $t \subseteq d$. The operations below read a world that is outside $d$ as undefined whatever the entry of $t$ at that world, and every partial proposition they return satisfies the condition.
+
+Four exported operations move between values and pairs. `encode` and `decode` translate a Kleene value to its pair of Booleans and back, with `decode(false, true)` returning the undefined value. `value_at[n](x, w)` reads the value of a partial proposition at the world with index `w`, which the caller must keep within $0, \dots, n - 1$. `everywhere[n](v)` is the partial proposition with the value `v` at every world.
 
 ```qvr
 import std.data as D
@@ -76,10 +75,9 @@ $$
 d_{x \circ y} = \bigcup_{a \circ b \neq 1/2} x_a \cap y_b, \qquad t_{x \circ y} = \bigcup_{a \circ b = 1} x_a \cap y_b,
 $$
 
-with $a$ and $b$ ranging over the three values, and a unary operation lifts in the same way. Since $a \circ b = 1$
-implies $a \circ b \neq \tfrac12$, the result again satisfies $t \subseteq d$. The lifting reads the operation once at
-each argument, or each pair of arguments, and needs no table of its own, so `lift_unary` and `lift_binary` take any operation on the
-Kleene values, not only those of an algebra.
+with $a$ and $b$ ranging over the three values, and a unary operation lifts in the same way. Since $a \circ b = 1$ implies $a \circ b \neq \tfrac12$, the result again satisfies $t \subseteq d$.
+
+`classes[n](x)` returns the three sets $x_0$, $x_{1/2}$ and $x_1$, in that order. `lift_unary[n](op, x)` and `lift_binary[n](op, x, y)` implement the displayed equations. The lifting calls the operation once at each value, or once at each of the nine pairs of values, and needs no table of its own. Thus `lift_unary` and `lift_binary` accept any pure operation on the Kleene values, including one that belongs to no algebra of the package.
 
 ```qvr
 #! The worlds where `x` is false, undefined, and true.
@@ -145,11 +143,9 @@ where
 
 ## Connectives
 
-`Propositions(V)` lifts the operations of an algebra $V$ on the Kleene values: `negate`, `conjunct` and `disjunct`
-are the lifted `neg`, `conj` and `disj`, and `imply` is the material conditional $x \to y = \neg x \vee y$, since
-`TruthValues` has no operation for the conditional. `Strong` lifts the strong Kleene operations and `Weak` the weak
-ones. Under both, a conjunction is true exactly where both conjuncts are, $t_{x \wedge y} = t_x \cap t_y$. They differ
-in where it is defined: under the strong operations wherever both conjuncts are defined or either is false,
+The functor `Propositions(V)` lifts the operations of an algebra $V$ on the Kleene values. `negate`, `conjunct` and `disjunct` are the lifted `neg`, `conj` and `disj`. `imply` is the material conditional $x \to y = \neg x \vee y$, since `TruthValues` has no operation for the conditional. `Strong` is the functor applied to the strong Kleene operations and `Weak` is the functor applied to the weak ones.
+
+Under both algebras, a conjunction is true exactly where both conjuncts are, $t_{x \wedge y} = t_x \cap t_y$. The two differ in where the conjunction is defined. Under the strong operations it is defined wherever both conjuncts are defined or either is false,
 
 $$
 d_{x \wedge y} = (d_x \cap d_y) \cup (d_x \setminus t_x) \cup (d_y \setminus t_y),
@@ -157,17 +153,13 @@ $$
 
 and under the weak ones only where both are defined, $d_{x \wedge y} = d_x \cap d_y$.
 
-A *model* over $n$ worlds gives a partial proposition to finitely many atoms and one value at every world to every
-other atom, as a `Valuation` does for one world. `denotation` gives each formula of `KleeneFormulas` the partial
-proposition it expresses, and `world` gives the valuation of a model at one world. The value of a formula at world $w$
-is then its value in the valuation of $w$,
+A *model* over $n$ worlds, of type `Model[n]`, gives a partial proposition to finitely many atoms and one value at every world to every other atom, as a `Valuation` does for one world. `denotation[n](m, a)` returns the partial proposition that the formula `a` of `KleeneFormulas` expresses in `m`, and `world[n](m, w)` returns the valuation of `m` at the world with index `w`. Both read the first entry listed for an atom. The value of a formula at world $w$ is then its value in the valuation of $w$,
 
 $$
 [\![A]\!]_m(w) = [\![A]\!]_{m(w)},
 $$
 
-where the right side is the `value` of `Mixed` over the same algebra. A model over $n$ worlds is thus a list of $n$
-valuations for K3, LP, ST and TS, with `Strong`, or for Bochvar's logic, with `Weak`.
+where the right side is the `value` of `Mixed` over the same algebra. A model over $n$ worlds thus determines $n$ valuations, for K3, LP, ST and TS when it is read with `Strong`, and for Bochvar's logic when it is read with `Weak`. The package does not prove the displayed equation. The tests in the next section check it for five formulas in one model over nine worlds.
 
 ```qvr
 #! Partial propositions for finitely many atoms, and the value of every other
@@ -239,12 +231,14 @@ export module Weak = Propositions(M.WeakKleene)
 
 ## Agreement with the algebras
 
-Nine worlds suffice to compare a lifted operation with the operation it lifts: with $x$ and $y$ as below, the pair
-$(x(w), y(w))$ runs through all nine pairs of values as $w$ runs through the worlds. At each world, the tests compare
-the lifted negation, conjunction, disjunction and conditional with `neg`, `conj` and `disj` of the algebra, and the
-denotations of five formulas with their values under `Mixed` in the valuation of that world. They also check that the
-lifted disjunction is the De Morgan dual of the lifted conjunction under both algebras. The comparisons run over the
-worlds with the standard library's `all`, and `denotation` recurses on the formula.
+Nine worlds suffice to compare a lifted binary operation with the operation it lifts. With $x$ and $y$ as defined below, the pair $(x(w), y(w))$ runs through all nine pairs of values as $w$ runs through the worlds, and so agreement at every world is agreement on the whole table. The tests make four kinds of comparison, each under both the strong and the weak algebra.
+
+1. At each world, the lifted negation, conjunction, disjunction and conditional of $x$ and $y$ have the values that `neg`, `conj` and `disj` of the algebra give at that world.
+2. At each world, the denotations of five formulas in a model that assigns $x$ to $p$ and $y$ to $q$ equal their values under `Mixed` in the valuation of that world. One of the five formulas contains an atom that the model does not list and the constant for the undefined value.
+3. Each Kleene value is recovered by `decode` from its encoding, and the encoding has truth only with definedness.
+4. The lifted disjunction of $x$ and $y$ equals the De Morgan dual of their lifted conjunction.
+
+The comparisons run over the worlds with `all` from the standard library, and `denotation` proceeds by recursion on the formula.
 
 ```qvr
 # Takes the values 0, 0, 0, 1/2, 1/2, 1/2, 1, 1, 1 at the nine worlds.
@@ -365,10 +359,9 @@ test "the lifted disjunction is the De Morgan dual of the lifted conjunction" =
 
 ## Strong and weak conditionals
 
-The two algebras differ where an operand is undefined. Take four worlds, an antecedent $p$ that is true at $w_0$ and
-$w_1$ and false at $w_2$ and $w_3$, and a consequent $q$ that is true at $w_0$, false at $w_1$, and undefined where $p$
-is false. Under the strong operations, a false antecedent makes $p \to q$ true whatever the value of $q$, so the
-conditional is defined at every world. Under the weak operations, it is undefined wherever $q$ is.
+The two algebras differ where an operand is undefined, and a conditional whose consequent is undefined exactly where its antecedent is false shows the difference. Take four worlds, an antecedent $p$ that is true at $w_0$ and $w_1$ and false at $w_2$ and $w_3$, and a consequent $q$ that is true at $w_0$, false at $w_1$, and undefined at $w_2$ and $w_3$.
+
+Under the strong operations, a false antecedent makes $p \to q$ true whatever the value of $q$, so the conditional is defined at every world and false only at $w_1$. Under the weak operations, it is undefined wherever $q$ is. The first block below defines the two conditionals, and the second states the expected pairs of masks as a checked example.
 
 ```qvr
 define antecedent() : Partial[4] !{} =

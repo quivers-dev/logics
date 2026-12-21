@@ -3,18 +3,11 @@ title: "Many-valued propositional logics"
 description: "K3, LP, ST, TS, and Bochvar logic, each built from a truth-value algebra and premise and conclusion standards by one functor."
 ---
 
-A many-valued logic gives a formula one of several truth values, and its consequence relation says which values the
-premises and the conclusion of a valid judgment must take. Logics of this kind differ in two independent ways: in the
-algebra of truth values that interprets the connectives, and in the *standards* a premise and a conclusion must meet.
-Strong Kleene logic K3, whose connectives are those of [Kleene (1938)](https://doi.org/10.2307/2267778), requires every
-premise and the conclusion to be true. The logic of paradox LP of
-[Priest (1979)](https://doi.org/10.1007/BF00258428) requires only that none of them be false. The mixed logics ST and TS of
-[Cobreros, Égré, Ripley and van Rooij (2012)](https://doi.org/10.1007/s10992-010-9165-z) take the strict standard on
-one side of the turnstile and the tolerant one on the other. The logic of [Bochvar (1981)](https://doi.org/10.1080/01445348108837023), first published in 1938, keeps the standards
-of K3 and changes the algebra, so that a compound with an undefined part is itself undefined.
+Which of the familiar three-valued logics validate a given argument, and where do they part ways? A many-valued logic gives a formula one of several truth values, and its consequence relation says which values the premises and the conclusion of a valid judgment must take. Logics of this kind differ in two independent ways: (i) in the algebra of truth values that interprets the connectives; and (ii) in the *standards* that a premise and a conclusion must meet.
 
-This package separates the formulas, the algebra and the standards, so that each of these five logics is one
-application of the functor `Mixed`. The package has four modules besides this one.
+The package provides five logics over the values true, false and undefined. Strong Kleene logic K3, whose connectives are those of Kleene ([On notation for ordinal numbers](https://doi.org/10.2307/2267778), *Journal of Symbolic Logic* 3(4), 1938), requires every premise and the conclusion to be true. The logic of paradox LP of Priest ([The logic of paradox](https://doi.org/10.1007/BF00258428), *Journal of Philosophical Logic* 8(1), 1979) requires only that none of them be false. The mixed logics ST and TS of Cobreros, Égré, Ripley and van Rooij ([Tolerant, classical, strict](https://doi.org/10.1007/s10992-010-9165-z), *Journal of Philosophical Logic* 41(2), 2012) take the strict standard on one side of the turnstile and the tolerant one on the other. The logic of Bochvar ([On a three-valued logical calculus and its application to the analysis of the paradoxes of the classical extended functional calculus](https://doi.org/10.1080/01445348108837023), translated by M. Bergmann, *History and Philosophy of Logic* 2(1-2), 1981; first published in 1938) keeps the standards of K3 and changes the algebra, so that a compound with an undefined part is itself undefined.
+
+The package separates the formulas, the algebra and the standards, so that each of these five logics is one application of the functor `Mixed`. The package has four modules besides this one.
 
 1. [`many_valued_logic.mixed`](many_valued_logic/mixed.qvr.md) gives value sets, truth-value algebras, standards, the
    propositional language over a value set, and the functor `Mixed`.
@@ -24,7 +17,7 @@ application of the functor `Mixed`. The package has four modules besides this on
    worlds.
 4. [`many_valued_logic.algebra`](many_valued_logic/algebra.qvr.md) states the algebras as theories with models.
 
-This module gathers the first two under the name `many_valued_logic` and compares the five logics.
+This module re-exports the first two under the name `many_valued_logic` and compares the five logics on particular judgments. The explanation of each re-exported declaration is in the module that defines it.
 
 ```qvr
 import std.data as D
@@ -39,10 +32,15 @@ open KleeneLogic
 
 ## The five logics compared
 
-Let $p, q$ be atoms and $u$ the constant for $\tfrac12$. K3 has no excluded middle ($\nvdash p \vee \neg p$, false at
-$p = \tfrac12$) and is explosive ($p \wedge \neg p \vdash q$, since no valuation makes $p \wedge \neg p$ true). In LP, excluded middle holds and explosion fails. ST is reflexive and not transitive: $\vdash u$ and $u \vdash q$ hold, since $u$ is tolerantly true and
-never strictly true, while $\vdash q$ fails. TS is not reflexive: $p \vdash p$ fails at $p = \tfrac12$. Disjunction
-introduction $p \vdash p \vee q$ holds in K3 and fails in Bochvar's logic at $p = 1$, $q = \tfrac12$.
+Let $p$ and $q$ be atoms and $u$ the constant for the undefined value $\tfrac12$. Since entailment in each logic is decided by enumerating the valuations of the atoms of a judgment, each verdict below is exact for its judgment. The law checkers of `logic`, in contrast, examine only the sample formulas and judgments passed to them, so a clean report supports a structural law on those samples and a reported failure refutes it. The tests check five comparisons.
+
+1. K3 has no excluded middle, since $p \vee \neg p$ is not true at $p = \tfrac12$, and it is explosive, since no valuation makes $p \wedge \neg p$ true and so $p \wedge \neg p \vdash q$ holds. In LP, excluded middle holds and explosion fails.
+2. K3 is reflexive on five sample formulas, transitive on one cut, and monotone when $p \vdash p$ is weakened by each of the five formulas. LP, ST and Bochvar's logic are reflexive on the same five formulas.
+3. ST is not transitive. Both $\vdash u$ and $u \vdash q$ hold, since $u$ is tolerantly true and never strictly true, while $\vdash q$ fails, and the transitivity checker reports this last judgment.
+4. TS is not reflexive, since $p \vdash p$ fails at $p = \tfrac12$, and the reflexivity checker reports $p$.
+5. Disjunction introduction $p \vdash p \vee q$ holds in K3 and fails in Bochvar's logic. The valuation $p = 1$, $q = \tfrac12$ satisfies the judgment in K3 and is a countermodel to it in Bochvar's logic.
+
+Two further tests check that neither of two K3 verdicts both holds and is refuted, and spot-check five entries of the strong and weak Kleene tables.
 
 ```qvr
 module K3Laws = L.Laws(K3, K3)

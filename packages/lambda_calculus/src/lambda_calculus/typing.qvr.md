@@ -173,9 +173,9 @@ export module Typing(Sig : Constants)
                 return acc
 
     #! The inferred type of `t`, with each undetermined variable named apart
-    #! from the type variables of the context, of the term's annotations, and
-    #! of the resolved type itself, which include those of the constants that
-    #! occur in it.
+    #! from the type variables of the context, of the term's annotations, of
+    #! the types of the constants the term uses, and of the resolved type
+    #! itself.
     export define principal(ctx : D.List[Lambda.Type], t : Lambda.Term) : D.Result[Problem, Lambda.Type] !{} =
         let xs <- lift_all(ctx)
         let result <- infer(xs, t, Solved(D.Nil), 0, 0)
@@ -184,7 +184,8 @@ export module Typing(Sig : Constants)
                 let solved <- resolve(s, a)
                 let from_context <- context_names(ctx, D.Nil)
                 let from_term <- term_names(t, from_context)
-                let used <- rigid_names(solved, from_term)
+                let from_constants <- constant_names(t, from_term)
+                let used <- rigid_names(solved, from_constants)
                 let (ty, _) <- lower(solved, Names(D.Nil, used, 0))
                 return D.Ok(ty)
             Untypable(p) =>
@@ -291,15 +292,16 @@ define omega_guarded() : Bool !{} =
         _ =>
             return false
 
-# (λx. c) Ω has a normal form that leftmost outermost reduction reaches;
-# typed normalization still refuses it, since Ω has no type.
+# (λx. d) Ω, with d : e listed, has a normal form that leftmost outermost
+# reduction reaches; typed normalization still refuses it, since Ω has no
+# type and inference meets the cycle of its self-application.
 define discarded_omega() : Bool !{} =
     let o <- omega()
-    let t = App(Lam(Omitted, Const("c")), o)
+    let t = App(Lam(Omitted, Const("d")), o)
     let bounded <- reduce(5, t)
-    let typed <- Pure.normalize(D.Nil, t)
+    let typed <- GenericTyping.normalize(D.Nil, t)
     case (bounded, typed)
-        (Reached(Const("c")), D.Err(_)) =>
+        (Reached(Const("d")), D.Err(Cyclic(_, _))) =>
             return true
         _ =>
             return false
@@ -380,6 +382,17 @@ define principal_with_constant() : Bool !{} =
         D.Err(_) =>
             return false
 
+# π1 ⟨λx. x, c⟩ with c : t0 has the principal type t1 → t1: the variable of
+# the identity is named apart from the constant's t0, which the type omits.
+define principal_avoids_constant() : Bool !{} =
+    let t = Fst(Pair(Lam(Omitted, Lambda.Term.var(0)), Const("c")))
+    let found <- GenericTyping.principal(D.Nil, t)
+    case found
+        D.Ok(ty) =>
+            Lambda.Type.eq(ty, Arrow(Var("t1"), Var("t1")))
+        D.Err(_) =>
+            return false
+
 # π1 ⟨(λf. d) (λy. y), c⟩ at e, with d : e and c : t0: the undetermined type
 # of y is named t1, apart from the constant's t0, which is not in the goal.
 define elaborate_with_constant() : Bool !{} =
@@ -440,11 +453,66 @@ define subject_reduction(t : Lambda.Term) : Bool !{} =
         D.Err(_) =>
             return true
 
+# The bare terms with `size` constructors and no constant whose indices are
+# below `depth`, from variables, abstractions, applications, pairs,
+# projections and the unit element.
+define terms_of(size : Int, depth : Int) : D.List[Lambda.Term] !{} =
+    if size <= 1 then
+        let indices <- D.range(0, depth)
+        let vs <- D.List.map[Int, Lambda.Term](i -> Lambda.Term.var(i), indices)
+        D.append[Lambda.Term](vs, D.Cons(Star, D.Nil))
+    else
+        let bodies <- terms_of(size - 1, depth + 1)
+        let inner <- terms_of(size - 1, depth)
+        let lams <- D.List.map[Lambda.Term, Lambda.Term](b -> Lam(Omitted, b), bodies)
+        let firsts <- D.List.map[Lambda.Term, Lambda.Term](q -> Fst(q), inner)
+        let seconds <- D.List.map[Lambda.Term, Lambda.Term](q -> Snd(q), inner)
+        let splits <- D.range(1, size - 1)
+        let groups <- D.List.map[Int, D.List[Lambda.Term]](binary, splits)
+        let combined <- D.concat[Lambda.Term](groups)
+        let unary <- D.append[Lambda.Term](firsts, seconds)
+        let some <- D.append[Lambda.Term](lams, unary)
+        D.append[Lambda.Term](some, combined)
+where
+    define binary(left : Int) : D.List[Lambda.Term] !{} =
+        let xs <- terms_of(left, depth)
+        let ys <- terms_of(size - 1 - left, depth)
+        let rows <- D.List.map[Lambda.Term, D.List[Lambda.Term]](x -> joined(x, ys), xs)
+        D.concat[Lambda.Term](rows)
+
+# The applications and the pairs of `x` with each term of `ys`.
+define joined(x : Lambda.Term, ys : D.List[Lambda.Term]) : D.List[Lambda.Term] !{} =
+    let apps <- D.List.map[Lambda.Term, Lambda.Term](y -> App(x, y), ys)
+    let pairs <- D.List.map[Lambda.Term, Lambda.Term](y -> Pair(x, y), ys)
+    D.append[Lambda.Term](apps, pairs)
+
+define typable(t : Lambda.Term) : Bool !{} =
+    let found <- Pure.principal(D.Nil, t)
+    D.is_ok[Problem, Lambda.Type](found)
+
+# The number of closed terms of the size, the number of them with a type, and
+# whether the two properties above hold of every one of them.
+define exhaustive(size : Int) : Int * Int * Bool !{} =
+    let ts <- terms_of(size, 0)
+    let n <- D.length[Lambda.Term](ts)
+    let typed <- D.filter[Lambda.Term](typable, ts)
+    let k <- D.length[Lambda.Term](typed)
+    let elaborated <- D.all[Lambda.Term](elaborates_at_principal, typed)
+    let reduced <- D.all[Lambda.Term](subject_reduction, typed)
+    return (n, k, elaborated && reduced)
+
 property "a term elaborates at its principal type into a Church term with the same erasure" [cases=300, seed=1, size=6] forall (t : Lambda.Term) =
     expect elaborates_at_principal(t)
 
 property "the normal form of a typable term is normal and has its type" [cases=300, seed=2, size=6] forall (t : Lambda.Term) =
     expect subject_reduction(t)
+
+test "every closed term of up to five constructors with a type elaborates and normalizes at it" [fuel=100000000] =
+    expect exhaustive(1) == (1, 1, true)
+    expect exhaustive(2) == (4, 2, true)
+    expect exhaustive(3) == (17, 6, true)
+    expect exhaustive(4) == (82, 25, true)
+    expect exhaustive(5) == (435, 111, true)
 
 test "a term with no normal form is unfinished under a bound and refused untyped" =
     expect omega_guarded()
@@ -466,5 +534,6 @@ test "the principal type of S names its variables" =
 
 test "undetermined variables are named apart from the types of constants" =
     expect principal_with_constant()
+    expect principal_avoids_constant()
     expect elaborate_with_constant()
 ```

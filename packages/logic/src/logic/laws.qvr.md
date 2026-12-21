@@ -297,6 +297,16 @@ test "an undecided premise makes a cut undecided, not a counterexample" =
 test "an undecided judgment is not a counterexample to monotonicity" =
     expect undecided_base()
 
+# q, p ⊢ p and p ⊢ p hold, and so does their cut q, p ⊢ p.
+define passing_cut() : Bool !{} =
+    let inner = D.Cons("q", D.Cons("p", D.Nil))
+    let instances = D.Cons((inner, "p", D.Cons("p", D.Nil), "p"), D.Nil)
+    let found <- MembershipLaws.transitivity(instances)
+    clean[D.List[String] * String](found)
+
+test "the membership logic is transitive on a cut of two judgments that hold" =
+    expect passing_cut()
+
 define payload(f : Finding[Int]) : Int * Int !{} =
     let r <- rank[Int](f)
     case f
@@ -398,6 +408,73 @@ define forgets() : Bool !{} =
 
 test "a logic that reads only the last premise is not monotone" =
     expect forgets()
+```
+
+```qvr
+module AtMostTwo
+    module Lists = J.ListContexts(NameEquality)
+    export family Formula : Type = Name
+    export family Context : Type = D.List[String]
+    export family Verdict : Type = Answer
+    export define same_formula(a : String, b : String) : Bool !{} =
+        return a == b
+    export define entails(premises : D.List[String], conclusion : String) : Answer !{} =
+        let n <- D.length[String](premises)
+        let found <- D.member[String](D.eq_string, conclusion, premises)
+        if n == 0 then
+            return Unknown
+        else
+            if found && n <= 2 then
+                return Yes
+            else
+                return No
+    export define holds(v : Answer) : Bool !{} =
+        return v == Yes
+    export define refuted(v : Answer) : Bool !{} =
+        return v == No
+    export define single(a : String) : D.List[String] !{} =
+        Lists.single(a)
+    export define weakenings(g : D.List[String], a : String) : D.List[D.List[String]] !{} =
+        Lists.weakenings(g, a)
+    export define cuts(outer : D.List[String], a : String, inner : D.List[String]) : D.List[D.List[String]] !{} =
+        Lists.cuts(outer, a, inner)
+
+module AtMostTwoLaws = Laws(AtMostTwo, AtMostTwo)
+
+define three() : D.List[String] !{} =
+    return D.Cons("p", D.Cons("q", D.Cons("s", D.Nil)))
+
+# p, q ⊢ p and p, r ⊢ r hold, and their cut p, q, r ⊢ r is refuted.
+define three_premise_cut() : Bool !{} =
+    let inner = D.Cons("p", D.Cons("q", D.Nil))
+    let outer = D.Cons("p", D.Cons("r", D.Nil))
+    let found <- AtMostTwoLaws.transitivity(D.Cons((inner, "p", outer, "r"), D.Nil))
+    case found
+        Fails((D.Cons("p", D.Cons("q", D.Cons("r", D.Nil))), "r")) =>
+            return true
+        _ =>
+            return false
+
+# p, q, s ⊢ p is refuted, so the pair is no instance of the law.
+define refuted_inner() : Bool !{} =
+    let inner <- three()
+    let outer = D.Cons("p", D.Cons("r", D.Nil))
+    let found <- AtMostTwoLaws.transitivity(D.Cons((inner, "p", outer, "r"), D.Nil))
+    clean[D.List[String] * String](found)
+
+# p, r, s ⊢ r is refuted, so the pair is no instance of the law.
+define refuted_outer() : Bool !{} =
+    let inner = D.Cons("p", D.Cons("q", D.Nil))
+    let outer = D.Cons("p", D.Cons("r", D.Cons("s", D.Nil)))
+    let found <- AtMostTwoLaws.transitivity(D.Cons((inner, "p", outer, "r"), D.Nil))
+    clean[D.List[String] * String](found)
+
+test "a logic of at most two premises is not transitive" =
+    expect three_premise_cut()
+
+test "a refuted premise makes a pair no instance of transitivity" =
+    expect refuted_inner()
+    expect refuted_outer()
 ```
 
 The last block applies `VerdictLaws.exclusive` to the three answers of these logics. It passes them under the reading that `Membership` gives, and it returns `Unknown` under a reading in which `Unknown` both holds and is refuted.

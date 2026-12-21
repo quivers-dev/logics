@@ -344,3 +344,290 @@ test "a countermodel refutes" =
 test "no verdict of consequence both holds and is refuted" =
     expect row_verdicts_exclusive()
 ```
+
+```qvr
+family Lookup : Type
+    constructor At : Int -> Lookup
+    constructor Hint : Int -> Lookup
+    constructor Bare : Lookup
+    constructor Absent : Lookup
+    constructor Unsearched : Lookup
+
+signature Picks
+    define pick(premises : D.List[String], conclusion : String) : Lookup !{}
+
+# The first position of the conclusion among the premises.
+define position(premises : D.List[String], conclusion : String) : D.Option[Int] !{} =
+    let n <- D.length[String](premises)
+    let positions <- D.range(0, n)
+    D.find[Int](at, positions)
+where
+    define at(i : Int) : Bool !{} =
+        let x <- D.nth[String](premises, i)
+        named(x, conclusion)
+
+# Whether an optional premise is the given name.
+define named(x : D.Option[String], a : String) : Bool !{} =
+    case x
+        D.Some(y) =>
+            return y == a
+        D.None =>
+            return false
+
+# Search over the rows: a verdict holds when it is `At` or `Bare`, is refuted
+# when it is `Absent`, and carries the position of `At` or `Hint` as its
+# proof, which the checker accepts when the conclusion is at that position.
+module RowSearch(P : Picks)
+    export family Formula : Type = Name
+    export family Context : Type = D.List[String]
+    export family Model : Type = Row
+    export family Value : Type = D.Option[Bool]
+    export family Verdict : Type = Lookup
+    export family Proof : Type = Int
+    export define same_formula(a : String, b : String) : Bool !{} =
+        return a == b
+    export define value(m : D.List[String * Bool], a : String) : D.Option[Bool] !{} =
+        truth(m, a)
+    export define satisfies(m : D.List[String * Bool], premises : D.List[String], conclusion : String) : Status !{} =
+        Rows.satisfies(m, premises, conclusion)
+    export define entails(premises : D.List[String], conclusion : String) : Lookup !{} =
+        P.pick(premises, conclusion)
+    export define holds(v : Lookup) : Bool !{} =
+        case v
+            At(_) =>
+                return true
+            Bare =>
+                return true
+            _ =>
+                return false
+    export define refuted(v : Lookup) : Bool !{} =
+        case v
+            Absent =>
+                return true
+            _ =>
+                return false
+    export define witness(v : Lookup) : D.Option[Int] !{} =
+        case v
+            At(i) =>
+                return D.Some(i)
+            Hint(i) =>
+                return D.Some(i)
+            _ =>
+                return D.None
+    export define check(premises : D.List[String], proof : Int, conclusion : String) : Bool !{} =
+        let x <- D.nth[String](premises, proof)
+        named(x, conclusion)
+
+# The position of the conclusion, `Absent` when it is not a premise, and
+# `Unsearched` when there are no premises.
+module Positions : Picks
+    export define pick(premises : D.List[String], conclusion : String) : Lookup !{} =
+        let n <- D.length[String](premises)
+        let found <- position(premises, conclusion)
+        if n == 0 then
+            return Unsearched
+        else
+            case found
+                D.Some(i) =>
+                    return At(i)
+                D.None =>
+                    return Absent
+
+# The position after that of the conclusion.
+module Shifted : Picks
+    export define pick(premises : D.List[String], conclusion : String) : Lookup !{} =
+        let v <- Positions.pick(premises, conclusion)
+        case v
+            At(i) =>
+                return At(i + 1)
+            _ =>
+                return v
+
+# The position of the conclusion in a verdict that does not hold.
+module Hinting : Picks
+    export define pick(premises : D.List[String], conclusion : String) : Lookup !{} =
+        let v <- Positions.pick(premises, conclusion)
+        case v
+            At(i) =>
+                return Hint(i)
+            _ =>
+                return v
+
+# A verdict that holds without a position.
+module Unwitnessed : Picks
+    export define pick(premises : D.List[String], conclusion : String) : Lookup !{} =
+        let v <- Positions.pick(premises, conclusion)
+        case v
+            At(_) =>
+                return Bare
+            _ =>
+                return v
+
+# The first premise, for any conclusion.
+module Credulous : Picks
+    export define pick(premises : D.List[String], conclusion : String) : Lookup !{} =
+        let n <- D.length[String](premises)
+        if n == 0 then
+            return Unsearched
+        else
+            return At(0)
+
+module PositionSearch = RowSearch(Positions)
+module ShiftedSearch = RowSearch(Shifted)
+module HintingSearch = RowSearch(Hinting)
+module UnwitnessedSearch = RowSearch(Unwitnessed)
+module CredulousSearch = RowSearch(Credulous)
+module PositionLaws = SearchLaws(PositionSearch)
+module ShiftedLaws = SearchLaws(ShiftedSearch)
+module HintingLaws = SearchLaws(HintingSearch)
+module UnwitnessedLaws = SearchLaws(UnwitnessedSearch)
+module CredulousLaws = SearchLaws(CredulousSearch)
+
+define fails_at(f : Laws.Finding[D.List[String] * String], g : D.List[String], a : String) : Bool !{} =
+    case f
+        Laws.Fails((h, b)) =>
+            let same <- D.List.eq[String](D.eq_string, g, h)
+            return same && a == b
+        _ =>
+            return false
+
+define undecided_at(f : Laws.Finding[D.List[String] * String], g : D.List[String], a : String) : Bool !{} =
+    case f
+        Laws.Undecided((h, b)) =>
+            let same <- D.List.eq[String](D.eq_string, g, h)
+            return same && a == b
+        _ =>
+            return false
+
+define clean_finding(f : Laws.Finding[D.List[String] * String]) : Bool !{} =
+    Laws.clean[D.List[String] * String](f)
+
+define first_row() : D.List[String * Bool] !{} =
+    return D.Cons(("p", true), D.Cons(("q", false), D.Nil))
+
+define second_row() : D.List[String * Bool] !{} =
+    return D.Cons(("q", true), D.Nil)
+
+define both_rows() : D.List[D.List[String * Bool]] !{} =
+    TwoRows.members()
+
+define one_row() : D.List[D.List[String * Bool]] !{} =
+    let m <- first_row()
+    return D.Cons(m, D.Nil)
+
+define no_rows() : D.List[D.List[String * Bool]] !{} =
+    return D.Nil
+
+define pq() : D.List[String] !{} =
+    return D.Cons("p", D.Cons("q", D.Nil))
+
+define just(a : String) : D.List[String] !{} =
+    return D.Cons(a, D.Nil)
+
+define samples() : D.List[D.List[String] * String] !{} =
+    let g <- pq()
+    let q <- just("q")
+    let none = (D.Nil : D.List[String])
+    return D.Cons((g, "p"), D.Cons((q, "p"), D.Cons((none, "p"), D.Nil)))
+
+define agreement_cases() : Bool !{} =
+    let js <- samples()
+    let g <- pq()
+    let sound <- PositionLaws.agreement(js)
+    let shifted <- ShiftedLaws.agreement(js)
+    let hinting <- HintingLaws.agreement(js)
+    let bare <- UnwitnessedLaws.agreement(js)
+    let a <- clean_finding(sound)
+    let b <- fails_at(shifted, g, "p")
+    let c <- fails_at(hinting, g, "p")
+    let d <- fails_at(bare, g, "p")
+    return a && b && c && d
+
+test "agreement rejects a refused witness, a witness without a verdict that holds, and a verdict that holds without a witness" =
+    expect agreement_cases()
+
+# p ⊢ q is unsatisfied in the first row, and a countermodel in the second
+# list position outranks the earlier p ⊢ p without value.
+define unsound() : Bool !{} =
+    let p <- just("p")
+    let js = D.Cons((p, "p"), D.Cons((p, "q"), D.Nil))
+    let ms <- both_rows()
+    let found <- CredulousLaws.soundness(js, ms)
+    fails_at(found, p, "q")
+
+define sound_without_models() : Bool !{} =
+    let p <- just("p")
+    let ms <- no_rows()
+    let found <- CredulousLaws.soundness(D.Cons((p, "q"), D.Nil), ms)
+    clean_finding(found)
+
+# p ⊢ p has no value in the second row, and no row is a countermodel.
+define soundness_undecided() : Bool !{} =
+    let p <- just("p")
+    let ms <- both_rows()
+    let found <- PositionLaws.soundness(D.Cons((p, "p"), D.Nil), ms)
+    undecided_at(found, p, "p")
+
+define soundness_holds() : Bool !{} =
+    let q <- just("q")
+    let ms <- both_rows()
+    let found <- PositionLaws.soundness(D.Cons((q, "q"), D.Nil), ms)
+    clean_finding(found)
+
+test "soundness finds a countermodel, leaves a judgment without value undecided, and passes with no models" =
+    expect unsound()
+    expect sound_without_models()
+    expect soundness_undecided()
+    expect soundness_holds()
+
+# q ⊢ p is satisfied in the first row and refuted.
+define incomplete() : Bool !{} =
+    let q <- just("q")
+    let ms <- one_row()
+    let found <- PositionLaws.completeness(D.Cons((q, "p"), D.Nil), ms)
+    fails_at(found, q, "p")
+
+define incomplete_without_models() : Bool !{} =
+    let q <- just("q")
+    let ms <- no_rows()
+    let found <- PositionLaws.completeness(D.Cons((q, "p"), D.Nil), ms)
+    fails_at(found, q, "p")
+
+# q ⊢ p has no value in the second row and its verdict does not hold.
+define completeness_unvalued() : Bool !{} =
+    let q <- just("q")
+    let ms <- both_rows()
+    let found <- PositionLaws.completeness(D.Cons((q, "p"), D.Nil), ms)
+    undecided_at(found, q, "p")
+
+# p ⊢ p has no value in the second row and its verdict holds.
+define completeness_unvalued_holds() : Bool !{} =
+    let p <- just("p")
+    let m <- second_row()
+    let found <- PositionLaws.completeness(D.Cons((p, "p"), D.Nil), D.Cons(m, D.Nil))
+    clean_finding(found)
+
+# ⊢ p is satisfied in the first row, and its verdict neither holds nor is
+# refuted.
+define completeness_unsearched() : Bool !{} =
+    let none = (D.Nil : D.List[String])
+    let ms <- one_row()
+    let found <- PositionLaws.completeness(D.Cons((none, "p"), D.Nil), ms)
+    undecided_at(found, none, "p")
+
+# p ⊢ q is unsatisfied in the first row, so its refutation is no
+# counterexample.
+define completeness_unsatisfied() : Bool !{} =
+    let p <- just("p")
+    let ms <- one_row()
+    let found <- PositionLaws.completeness(D.Cons((p, "q"), D.Nil), ms)
+    clean_finding(found)
+
+test "completeness finds a refuted judgment satisfied in every model, and with no models fails on the first refuted one" =
+    expect incomplete()
+    expect incomplete_without_models()
+    expect completeness_unvalued()
+    expect completeness_unvalued_holds()
+    expect completeness_unsearched()
+    expect completeness_unsatisfied()
+```

@@ -9,7 +9,7 @@ A branch of the search that meets a goal it is already pursuing, in a context wi
 
 `inhabit(ctx, goal, seen)` takes a context, innermost first, a goal, and the judgments already on the branch, for which a caller passes the empty list. It returns `Found(t)`, where `t` is a term with every binder annotated, or `Empty`. For an atomic goal it tries the hypotheses from the innermost outward and returns the first term it finds.
 
-The search is a recursion over goals and the spines of hypotheses, and it returns the term it finds. A QVR deduction over judgments $\Gamma \vdash A$ would derive the same items. But the items of such a deduction are the judgments reachable from a goal that is known only at run time, and recovering a Church term from a derivation needs a proof witness for each rule without premises, such as the rule for $\mathbf{1}$. I thus state the search as a recursion. `member_type`, `subset` and `repeated` are defined with the standard library's `any` and `all`.
+The search is a recursion over goals and the spines of hypotheses, and it returns the term it finds. A QVR deduction over judgments $\Gamma \vdash A$ would derive the same items. But the items of such a deduction are the judgments reachable from a goal that is known only at run time, and recovering a Church term from a derivation needs a proof witness for each rule without premises, such as the rule for $\mathbf{1}$. We thus state the search as a recursion. `member_type`, `subset` and `repeated` are defined with the standard library's `any` and `all`.
 
 ```qvr
 import std.data as D

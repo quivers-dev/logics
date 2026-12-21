@@ -135,7 +135,7 @@ $$
 
 The other logical rules are as direct. Association, exchange, links and linear postulates rearrange hypotheses without changing their multiset, and so they keep the count. The module does not check this proof mechanically. Its tests compare the screen with search on the sequents listed below.
 
-Three laws do change the multiset of hypotheses. Read from conclusion to premise, weakening discards a hypothesis, contraction copies a subtree, and expansion merges two equal sisters. The claim fails under each of them, since the unbalanced sequents $a \circ b \vdash a$, $a \vdash a \bullet a$ and $a \circ a \vdash a$ are provable with weakening, contraction and expansion respectively. I refer to these three as the *resource laws*, after the constructor `ResourceLaw` below.
+Three laws do change the multiset of hypotheses. Read from conclusion to premise, weakening discards a hypothesis, contraction copies a subtree, and expansion merges two equal sisters. The claim fails under each of them, since the unbalanced sequents $a \circ b \vdash a$, $a \vdash a \bullet a$ and $a \circ a \vdash a$ are provable with weakening, contraction and expansion respectively. We refer to these three as the *resource laws*, after the constructor `ResourceLaw` below.
 
 A calculus with the additives still satisfies the claim for a sequent without them. The rules are cut-free and every premise consists of subformulas of the conclusion, and so a proof of a sequent without additives uses none.
 

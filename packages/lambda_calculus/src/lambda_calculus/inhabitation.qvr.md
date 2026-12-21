@@ -154,7 +154,7 @@ define follow(ctx : D.List[Lambda.Type], head : Lambda.Term, spine : D.List[Elim
 
 The test checks four judgments. Search finds terms for $a \to a$ and for $(a \times b) \to (b \times a)$, and the test checks that both terms are fully annotated. That the Church checker accepts what search finds is tested in [`lambda_calculus`](../lambda_calculus.qvr.md), through the agreement law of `logic`.
 
-Search finds nothing for $a \to b$ or for Peirce's law $((a \to b) \to a) \to a$. In the search for Peirce's law, the only hypothesis that ends in $a$ is $(a \to b) \to a$, which needs an argument of type $a \to b$, and with $a$ added to the context no hypothesis has a spine that ends in $b$. None of the four judgments repeats a goal along a branch, so the test does not exercise the loop check.
+Search finds nothing for $a \to b$ or for Peirce's law $((a \to b) \to a) \to a$. In the search for Peirce's law, the only hypothesis that ends in $a$ is $(a \to b) \to a$, which needs an argument of type $a \to b$, and with $a$ added to the context no hypothesis has a spine that ends in $b$. None of the four judgments repeats a goal along a branch, so the first test does not exercise the loop check. The second test does. For the goal $(a \to a) \to a$, the hypothesis $a \to a$ asks for $a$ again in the same context, and search returns `Empty` only because it abandons the repeated goal. For the goal $a$ in the context $a \to a, a$, listed innermost first, the first hypothesis loops in the same way and the second proves the goal, so search returns the variable with index 1.
 
 ```qvr
 define church_types(ctx : D.List[Lambda.Type], goal : Lambda.Type) : Bool !{} =

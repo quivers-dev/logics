@@ -9,7 +9,7 @@ $$
 |A \to B| = |B|^{|A|}, \qquad |A \times B| = |A|\,|B|, \qquad |\mathbf{1}| = 1.
 $$
 
-`Sized(bases, variables)` lists the sizes of the base types and of the type variables, in that order. A type that contains a base type or a type variable that the model does not list has no value in it, and `cardinality` returns `None` for such a type. The module does not check that the listed sizes are nonnegative.
+`Sized(bases, variables)` lists the sizes of the base types and of the type variables, in that order. A type that contains a base type or a type variable that the model does not list has no value in it, and `cardinality` returns `None` for such a type. A negative listed size names no set, and the module treats it as unlisted.
 
 $\Gamma \vdash A$ is satisfied in a model when there is a function from the product of the premises to $A$, that is, when some premise is empty or $A$ is not. `satisfied` returns `L.Satisfied` or `L.Unsatisfied` by that criterion, and `L.NoValue` when the conclusion or any premise has no value.
 
@@ -108,7 +108,7 @@ where
 
 ## Tests
 
-The tests use a model in which $a$ has two elements, $b$ three and $z$ none. In it $a \to b$ has nine elements and $a \times \mathbf{1}$ two, and $c \to a$ has no value, since the model does not list $c$. The judgment $z \vdash z$ is satisfied because its premise is empty, $a \vdash z$ is unsatisfied, and $c \vdash a$ has no value.
+The tests use a model in which $a$ has two elements, $b$ three and $z$ none. In it $a \to b$ has nine elements and $a \times \mathbf{1}$ two, and $c \to a$ has no value, since the model does not list $c$. The judgment $z \vdash z$ is satisfied because its premise is empty, $a \vdash z$ is unsatisfied, and $c \vdash a$ has no value. A last test lists a base type $n$ with size $-1$ and a type variable with size $-3$. Neither has a cardinality, nor does $a \to n$, and the judgment $n \vdash a$ has no value.
 
 ```qvr
 define two_three() : Sizes !{} =

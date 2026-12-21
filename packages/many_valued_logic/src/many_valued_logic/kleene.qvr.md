@@ -82,6 +82,10 @@ export module StrongKleene : DeMorganValues
             return a
         else
             return b
+    export define bottom() : Kleene !{} =
+        return False
+    export define top() : Kleene !{} =
+        return True
 
 #! The weak Kleene operations: an undefined operand makes the compound
 #! undefined.
@@ -169,6 +173,22 @@ define de_morgan(a : Kleene, b : Kleene) : Bool !{} =
     let absorbed <- StrongKleene.conj(a, ab)
     return nn == a && nc == d && c == swapped && absorbed == a
 
+define bounded_distributive(a : Kleene, b : Kleene, c : Kleene) : Bool !{} =
+    let four <- de_morgan(a, b)
+    let ab <- StrongKleene.conj(a, b)
+    let ab_c <- StrongKleene.conj(ab, c)
+    let bc <- StrongKleene.conj(b, c)
+    let a_bc <- StrongKleene.conj(a, bc)
+    let b_or_c <- StrongKleene.disj(b, c)
+    let spread <- StrongKleene.conj(a, b_or_c)
+    let ac <- StrongKleene.conj(a, c)
+    let joined <- StrongKleene.disj(ab, ac)
+    let low <- StrongKleene.bottom()
+    let high <- StrongKleene.top()
+    let above_low <- StrongKleene.disj(low, a)
+    let below_high <- StrongKleene.conj(high, a)
+    return four && ab_c == a_bc && spread == joined && above_low == a && below_high == a
+
 define weak_absorption_fails() : Bool !{} =
     let d <- WeakKleene.disj(False, Undefined)
     let c <- WeakKleene.conj(False, d)
@@ -180,8 +200,8 @@ property "the weak operations agree with the strong ones on defined values" fora
 property "the strong operations are the minimum and maximum" forall (a : Kleene, b : Kleene) =
     expect ordered(a, b)
 
-property "the strong operations form a De Morgan algebra" forall (a : Kleene, b : Kleene) =
-    expect de_morgan(a, b)
+property "the strong operations form a De Morgan algebra" forall (a : Kleene, b : Kleene, c : Kleene) =
+    expect bounded_distributive(a, b, c)
 
 test "absorption fails for the weak operations" =
     expect weak_absorption_fails()

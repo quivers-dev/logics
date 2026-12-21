@@ -39,11 +39,17 @@ export signature TruthValues
 #! Truth values that form a De Morgan algebra.
 export signature DeMorganValues
     include TruthValues
+    define bottom() : Value !{}
+    define top() : Value !{}
     equations
         involution : neg(neg(x)) = x
         de_morgan : neg(conj(x, y)) = disj(neg(x), neg(y))
         conj_commutes : conj(x, y) = conj(y, x)
         absorption : conj(x, disj(x, y)) = x
+        conj_associates : conj(conj(x, y), z) = conj(x, conj(y, z))
+        distributivity : conj(x, disj(y, z)) = disj(conj(x, y), conj(x, z))
+        lower_bound : disj(bottom(), x) = x
+        upper_bound : conj(top(), x) = x
 
 #! The values a premise or a conclusion must take.
 export signature Standard

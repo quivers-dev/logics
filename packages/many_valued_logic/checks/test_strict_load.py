@@ -27,6 +27,10 @@ module Claimed : DeMorganValues
         WeakKleene.conj(a, b)
     export define disj(a : Kleene, b : Kleene) : Kleene !{} =
         WeakKleene.disj(a, b)
+    export define bottom() : Kleene !{} =
+        return False
+    export define top() : Kleene !{} =
+        return True
 
 define main(n : Int) : Int !{} =
     return n
@@ -47,3 +51,82 @@ def test_weak_kleene_is_not_a_de_morgan_algebra(tmp_path: Path) -> None:
     assert "absorption" in message
     assert "many_valued_logic.kleene:False" in message
     assert "many_valued_logic.kleene:Undefined" in message
+
+
+# A commutative conjunction on the three Kleene values that is not
+# associative, written out by hand: False and Undefined meet at False,
+# Undefined and True at Undefined, and False and True at True. Negation is
+# the Kleene negation and disjunction is the De Morgan dual of conjunction.
+_VALUES = ("False", "Undefined", "True")
+_NEG = {"False": "True", "Undefined": "Undefined", "True": "False"}
+_CONJ = {
+    ("False", "False"): "False",
+    ("False", "Undefined"): "False",
+    ("False", "True"): "True",
+    ("Undefined", "False"): "False",
+    ("Undefined", "Undefined"): "Undefined",
+    ("Undefined", "True"): "Undefined",
+    ("True", "False"): "True",
+    ("True", "Undefined"): "Undefined",
+    ("True", "True"): "True",
+}
+
+# The laws that DeMorganValues adds to involution, De Morgan, commutativity
+# and absorption.
+_ADDED_LAWS = ("conj_associates", "distributivity", "lower_bound", "upper_bound")
+
+
+def _disj(a: str, b: str) -> str:
+    return _NEG[_CONJ[(_NEG[a], _NEG[b])]]
+
+
+def _arms() -> str:
+    return "\n".join(
+        f"            ({a}, {b}) =>\n                return {_CONJ[(a, b)]}" for a in _VALUES for b in _VALUES
+    )
+
+
+_CYCLIC = f"""\
+import many_valued_logic as M
+open M
+
+module Cyclic : DeMorganValues
+    export family Value : Type = Kleene
+    export define neg(a : Kleene) : Kleene !{{}} =
+        StrongKleene.neg(a)
+    export define conj(a : Kleene, b : Kleene) : Kleene !{{}} =
+        case (a, b)
+{_arms()}
+    export define disj(a : Kleene, b : Kleene) : Kleene !{{}} =
+        let na <- StrongKleene.neg(a)
+        let nb <- StrongKleene.neg(b)
+        let c <- conj(na, nb)
+        StrongKleene.neg(c)
+    export define bottom() : Kleene !{{}} =
+        return False
+    export define top() : Kleene !{{}} =
+        return True
+
+define main(n : Int) : Int !{{}} =
+    return n
+"""
+
+
+def test_cyclic_table_satisfies_four_laws_and_is_not_associative() -> None:
+    triples = [(x, y, z) for x in _VALUES for y in _VALUES for z in _VALUES]
+    assert all(_NEG[_NEG[x]] == x for x in _VALUES)
+    assert all(_NEG[_CONJ[(x, y)]] == _disj(_NEG[x], _NEG[y]) for x, y, _ in triples)
+    assert all(_CONJ[(x, y)] == _CONJ[(y, x)] for x, y, _ in triples)
+    assert all(_CONJ[(x, _disj(x, y))] == x for x, y, _ in triples)
+    assert _CONJ[(_CONJ[("False", "Undefined")], "True")] == "True"
+    assert _CONJ[("False", _CONJ[("Undefined", "True")])] == "False"
+
+
+def test_non_associative_table_is_not_a_de_morgan_algebra(tmp_path: Path) -> None:
+    claimed = tmp_path / "cyclic.qvr"
+    claimed.write_text(_CYCLIC, encoding="utf-8")
+    with pytest.raises(Exception) as refusal:
+        load(str(claimed), roots=(*_ROOTS, str(tmp_path)))
+    message = str(refusal.value)
+    assert "signature-mismatch" in message
+    assert any(f"law '{law}'" in message for law in _ADDED_LAWS)

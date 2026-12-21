@@ -27,8 +27,17 @@ open S
 export family Sizes : Type
     constructor Sized : D.List[String * Int] * D.List[String * Int] -> Sizes
 
+# A listed size, or none when the name is unlisted or its size is negative.
 define size_of(entries : D.List[String * Int], name : String) : D.Option[Int] !{} =
-    D.lookup[String, Int](D.eq_string, name, entries)
+    let found <- D.lookup[String, Int](D.eq_string, name, entries)
+    case found
+        D.Some(n) =>
+            if n >= 0 then
+                return found
+            else
+                return D.None
+        D.None =>
+            return D.None
 
 define power(b : Int, e : Int) : Int !{} =
     let factors <- D.replicate[Int](e, b)
@@ -126,6 +135,23 @@ define satisfaction() : Bool !{} =
             return true
         _ =>
             return false
+
+# A negative size names no set: a type built from it has no value, and so
+# has a judgment that uses it.
+define negative_size() : Bool !{} =
+    let m = Sized(D.Cons(("a", 2), D.Cons(("n", -1), D.Nil)), D.Cons(("v", -3), D.Nil))
+    let base <- cardinality(m, Base("n"))
+    let variable <- cardinality(m, Var("v"))
+    let arrow <- cardinality(m, Arrow(Base("a"), Base("n")))
+    let judged <- satisfied(m, D.Cons(Base("n"), D.Nil), Base("a"))
+    case (base, variable, arrow)
+        (D.None, D.None, D.None) =>
+            return judged == L.NoValue
+        _ =>
+            return false
+
+test "a negative size gives no value" =
+    expect negative_size()
 
 test "a set model sizes types by exponent and product" =
     expect sizes()

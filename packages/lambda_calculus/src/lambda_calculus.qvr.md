@@ -250,13 +250,17 @@ define laws_hold() : Bool !{} =
     let y <- b()
     let base = D.Cons((D.Cons(Arrow(x, y), D.Cons(x, D.Nil)), y), D.Nil)
     let m1 <- ChurchLaws.monotonicity(base, xs)
+    let m2 <- CurryLaws.monotonicity(base, xs)
     let cut = D.Cons((D.Cons(x, D.Nil), x, D.Cons(Arrow(x, y), D.Cons(x, D.Nil)), y), D.Cons((D.Cons(Product(x, y), D.Nil), y, D.Cons(y, D.Nil), Product(y, y)), D.Nil))
     let t1 <- CurryLaws.transitivity(cut)
+    let t2 <- ChurchLaws.transitivity(cut)
     let a1 <- L.clean[Lambda.Type](r1)
     let a2 <- L.clean[Lambda.Type](r2)
     let a3 <- L.clean[D.List[Lambda.Type] * Lambda.Type](m1)
     let a4 <- L.clean[D.List[Lambda.Type] * Lambda.Type](t1)
-    return a1 && a2 && a3 && a4
+    let a5 <- L.clean[D.List[Lambda.Type] * Lambda.Type](m2)
+    let a6 <- L.clean[D.List[Lambda.Type] * Lambda.Type](t2)
+    return a1 && a2 && a3 && a4 && a5 && a6
 
 define search_agrees() : Bool !{} =
     let js <- judgments()

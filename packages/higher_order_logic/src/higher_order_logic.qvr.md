@@ -3,7 +3,7 @@ title: "Higher-order logic in finite models"
 description: "Evaluates simply typed lambda terms in finite intensional models, with propositions as sets of worlds and entailment over classes of models."
 ---
 
-This package computes the worlds of a finite model at which a formula is true and decides whether one formula follows from others in that model. In higher-order logic in the style of Church ([A formulation of the simple theory of types](https://doi.org/10.2307/2266170), *Journal of Symbolic Logic* 5(2), 1940), a formula is a simply typed lambda term of the type of propositions, and its connectives and quantifiers are constants of suitable types. A semantic theory that computes meanings as lambda terms thus needs a model in which to evaluate them.
+This package computes the worlds of a finite model at which a formula is true and decides whether one formula follows from others in that model. In higher-order logic in the style of [Church (1940)](https://doi.org/10.2307/2266170), a formula is a simply typed lambda term of the type of propositions, and its connectives and quantifiers are constants of suitable types. A semantic theory that computes meanings as lambda terms thus needs a model in which to evaluate them.
 
 This module evaluates formulas in finite intensional models. A model has finitely many worlds and entities, a proposition is the set of worlds at which it is true, and a judgment $\Gamma \vdash A$ is satisfied in a model when $A$ is true at every world at which every member of $\Gamma$ is true. Entailment over a class of models is `logic.Consequence` applied to the logic defined here. The module contains no proof system: it does not check or search for derivations, and a verdict concerns only the models that the caller supplies.
 

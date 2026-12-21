@@ -19,7 +19,7 @@ open Models
 
 Evaluation is call by value: an application evaluates the function and the argument before it applies one to the other, and an abstraction evaluates to a closure. Neither recursion is structural, since applying a closure evaluates the body of the closure, and so `denote` need not terminate on an arbitrary term or in an arbitrary environment. `Logic(V).value` in the root module calls `denote` only under two conditions: the term has the type of propositions under the vocabulary, and every constant it uses has a denotation of its declared type that contains no closure (see `fits` below).
 
-The argument that evaluation terminates under these two conditions is as follows. Every closure that evaluation meets is then the closure of a subterm of the typed term over denotations of the right types, so evaluation by closures follows a reduction sequence of a typed term, and every typed term is strongly normalizing (Tait, [Intensional interpretations of functionals of finite type I](https://doi.org/10.2307/2271658), *Journal of Symbolic Logic* 32(2), 1967). The package does not check this argument mechanically. The tests check only that the two conditions refuse particular terms and closures whose evaluation would not terminate.
+The argument that evaluation terminates under these two conditions is as follows. Every closure that evaluation meets is then the closure of a subterm of the typed term over denotations of the right types, so evaluation by closures follows a reduction sequence of a typed term, and every typed term is strongly normalizing ([Tait, 1967](https://doi.org/10.2307/2271658)). The package does not check this argument mechanically. The tests check only that the two conditions refuse particular terms and closures whose evaluation would not terminate.
 
 The operations of the model evaluate no terms of their own. A quantifier applies its argument to each of the $k$ entities, by a fold over the entities that stops at the first problem.
 
@@ -394,3 +394,7 @@ test "a quantifier combines the values at every entity" =
 test "a graph fits a function type only with a row for each entity" =
     expect graphs_fit()
 ```
+
+## References
+
+- Tait, W. W. (1967). Intensional interpretations of functionals of finite type I. *Journal of Symbolic Logic*, 32(2), 198–212. [doi:10.2307/2271658](https://doi.org/10.2307/2271658)

@@ -3,7 +3,7 @@ title: "Formulas and relations between assignments"
 description: "The formulas and finite models of dynamic predicate logic, the relation between assignments each formula denotes, and the processing of a sequence of premises."
 ---
 
-A formula of dynamic predicate logic relates an input assignment to the output assignments that it can produce. This module defines the formulas and models used by [`dynamic_logic`](../dynamic_logic.qvr.md) and computes, for a formula and an input, the list of outputs to which the formula relates that input. The semantics is that of Groenendijk and Stokhof ([Dynamic predicate logic](https://doi.org/10.1007/BF00628304), *Linguistics and Philosophy* 14(1), 1991), restricted to finite domains.
+A formula of dynamic predicate logic relates an input assignment to the output assignments that it can produce. This module defines the formulas and models used by [`dynamic_logic`](../dynamic_logic.qvr.md) and computes, for a formula and an input, the list of outputs to which the formula relates that input. The semantics is that of [Groenendijk and Stokhof (1991)](https://doi.org/10.1007/BF00628304), restricted to finite domains.
 
 ## Formulas and models
 
@@ -710,3 +710,7 @@ test "entities outside the domain are problems in a model and in an input" =
     expect stray_outputs()
     expect stray_input()
 ```
+
+## References
+
+- Groenendijk, J., & Stokhof, M. (1991). Dynamic predicate logic. *Linguistics and Philosophy*, 14(1), 39–100. [doi:10.1007/BF00628304](https://doi.org/10.1007/BF00628304)

@@ -5,7 +5,7 @@ description: Interpret scoped terms and formulas over finite first-order structu
 
 This module decides whether a first-order formula with equality is true in a given finite structure. A structure consists of a nonempty domain, an interpretation of each function symbol as an operation on the domain and an interpretation of each predicate symbol as a relation on it. The quantifiers range over the domain, and the equality symbol is interpreted as identity of domain elements. A closed term denotes an element of the domain, and a term or formula with free variables has a value relative to an assignment of elements to those variables.
 
-The fence below defines the syntax `FirstOrder`, the signature `Structure` that a caller implements and the type `EvaluationProblem` of evaluation failures. A term is a variable or `Function(name, arguments)`, where a constant is a function symbol with `NoArguments`. `Exists` and `Forall` each bind one term variable in their body. Variables are the indices of [de Bruijn, "Lambda calculus notation with nameless dummies", *Indagationes Mathematicae (Proceedings)* 75 (1972), 381-392](https://doi.org/10.1016/1385-7258(72)90034-0): `FirstOrder.Term.var(i)` refers to the binder $i$ positions out from its occurrence, counting from zero, and an index past the enclosing quantifiers is free. Since the syntax records binding, Quivers generates its equality, shifting, occurrence and substitution operations, and these respect the binders.
+The fence below defines the syntax `FirstOrder`, the signature `Structure` that a caller implements and the type `EvaluationProblem` of evaluation failures. A term is a variable or `Function(name, arguments)`, where a constant is a function symbol with `NoArguments`. `Exists` and `Forall` each bind one term variable in their body. Variables are the indices of [de Bruijn (1972)](https://doi.org/10.1016/1385-7258(72)90034-0): `FirstOrder.Term.var(i)` refers to the binder $i$ positions out from its occurrence, counting from zero, and an index past the enclosing quantifiers is free. Since the syntax records binding, Quivers generates its equality, shifting, occurrence and substitution operations, and these respect the binders.
 
 An implementation of `Structure` gives a type of models and a type of elements. `domain(m)` lists the domain of `m`, and `same(m, a, b)` decides identity of two of its elements. `function` and `predicate` interpret a symbol at a list of arguments and return `None` where the symbol is undefined. An implementation fixes the arity of a symbol by returning `None` at lists of any other length. The module relies on two properties that it does not check: `same` is the identity relation on the domain, and the interpretations do not distinguish elements that `same` identifies.
 
@@ -309,3 +309,7 @@ test "a constant and a predicate share the same finite domain" =
 test "an unbound term has no denotation" =
     expect unbound_term()
 ```
+
+## References
+
+- de Bruijn, N. G. (1972). Lambda calculus notation with nameless dummies, a tool for automatic formula manipulation, with application to the Church-Rosser theorem. *Indagationes Mathematicae (Proceedings)*, 75(5), 381–392. [doi:10.1016/1385-7258(72)90034-0](https://doi.org/10.1016/1385-7258(72)90034-0)

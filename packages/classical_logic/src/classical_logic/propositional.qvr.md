@@ -188,7 +188,7 @@ Since `BooleanModels` implements the shared satisfaction signature, a caller can
 
 ## Natural deduction
 
-The proof terms of `Propositional` are the derivations of a natural-deduction calculus in the sense of [Gentzen, "Untersuchungen über das logische Schließen. I", *Mathematische Zeitschrift* 39 (1935), 176-210](https://doi.org/10.1007/BF01201353). A term is either a variable, which stands for an assumption in the context, or a constructor that records the last rule applied. The calculus has the introduction and elimination rules for the connectives, with `ExFalso` as the elimination rule for `Bottom`, and the classical rule `Classical`, which is indirect proof: to derive $A$, derive `Bottom` from the assumption `Neg(A)`. Gentzen's classical calculus NK instead adds the law of excluded middle to the intuitionistic rules.
+The proof terms of `Propositional` are the derivations of a natural-deduction calculus in the sense of [Gentzen (1935)](https://doi.org/10.1007/BF01201353). A term is either a variable, which stands for an assumption in the context, or a constructor that records the last rule applied. The calculus has the introduction and elimination rules for the connectives, with `ExFalso` as the elimination rule for `Bottom`, and the classical rule `Classical`, which is indirect proof: to derive $A$, derive `Bottom` from the assumption `Neg(A)`. Gentzen's classical calculus NK instead adds the law of excluded middle to the intuitionistic rules.
 
 The judgment `Derives(ctx, proof, a)` defined below takes the context and the proof as inputs and returns the formula as an output, so it infers the conclusion of a proof. A constructor carries a formula wherever the conclusion could not otherwise be read off its subproofs. `OrLeft(P, B)` and `OrRight(A, Q)` carry the disjunct that is not proved, `ExFalso(A, P)` and `Classical(A, h. P)` carry their conclusions, and `ImpIntro(A, h. P)` and `NegIntro(A, h. P)` carry the assumption that they discharge. A rule with a binder checks its body in the context extended by the bound assumption. For instance, `imp_intro` derives `B` from `P[h]` under `h : A`, and the two branches of `or_elim` must derive the same formula `C` under their respective disjuncts.
 
@@ -259,3 +259,7 @@ test "a countervaluation refutes the converse" =
 test "one valuation leaves excluded middle undecided" =
     expect exhausted()
 ```
+
+## References
+
+- Gentzen, G. (1935). Untersuchungen über das logische Schließen. I. *Mathematische Zeitschrift*, 39(1), 176–210. [doi:10.1007/BF01201353](https://doi.org/10.1007/BF01201353)

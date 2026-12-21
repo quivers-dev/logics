@@ -62,13 +62,21 @@ export module DPL
             D.None =>
                 let xs <- variables(a, D.Nil)
                 let gs <- all_assignments(xs, size)
-                let rows <- D.List.map[Assignment, D.List[Assignment * Assignment]](pairs, gs)
-                let flat <- D.concat[Assignment * Assignment](rows)
-                return D.Ok(flat)
+                D.fold_left[Assignment, D.Result[Problem, D.List[Assignment * Assignment]]](collect, D.Ok(D.Nil), gs)
     where
-        define pairs(g : Assignment) : D.List[Assignment * Assignment] !{} =
-            let hs <- outputs(m, a, g)
-            D.List.map[Assignment, Assignment * Assignment](h -> (g, h), hs)
+        define collect(found : D.Result[Problem, D.List[Assignment * Assignment]], g : Assignment) : D.Result[Problem, D.List[Assignment * Assignment]] !{} =
+            case found
+                D.Err(_) =>
+                    return found
+                D.Ok(rows) =>
+                    let r <- outputs(m, a, g)
+                    case r
+                        D.Err(p) =>
+                            return D.Err(p)
+                        D.Ok(hs) =>
+                            let row <- D.List.map[Assignment, Assignment * Assignment](h -> (g, h), hs)
+                            let more <- D.append[Assignment * Assignment](rows, row)
+                            return D.Ok(more)
 
     #! Dynamic satisfaction, or no value when the model does not interpret a
     #! predicate of the judgment.
@@ -81,12 +89,19 @@ export module DPL
             D.None =>
                 let xs <- judgment_variables(premises, conclusion)
                 let gs <- all_assignments(xs, size)
-                let hs <- sequence(premises, m, gs)
-                let ok <- every_continues(m, conclusion, hs)
-                if ok then
-                    return L.Satisfied
-                else
-                    return L.Unsatisfied
+                let processed <- sequence(premises, m, gs)
+                case processed
+                    D.Err(_) =>
+                        return L.NoValue
+                    D.Ok(hs) =>
+                        let ok <- every_continues(m, conclusion, hs)
+                        case ok
+                            D.Err(_) =>
+                                return L.NoValue
+                            D.Ok(true) =>
+                                return L.Satisfied
+                            D.Ok(false) =>
+                                return L.Unsatisfied
 
     export define single(a : DynamicFormula) : D.List[DynamicFormula] !{} =
         Lists.single(a)
@@ -221,6 +236,17 @@ define wrong_arity() : Bool !{} =
         _ =>
             return false
 
+define stray_tuple() : Bool !{} =
+    let p <- px()
+    let m = Domain(2, D.Cons(("P", D.Cons(D.Cons(5, D.Nil), D.Nil)), D.Nil))
+    let v <- DPL.value(m, p)
+    let s <- DPL.satisfies(m, D.Cons(p, D.Nil), p)
+    case v
+        D.Err(OutsideDomain("P", 5)) =>
+            return s == L.NoValue
+        _ =>
+            return false
+
 define verdicts_exclusive() : Bool !{} =
     let p <- px()
     let a <- unstable()
@@ -252,6 +278,9 @@ test "¬Px ∧ ∃x Px relates the one input outside P to the one output inside"
 test "an uninterpreted predicate has no value, and is not a counterexample" =
     expect uninterpreted()
     expect wrong_arity()
+
+test "a tuple outside the domain leaves a judgment without value" =
+    expect stray_tuple()
 
 test "no verdict both holds and is refuted" =
     expect verdicts_exclusive()

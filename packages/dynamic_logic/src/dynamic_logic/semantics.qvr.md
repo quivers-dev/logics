@@ -37,10 +37,18 @@ export family Structure : Type
 export family Assignment : Type
     constructor Assigned : D.List[String * Int] -> Assignment
 
-#! Why a formula has no value in a model.
+#! Why a formula has no value in a model, or why an assignment is not an
+#! input from which it can be evaluated.
 export family Problem : Type deriving (Eq, Show)
     constructor Uninterpreted : String -> Problem
     constructor WrongArity : String * Int -> Problem
+    # A predicate lists a tuple with an entity outside the domain.
+    constructor OutsideDomain : String * Int -> Problem
+    # An assignment gives a variable an entity outside the domain.
+    constructor UnknownEntity : String * Int -> Problem
+    # A formula reads a variable before binding it, and the input does not
+    # assign it.
+    constructor Unassigned : String -> Problem
 ```
 
 `formula_eq(a, b)` is syntactic equality of formulas: it returns true when the two formulas have the same constructors, predicate names, argument lists and bound variable names in the same positions, so it distinguishes formulas that differ only in the name of a bound variable. Structural equality is not derived for a family with list fields, and so the definition is written by cases, comparing argument lists with `List.eq` from the standard library.
@@ -84,7 +92,8 @@ export define formula_eq(a : Formula, b : Formula) : Bool !{} =
 define extension(preds : D.List[String * D.List[D.List[Int]]], name : String) : D.Option[D.List[D.List[Int]]] !{} =
     D.lookup[String, D.List[D.List[Int]]](D.eq_string, name, preds)
 
-#! The first predicate of `a` that `m` does not interpret at its arity.
+#! The first predicate of `a` that `m` does not interpret at its arity, or
+#! that it lists with a tuple outside its domain.
 export define interpreted(m : Structure, a : Formula) : D.Option[Problem] !{} =
     let Domain(_, preds) = m
     case a
@@ -97,7 +106,13 @@ export define interpreted(m : Structure, a : Formula) : D.Option[Problem] !{} =
                 D.Some(ts) =>
                     let fits <- D.all[D.List[Int]](of_length, ts)
                     if fits then
-                        return D.None
+                        let entities <- D.concat[Int](ts)
+                        let stray <- D.find[Int](outside, entities)
+                        case stray
+                            D.Some(e) =>
+                                return D.Some(OutsideDomain(name, e))
+                            D.None =>
+                                return D.None
                     else
                         return D.Some(WrongArity(name, n))
         Not(x) =>
@@ -121,6 +136,9 @@ where
                 return k == n
             _ =>
                 return false
+    define outside(e : Int) : Bool !{} =
+        let Domain(size, _) = m
+        return e < 0 || e >= size
     define both(x : Formula, y : Formula) : D.Option[Problem] !{} =
         let left <- interpreted(m, x)
         case left
@@ -211,8 +229,8 @@ define is_empty(xs : D.List[Assignment]) : Bool !{} =
         _ =>
             return false
 
-# The predicate is interpreted and every argument is assigned: `interpreted`
-# and `all_assignments` over the judgment's variables ensure both.
+# The predicate is interpreted and every argument is assigned: the checks of
+# the exported operations below ensure both.
 define holds_of(m : Structure, name : String, args : D.List[String], g : Assignment) : Bool !{} =
     let Domain(_, preds) = m
     let Assigned(entries) = g
@@ -224,36 +242,37 @@ define holds_of(m : Structure, name : String, args : D.List[String], g : Assignm
         _ =>
             return false
 
-#! The outputs of `a` from the input `g`.
-export define outputs(m : Structure, a : Formula, g : Assignment) : D.List[Assignment] !{} =
+# The outputs of `a` from `g`, for a formula `m` interprets and an input that
+# assigns every variable `a` reads before binding it.
+define run(m : Structure, a : Formula, g : Assignment) : D.List[Assignment] !{} =
     let Domain(size, _) = m
     case a
         Pred(name, args) =>
             let ok <- holds_of(m, name, args, g)
             test_only(ok, g)
         Not(x) =>
-            let hs <- outputs(m, x, g)
+            let hs <- run(m, x, g)
             let none <- is_empty(hs)
             test_only(none, g)
         And(x, y) =>
-            let hs <- outputs(m, x, g)
-            continue_all(m, y, hs)
+            let hs <- run(m, x, g)
+            run_all(m, y, hs)
         Or(x, y) =>
-            let hs <- outputs(m, x, g)
-            let ks <- outputs(m, y, g)
+            let hs <- run(m, x, g)
+            let ks <- run(m, y, g)
             let left <- is_empty(hs)
             let right <- is_empty(ks)
             test_only(not (left && right), g)
         Implies(x, y) =>
-            let hs <- outputs(m, x, g)
-            let ok <- every_continues(m, y, hs)
+            let hs <- run(m, x, g)
+            let ok <- run_every(m, y, hs)
             test_only(ok, g)
         Exists(v, x) =>
             let ks <- resets(g, v, size)
-            continue_all(m, x, ks)
+            run_all(m, x, ks)
         Forall(v, x) =>
             let ks <- resets(g, v, size)
-            let ok <- every_continues(m, x, ks)
+            let ok <- run_every(m, x, ks)
             test_only(ok, g)
 where
     define test_only(ok : Bool, h : Assignment) : D.List[Assignment] !{} =
@@ -262,22 +281,155 @@ where
         else
             return D.Nil
 
-#! The outputs of `a` from each of the inputs, in order.
-export define continue_all(m : Structure, a : Formula, inputs : D.List[Assignment]) : D.List[Assignment] !{} =
+define run_all(m : Structure, a : Formula, inputs : D.List[Assignment]) : D.List[Assignment] !{} =
     let each <- D.List.map[Assignment, D.List[Assignment]](from, inputs)
     D.concat[Assignment](each)
 where
     define from(h : Assignment) : D.List[Assignment] !{} =
-        outputs(m, a, h)
+        run(m, a, h)
 
-#! Whether `a` has an output from every input.
-export define every_continues(m : Structure, a : Formula, inputs : D.List[Assignment]) : Bool !{} =
+define run_every(m : Structure, a : Formula, inputs : D.List[Assignment]) : Bool !{} =
     D.all[Assignment](continues, inputs)
 where
     define continues(h : Assignment) : Bool !{} =
-        let here <- outputs(m, a, h)
+        let here <- run(m, a, h)
         let none <- is_empty(here)
         return not none
+
+# The variables that `a` reads before binding them, given that the variables
+# in `bound` are bound already, in the order `run` reads them.
+define reads(a : Formula, bound : D.List[String]) : D.List[String] !{} =
+    case a
+        Pred(_, args) =>
+            D.filter[String](free, args)
+        Not(x) =>
+            reads(x, bound)
+        And(x, y) =>
+            let first <- reads(x, bound)
+            let after <- binding(x, bound)
+            let second <- reads(y, after)
+            D.append[String](first, second)
+        Or(x, y) =>
+            let first <- reads(x, bound)
+            let second <- reads(y, bound)
+            D.append[String](first, second)
+        Implies(x, y) =>
+            let first <- reads(x, bound)
+            let after <- binding(x, bound)
+            let second <- reads(y, after)
+            D.append[String](first, second)
+        Exists(v, x) =>
+            reads(x, D.Cons(v, bound))
+        Forall(v, x) =>
+            reads(x, D.Cons(v, bound))
+where
+    define free(x : String) : Bool !{} =
+        let present <- D.member[String](D.eq_string, x, bound)
+        return not present
+
+# The variables of `bound` together with those that every output of `a`
+# assigns.
+define binding(a : Formula, bound : D.List[String]) : D.List[String] !{} =
+    case a
+        And(x, y) =>
+            let after <- binding(x, bound)
+            binding(y, after)
+        Exists(v, x) =>
+            binding(x, D.Cons(v, bound))
+        _ =>
+            return bound
+
+# The variables a sequence of premises reads before binding them.
+define sequence_reads(premises : D.List[Formula]) : D.List[String] !{} =
+    let (needed, _) <- D.fold_left[Formula, D.List[String] * D.List[String]](step, ((D.Nil : D.List[String]), (D.Nil : D.List[String])), premises)
+    return needed
+where
+    define step(state : D.List[String] * D.List[String], a : Formula) : D.List[String] * D.List[String] !{} =
+        let (needed, bound) = state
+        let here <- reads(a, bound)
+        let more <- D.append[String](needed, here)
+        let after <- binding(a, bound)
+        return (more, after)
+
+# The first input that gives a variable an entity outside the domain of `m`,
+# or that leaves unassigned a variable of `needed`.
+define inputs_problem(m : Structure, needed : D.List[String], inputs : D.List[Assignment]) : D.Option[Problem] !{} =
+    D.fold_left[Assignment, D.Option[Problem]](first, D.None, inputs)
+where
+    define first(found : D.Option[Problem], g : Assignment) : D.Option[Problem] !{} =
+        case found
+            D.Some(_) =>
+                return found
+            D.None =>
+                input_problem(g)
+    define input_problem(g : Assignment) : D.Option[Problem] !{} =
+        let Assigned(entries) = g
+        let stray <- D.find[String * Int](outside, entries)
+        case stray
+            D.Some((x, d)) =>
+                return D.Some(UnknownEntity(x, d))
+            D.None =>
+                let missing <- D.find[String](unassigned, needed)
+                case missing
+                    D.Some(x) =>
+                        return D.Some(Unassigned(x))
+                    D.None =>
+                        return D.None
+    where
+        define outside(entry : String * Int) : Bool !{} =
+            let Domain(size, _) = m
+            let (_, d) = entry
+            return d < 0 || d >= size
+        define unassigned(x : String) : Bool !{} =
+            let Assigned(entries) = g
+            let found <- get(entries, x)
+            let present <- D.is_some[Int](found)
+            return not present
+
+# The first problem with evaluating `a` in `m` from the inputs.
+define problem_of(m : Structure, a : Formula, inputs : D.List[Assignment]) : D.Option[Problem] !{} =
+    let unlisted <- interpreted(m, a)
+    case unlisted
+        D.Some(_) =>
+            return unlisted
+        D.None =>
+            let needed <- reads(a, D.Nil)
+            inputs_problem(m, needed, inputs)
+
+#! The outputs of `a` from the input `g`, or the first problem: a predicate
+#! of `a` that `m` does not interpret (see `interpreted`), an entity of `g`
+#! outside the domain, or a variable that `a` reads before binding it and `g`
+#! does not assign.
+export define outputs(m : Structure, a : Formula, g : Assignment) : D.Result[Problem, D.List[Assignment]] !{} =
+    let found <- problem_of(m, a, D.Cons(g, D.Nil))
+    case found
+        D.Some(p) =>
+            return D.Err(p)
+        D.None =>
+            let hs <- run(m, a, g)
+            return D.Ok(hs)
+
+#! The outputs of `a` from each of the inputs, in order, or the first problem
+#! as for `outputs`.
+export define continue_all(m : Structure, a : Formula, inputs : D.List[Assignment]) : D.Result[Problem, D.List[Assignment]] !{} =
+    let found <- problem_of(m, a, inputs)
+    case found
+        D.Some(p) =>
+            return D.Err(p)
+        D.None =>
+            let hs <- run_all(m, a, inputs)
+            return D.Ok(hs)
+
+#! Whether `a` has an output from every input, or the first problem as for
+#! `outputs`.
+export define every_continues(m : Structure, a : Formula, inputs : D.List[Assignment]) : D.Result[Problem, Bool] !{} =
+    let found <- problem_of(m, a, inputs)
+    case found
+        D.Some(p) =>
+            return D.Err(p)
+        D.None =>
+            let ok <- run_every(m, a, inputs)
+            return D.Ok(ok)
 
 define resets(g : Assignment, v : String, size : Int) : D.List[Assignment] !{} =
     let entities <- D.range(0, size)
@@ -344,12 +496,27 @@ where
                 let Assigned(entries) = t
                 return Assigned(D.Cons((x, d), entries))
 
-#! The outputs of the premises processed in order from the inputs.
-export define sequence(premises : D.List[Formula], m : Structure, inputs : D.List[Assignment]) : D.List[Assignment] !{} =
-    D.fold_left[Formula, D.List[Assignment]](next, inputs, premises)
+#! The outputs of the premises processed in order from the inputs, or the
+#! first problem: a premise that `m` does not interpret, an entity of an
+#! input outside the domain, or a variable that a premise reads before any
+#! premise binds it and an input does not assign.
+export define sequence(premises : D.List[Formula], m : Structure, inputs : D.List[Assignment]) : D.Result[Problem, D.List[Assignment]] !{} =
+    let unlisted <- all_interpreted(m, premises)
+    case unlisted
+        D.Some(p) =>
+            return D.Err(p)
+        D.None =>
+            let needed <- sequence_reads(premises)
+            let found <- inputs_problem(m, needed, inputs)
+            case found
+                D.Some(p) =>
+                    return D.Err(p)
+                D.None =>
+                    let hs <- D.fold_left[Formula, D.List[Assignment]](next, inputs, premises)
+                    return D.Ok(hs)
 where
     define next(hs : D.List[Assignment], a : Formula) : D.List[Assignment] !{} =
-        continue_all(m, a, hs)
+        run_all(m, a, hs)
 
 #! The variables of a judgment, the conclusion's first.
 export define judgment_variables(premises : D.List[Formula], conclusion : Formula) : D.List[String] !{} =
@@ -377,6 +544,13 @@ define equality() : Bool !{} =
     let different <- formula_eq(a, b)
     return same && not different
 
+define count(r : D.Result[Problem, D.List[Assignment]]) : Int !{} =
+    case r
+        D.Ok(hs) =>
+            D.length[Assignment](hs)
+        D.Err(_) =>
+            return -1
+
 define processing() : Bool !{} =
     let m <- one_place()
     let p = Pred("P", D.Cons("x", D.Nil))
@@ -385,8 +559,8 @@ define processing() : Bool !{} =
     let both <- sequence(D.Cons(Exists("x", p), D.Cons(p, D.Nil)), m, start)
     let gs <- all_assignments(D.Cons("x", D.Cons("y", D.Nil)), 2)
     let n <- D.length[Assignment](gs)
-    let k <- D.length[Assignment](reset)
-    let j <- D.length[Assignment](both)
+    let k <- count(reset)
+    let j <- count(both)
     return k == 1 && j == 1 && n == 4
 
 test "formulas are equal exactly when their structure is" =
@@ -394,4 +568,143 @@ test "formulas are equal exactly when their structure is" =
 
 test "a sequence continues from the outputs of each premise" =
     expect processing()
+
+define problem(r : D.Result[Problem, D.List[Assignment]]) : D.Option[Problem] !{} =
+    case r
+        D.Ok(_) =>
+            return D.None
+        D.Err(p) =>
+            return D.Some(p)
+
+define px() : Formula !{} =
+    return Pred("P", D.Cons("x", D.Nil))
+
+define unlisted_negated() : Bool !{} =
+    let m <- one_place()
+    let r <- outputs(m, Not(Pred("R", D.Cons("x", D.Nil))), Assigned(D.Nil))
+    let found <- problem(r)
+    case found
+        D.Some(Uninterpreted("R")) =>
+            return true
+        _ =>
+            return false
+
+define negated_unassigned() : Bool !{} =
+    let m <- one_place()
+    let p <- px()
+    let r <- outputs(m, Not(p), Assigned(D.Nil))
+    let found <- problem(r)
+    case found
+        D.Some(Unassigned("x")) =>
+            return true
+        _ =>
+            return false
+
+define bound_then_read() : Int !{} =
+    let m <- one_place()
+    let p <- px()
+    let r <- outputs(m, And(Exists("x", p), p), Assigned(D.Nil))
+    count(r)
+
+define bound_in_antecedent() : Int !{} =
+    let m <- one_place()
+    let p <- px()
+    let r <- outputs(m, Implies(Exists("x", p), p), Assigned(D.Nil))
+    count(r)
+
+define read_in_antecedent() : Bool !{} =
+    let m <- one_place()
+    let p <- px()
+    let r <- outputs(m, Implies(p, Exists("x", p)), Assigned(D.Nil))
+    let found <- problem(r)
+    case found
+        D.Some(Unassigned("x")) =>
+            return true
+        _ =>
+            return false
+
+define read_before_later_binding() : Bool !{} =
+    let m <- one_place()
+    let p <- px()
+    let r <- sequence(D.Cons(p, D.Cons(Exists("x", p), D.Nil)), m, D.Cons(Assigned(D.Nil), D.Nil))
+    let found <- problem(r)
+    case found
+        D.Some(Unassigned("x")) =>
+            return true
+        _ =>
+            return false
+
+define second_input_unassigned() : Bool !{} =
+    let m <- one_place()
+    let p <- px()
+    let inputs = D.Cons(Assigned(D.Cons(("x", 1), D.Nil)), D.Cons(Assigned(D.Nil), D.Nil))
+    let r <- continue_all(m, Not(p), inputs)
+    let found <- problem(r)
+    case found
+        D.Some(Unassigned("x")) =>
+            return true
+        _ =>
+            return false
+
+define universal_from_empty() : Bool !{} =
+    let m <- one_place()
+    let p <- px()
+    let found <- every_continues(m, Forall("x", p), D.Cons(Assigned(D.Nil), D.Nil))
+    case found
+        D.Ok(false) =>
+            return true
+        _ =>
+            return false
+
+define stray_model() : Structure !{} =
+    return Domain(2, D.Cons(("P", D.Cons(D.Cons(5, D.Nil), D.Nil)), D.Nil))
+
+define stray_listed() : Bool !{} =
+    let m <- stray_model()
+    let p <- px()
+    let found <- interpreted(m, p)
+    case found
+        D.Some(OutsideDomain("P", 5)) =>
+            return true
+        _ =>
+            return false
+
+define stray_outputs() : Bool !{} =
+    let m <- stray_model()
+    let p <- px()
+    let r <- outputs(m, Not(p), Assigned(D.Cons(("x", 0), D.Nil)))
+    let found <- problem(r)
+    case found
+        D.Some(OutsideDomain("P", 5)) =>
+            return true
+        _ =>
+            return false
+
+define stray_input() : Bool !{} =
+    let m <- one_place()
+    let p <- px()
+    let r <- outputs(m, Not(p), Assigned(D.Cons(("x", 2), D.Nil)))
+    let found <- problem(r)
+    case found
+        D.Some(UnknownEntity("x", 2)) =>
+            return true
+        _ =>
+            return false
+
+test "an unlisted predicate is a problem under negation" =
+    expect unlisted_negated()
+
+test "an input must assign the variables a formula reads before binding them" =
+    expect negated_unassigned()
+    expect bound_then_read() == 1
+    expect bound_in_antecedent() == 1
+    expect read_in_antecedent()
+    expect read_before_later_binding()
+    expect second_input_unassigned()
+    expect universal_from_empty()
+
+test "entities outside the domain are problems in a model and in an input" =
+    expect stray_listed()
+    expect stray_outputs()
+    expect stray_input()
 ```

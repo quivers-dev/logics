@@ -1040,21 +1040,19 @@ If a certificate fails, `diagnose` reports the first node at which it fails, tak
         let edge = empty && plain && ((left_empty && right_all) || (right_empty && left_all))
         return joined || edge
 
-    define bindings_agree(xs : D.List[Binding], ys : D.List[Binding]) : Bool !{} =
-        case xs
-            D.Nil =>
-                return true
-            D.Cons(Bound(i, x, _), rest) =>
-                let found <- lookup(i, ys)
-                case found
-                    D.Some((y, _)) =>
-                        let same <- structure_eq(x, y)
-                        if same then
-                            bindings_agree(rest, ys)
-                        else
-                            return false
-                    D.None =>
-                        return false
+    # Whether the premise antecedent `y` is `frame` filled with `h`, and the law
+    # relates the conclusion's structure at the hole to `h`. Plugging is not
+    # injective: an empty `h` beside a plain sister leaves only the sister, so
+    # `unplug` cannot recover it, and the caller tries the empty structure as
+    # well as what `unplug` returns.
+    define rewritten_to(law : Law, frame : Frame, original : Structure, y : Structure, h : D.Option[Structure]) : Bool !{} =
+        case h
+            D.Some(changed) =>
+                let back <- fills(frame, changed, y)
+                let related <- relates(law, original, changed)
+                return back && related
+            D.None =>
+                return false
 
     #! Whether a structural law relates the structure at the hole of the
     #! conclusion to the one at the hole of the premise.
@@ -1063,13 +1061,15 @@ If a certificate fails, `diagnose` reports the first node at which it fails, tak
         case law
             Postulate(p, q) =>
                 let before <- capture(p, original, 0)
-                let after <- capture(q, h, 0)
-                case (before, after)
-                    (D.Some(xs), D.Some(ys)) =>
-                        let one <- bindings_agree(xs, ys)
-                        let two <- bindings_agree(ys, xs)
-                        return one && two
-                    _ =>
+                case before
+                    D.Some(env) =>
+                        let built <- build(q, env)
+                        case built
+                            D.Some((z, _)) =>
+                                structure_eq(z, h)
+                            D.None =>
+                                return false
+                    D.None =>
                         return false
             Contract(m) =>
                 let empty <- is_empty(original)
@@ -1253,13 +1253,9 @@ If a certificate fails, `diagnose` reports the first node at which it fails, tak
                         let placed <- fills(frame, original, x)
                         let fits <- F.same_formula(c, goal)
                         let h <- unplug(frame, y)
-                        case h
-                            D.Some(changed) =>
-                                let back <- fills(frame, changed, y)
-                                let related <- relates(law, original, changed)
-                                return allowed && placed && fits && back && related
-                            D.None =>
-                                return false
+                        let recovered <- rewritten_to(law, frame, original, y, h)
+                        let emptied <- rewritten_to(law, frame, original, y, D.Some(Empty))
+                        return allowed && placed && fits && (recovered || emptied)
                     _ =>
                         return false
             Premises(inference, first, second) =>

@@ -154,6 +154,12 @@ define either(x : D.Option[Bool], y : D.Option[Bool]) : D.Option[Bool] !{} =
 #! Whether the point z is in the denotation of a, if a has one.
 export define inside(m : Groupoid, a : Formula, z : Int) : D.Option[Bool] !{} =
     let Table(n, _, vals) = m
+    if n < 0 then
+        return D.None
+    else
+        denotes(m, n, vals, a, z)
+
+define denotes(m : Groupoid, n : Int, vals : D.List[String * D.List[Int]], a : Formula, z : Int) : D.Option[Bool] !{} =
     case a
         Atom(p) =>
             let found <- points(vals, p)
@@ -231,6 +237,8 @@ define some_split(m : Groupoid, x : Formula, y : Formula, z : Int, i : Int, n : 
 export define inside_structure(m : Groupoid, x : Calc.Structure, z : Int) : D.Option[Bool] !{} =
     let Table(n, _, _) = m
     case x
+        _ if n < 0 =>
+            return D.None
         Calc.Hyp(a) =>
             inside(m, a, z)
         Calc.Combine(Plain, l, r) =>
@@ -347,11 +355,17 @@ export module Logic(K : Calculus)
 
     export define value(m : Groupoid, a : LambekFormula) : D.Option[D.List[Int]] !{} =
         let Table(n, _, _) = m
-        all_points(m, a, 0, n)
+        if n < 0 then
+            return D.None
+        else
+            all_points(m, a, 0, n)
 
     export define satisfies(m : Groupoid, premises : Calc.Structure, conclusion : LambekFormula) : L.Status !{} =
         let Table(n, _, _) = m
-        included(m, premises, conclusion, 0, n, false)
+        if n < 0 then
+            return L.NoValue
+        else
+            included(m, premises, conclusion, 0, n, false)
 
 module NLCalculus : Calculus
     export define calculus() : Calc.Calculus !{} =
@@ -610,8 +624,16 @@ define controlled() : Bool * Bool * Bool !{} =
     let three <- refuted(calc, Calc.Entails(Calc.Combine(Plain, Calc.Bracket(m, Calc.Hyp(y)), Calc.Hyp(f)), x))
     return (one, two, three)
 
+define second_converse() : Bool !{} =
+    let x <- a()
+    let m = Named("island")
+    let l <- Calc.associative()
+    let calc = Calc.With(Calc.UnaryMode(m), l)
+    refuted(calc, Calc.Entails(Calc.Hyp(Box(m, Diamond(m, x))), x))
+
 test "brackets protect boundaries and distinguish diamond from its right adjoint" =
     expect modalities() == (true, true, true, true, true, true, true)
+    expect second_converse()
 
 test "hybrid linkage is directional for products and contravariant for division" =
     expect linkage() == (true, true, true, true, true, true)
@@ -747,14 +769,14 @@ define by_hand() : String * String * String * String * String !{} =
     let r5 <- reason(outside)
     return (r1, r2, r3, r4, r5)
 
-# The first premise of the rule is b ⊢ b; with a/b ⊢ a/b there instead, the
-# certificate fails at the first child, path [0].
+# The first subproof applies the right rule for division to b ⊢ b, whose goal
+# is atomic, so the certificate fails at the first child, path [0].
 define deeper() : Bool !{} =
     let x <- a()
     let y <- b()
     let f = Slash(Rightward, Plain, x, y)
-    let wrong = Calc.Premises(Calc.DivisionL(Rightward, Calc.Here), Calc.Entails(Calc.Hyp(y), y), Calc.Entails(Calc.Hyp(x), x))
-    let proof = Calc.Split(wrong, Calc.Apply(Calc.Premise(Calc.DivisionR(Rightward), Calc.Entails(Calc.Hyp(y), y)), Calc.Close), Calc.Close)
+    let application = Calc.Premises(Calc.DivisionL(Rightward, Calc.Here), Calc.Entails(Calc.Hyp(y), y), Calc.Entails(Calc.Hyp(x), x))
+    let proof = Calc.Split(application, Calc.Apply(Calc.Premise(Calc.DivisionR(Rightward), Calc.Entails(Calc.Hyp(y), y)), Calc.Close), Calc.Close)
     let found <- Calc.diagnose(Calc.NL, Calc.Entails(Calc.Combine(Plain, Calc.Hyp(f), Calc.Hyp(y)), x), proof)
     case found
         D.Some(Calc.At(D.Cons(0, D.Nil), _, Calc.UnlicensedStep(_))) =>
@@ -765,6 +787,186 @@ define deeper() : Bool !{} =
 test "a changed goal or a fabricated subproof fails the check" =
     expect by_hand() == ("proves", "unlicensed", "wrong arity", "unlicensed", "ill-formed root")
     expect deeper()
+```
+
+```qvr
+define labelled() : Mode !{} =
+    return Named("k")
+
+# NL with a named binary mode and empty antecedents.
+define with_label() : Calc.Calculus !{} =
+    let n <- labelled()
+    return Calc.With(Calc.BinaryMode(n), Calc.With(Calc.AllowEmpty, Calc.NL))
+
+define emptied() : Bool * Bool * Bool !{} =
+    let n <- labelled()
+    let x <- a()
+    let y <- b()
+    let calc <- with_label()
+    let inner = Calc.Combine(n, Calc.Empty, Calc.Hyp(y))
+    let dropped = Calc.Entails(Calc.Combine(Plain, inner, Calc.Hyp(x)), x)
+    let one <- proved(Calc.With(Calc.Weaken(Rightward, n), calc), dropped)
+    let twins = Calc.Entails(Calc.Combine(Plain, Calc.Combine(n, Calc.Empty, Calc.Empty), Calc.Hyp(x)), x)
+    let two <- proved(Calc.With(Calc.Expand(n), calc), twins)
+    let loosen = Calc.Postulate(Calc.Fork(n, Calc.Slot(0), Calc.Slot(1)), Calc.Fork(Plain, Calc.Slot(0), Calc.Slot(1)))
+    let three <- proved(Calc.With(loosen, calc), Calc.Entails(inner, y))
+    return (one, two, three)
+
+test "a structural step that leaves an empty structure beside a plain sister is checked" =
+    expect emptied() == (true, true, true)
+
+# A hypothesis, or the empty structure, in a generated antecedent.
+family Piece : Type deriving (Eq, Show)
+    constructor Nothing : Piece
+    constructor PieceA : Piece
+    constructor PieceB : Piece
+    constructor Functor : Piece
+
+family Joint : Type deriving (Eq, Show)
+    constructor Unlabelled : Joint
+    constructor Labelled : Joint
+
+family Extension : Type deriving (Eq, Show)
+    constructor DropRight : Extension
+    constructor DropLeft : Extension
+    constructor Merge : Extension
+    constructor Loosen : Extension
+    constructor Swap : Extension
+    constructor Rebracket : Extension
+
+define piece(p : Piece) : Calc.Structure !{} =
+    let x <- a()
+    let y <- b()
+    case p
+        Nothing =>
+            return Calc.Empty
+        PieceA =>
+            return Calc.Hyp(x)
+        PieceB =>
+            return Calc.Hyp(y)
+        Functor =>
+            return Calc.Hyp(Slash(Rightward, Plain, x, y))
+
+define joint(j : Joint) : Mode !{} =
+    case j
+        Unlabelled =>
+            return Plain
+        Labelled =>
+            labelled()
+
+define extension(e : Extension) : Calc.Calculus !{} =
+    let n <- labelled()
+    let calc <- with_label()
+    case e
+        DropRight =>
+            return Calc.With(Calc.Weaken(Rightward, n), calc)
+        DropLeft =>
+            return Calc.With(Calc.Weaken(Leftward, n), calc)
+        Merge =>
+            return Calc.With(Calc.Expand(n), calc)
+        Loosen =>
+            return Calc.With(Calc.Postulate(Calc.Fork(n, Calc.Slot(0), Calc.Slot(1)), Calc.Fork(Plain, Calc.Slot(0), Calc.Slot(1))), calc)
+        Swap =>
+            return Calc.With(Calc.Exchange(n), calc)
+        Rebracket =>
+            return Calc.With(Calc.Associate(Plain), calc)
+
+# Whether search on (x ∘k y) ∘m z ⊢ a returns only a certificate that the
+# checker accepts.
+define search_checked(outer : Joint, inner : Joint, x : Piece, y : Piece, z : Piece, e : Extension) : Bool !{} =
+    let calc <- extension(e)
+    let m <- joint(outer)
+    let k <- joint(inner)
+    let l <- piece(x)
+    let r <- piece(y)
+    let w <- piece(z)
+    let goal <- a()
+    let s = Calc.Entails(Calc.Combine(m, Calc.Combine(k, l, r), w), goal)
+    let result <- Calc.prove(calc, s)
+    case result
+        Calc.Proved(p) =>
+            Calc.check(calc, s, p)
+        _ =>
+            return true
+
+property "search returns only certificates that the checker accepts" forall (outer : Joint, inner : Joint, x : Piece, y : Piece, z : Piece, e : Extension) =
+    expect search_checked(outer, inner, x, y, z, e)
+
+define same_structures(xs : D.List[Calc.Structure], ys : D.List[Calc.Structure]) : Bool !{} =
+    case (xs, ys)
+        (D.Nil, D.Nil) =>
+            return true
+        (D.Cons(x, more), D.Cons(y, rest)) =>
+            let same <- Calc.structure_eq(x, y)
+            if same then
+                same_structures(more, rest)
+            else
+                return false
+        _ =>
+            return false
+
+# The marked-exchange postulate moves a bracketed pair past its sister: the
+# hypotheses a, b, c at positions 0, 1, 2 come out in the order c, a, b.
+define instances() : Bool * Bool * Bool !{} =
+    let x <- a()
+    let y <- b()
+    let z <- c()
+    let m = Named("move")
+    let before = Calc.Fork(Plain, Calc.Mark(m, Calc.Slot(0)), Calc.Slot(1))
+    let after = Calc.Fork(Plain, Calc.Slot(1), Calc.Mark(m, Calc.Slot(0)))
+    let pair = Calc.Bracket(m, Calc.Combine(Plain, Calc.Hyp(x), Calc.Hyp(y)))
+    let moved <- Calc.instantiate(before, after, Calc.Combine(Plain, pair, Calc.Hyp(z)))
+    let unmarked <- Calc.instantiate(before, after, Calc.Combine(Plain, Calc.Hyp(z), pair))
+    let unbound <- Calc.instantiate(before, Calc.Fork(Plain, Calc.Slot(2), Calc.Slot(1)), Calc.Combine(Plain, pair, Calc.Hyp(z)))
+    let one <- permuted(moved, Calc.Combine(Plain, Calc.Hyp(z), pair), D.Cons(2, D.Cons(0, D.Cons(1, D.Nil))))
+    let two <- absent(unmarked)
+    let three <- absent(unbound)
+    return (one, two, three)
+
+define permuted(found : D.Option[Calc.Structure * D.List[Int]], expected : Calc.Structure, order : D.List[Int]) : Bool !{} =
+    case found
+        D.Some((w, positions)) =>
+            let shape <- Calc.structure_eq(w, expected)
+            let same <- D.List.eq[Int](D.eq_int, positions, order)
+            return shape && same
+        D.None =>
+            return false
+
+define absent(found : D.Option[Calc.Structure * D.List[Int]]) : Bool !{} =
+    case found
+        D.None =>
+            return true
+        _ =>
+            return false
+
+define relations() : Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool !{} =
+    let x <- a()
+    let y <- b()
+    let z <- c()
+    let n <- labelled()
+    let p = Calc.Hyp(x)
+    let q = Calc.Hyp(y)
+    let r = Calc.Hyp(z)
+    let pq = Calc.Combine(Plain, p, q)
+    let qp = Calc.Combine(Plain, q, p)
+    let left = Calc.Combine(Plain, pq, r)
+    let right = Calc.Combine(Plain, p, Calc.Combine(Plain, q, r))
+    let loosen = Calc.Postulate(Calc.Fork(n, Calc.Slot(0), Calc.Slot(1)), Calc.Fork(Plain, Calc.Slot(0), Calc.Slot(1)))
+    let one <- Calc.relates(Calc.Exchange(Plain), pq, qp)
+    let two <- Calc.relates(Calc.Exchange(Plain), pq, pq)
+    let three <- Calc.relates(Calc.Associate(Plain), left, right)
+    let four <- Calc.relates(Calc.Associate(Plain), right, left)
+    let five <- Calc.relates(Calc.Weaken(Rightward, Plain), pq, p)
+    let six <- Calc.relates(Calc.Weaken(Rightward, Plain), pq, q)
+    let seven <- Calc.relates(Calc.Contract(Plain), p, Calc.Combine(Plain, p, p))
+    let eight <- Calc.relates(loosen, Calc.Combine(n, Calc.Empty, q), q)
+    return (one, not two, three, four, five, not six, seven, eight)
+
+test "a postulate instance permutes the hypotheses it moves" =
+    expect instances() == (true, true, true)
+
+test "each structural law relates the structures it rewrites and no others" =
+    expect relations() == (true, true, true, true, true, true, true, true)
 ```
 
 ## The logics against the laws and the models
@@ -900,6 +1102,97 @@ test "a groupoid refutes weakening" =
 
 test "a judgment the groupoid does not interpret has no value" =
     expect no_value() == (true, true, true, true)
+
+define negative_size() : Bool * Bool * Bool * Bool !{} =
+    let x <- a()
+    let m = Table(-1, D.Nil, D.Cons(("a", D.Cons(0, D.Nil)), D.Nil))
+    let one <- inside(m, Times(Plain, x, x), 0)
+    let two <- inside_structure(m, Calc.Combine(Plain, Calc.Hyp(x), Calc.Hyp(x)), 0)
+    let three <- NL.value(m, x)
+    let four <- NL.satisfies(m, Calc.Hyp(x), x)
+    let first <- no_truth(one)
+    let second <- no_truth(two)
+    let third <- no_points(three)
+    return (first, second, third, four == L.NoValue)
+
+define no_truth(found : D.Option[Bool]) : Bool !{} =
+    case found
+        D.None =>
+            return true
+        D.Some(_) =>
+            return false
+
+define no_points(found : D.Option[D.List[Int]]) : Bool !{} =
+    case found
+        D.None =>
+            return true
+        D.Some(_) =>
+            return false
+
+test "a model of negative size gives no value" =
+    expect negative_size() == (true, true, true, true)
+
+define filled(found : D.List[Calc.Frame * Calc.Structure], marker : Calc.Structure) : D.List[Calc.Structure] !{} =
+    case found
+        D.Nil =>
+            return D.Nil
+        D.Cons((frame, _), rest) =>
+            let here <- Calc.plug(frame, marker)
+            let more <- filled(rest, marker)
+            return D.Cons(here, more)
+
+define subtrees(found : D.List[Calc.Frame * Calc.Structure]) : D.List[Calc.Structure] !{} =
+    case found
+        D.Nil =>
+            return D.Nil
+        D.Cons((_, y), rest) =>
+            let more <- subtrees(rest)
+            return D.Cons(y, more)
+
+# The positions of a ∘ ⟨b⟩ are the root, a, ⟨b⟩ and b, in that order.
+define located() : Bool * Bool !{} =
+    let x <- a()
+    let y <- b()
+    let z <- c()
+    let m = Named("island")
+    let p = Calc.Hyp(x)
+    let marker = Calc.Hyp(z)
+    let boxed = Calc.Bracket(m, Calc.Hyp(y))
+    let whole = Calc.Combine(Plain, p, boxed)
+    let found <- Calc.positions(whole, Calc.Here)
+    let holes <- filled(found, marker)
+    let parts <- subtrees(found)
+    let expected_holes = D.Cons(marker, D.Cons(Calc.Combine(Plain, marker, boxed), D.Cons(Calc.Combine(Plain, p, marker), D.Cons(Calc.Combine(Plain, p, Calc.Bracket(m, marker)), D.Nil))))
+    let expected_parts = D.Cons(whole, D.Cons(p, D.Cons(boxed, D.Cons(Calc.Hyp(y), D.Nil))))
+    let one <- same_structures(holes, expected_holes)
+    let two <- same_structures(parts, expected_parts)
+    return (one, two)
+
+# Weakening a ∘ a by b at each of its three positions, on either side; cutting
+# c ∘ c for each a in a ∘ (b ∘ a), and the empty structure for a in a ∘ b.
+define weakened_and_cut() : Bool * Bool !{} =
+    let x <- a()
+    let y <- b()
+    let z <- c()
+    let p = Calc.Hyp(x)
+    let q = Calc.Hyp(y)
+    let r = Calc.Hyp(z)
+    let pp = Calc.Combine(Plain, p, p)
+    let added <- Calc.weakenings(Plain, pp, y)
+    let expected_added = D.Cons(Calc.Combine(Plain, q, pp), D.Cons(Calc.Combine(Plain, pp, q), D.Cons(Calc.Combine(Plain, Calc.Combine(Plain, q, p), p), D.Cons(Calc.Combine(Plain, Calc.Combine(Plain, p, q), p), D.Cons(Calc.Combine(Plain, p, Calc.Combine(Plain, q, p)), D.Cons(Calc.Combine(Plain, p, Calc.Combine(Plain, p, q)), D.Nil))))))
+    let rr = Calc.Combine(Plain, r, r)
+    let outer = Calc.Combine(Plain, p, Calc.Combine(Plain, q, p))
+    let cut <- Calc.cuts(outer, x, rr)
+    let expected_cut = D.Cons(Calc.Combine(Plain, rr, Calc.Combine(Plain, q, p)), D.Cons(Calc.Combine(Plain, p, Calc.Combine(Plain, q, rr)), D.Nil))
+    let emptied <- Calc.cuts(Calc.Combine(Plain, p, q), x, Calc.Empty)
+    let one <- same_structures(added, expected_added)
+    let two <- same_structures(cut, expected_cut)
+    let three <- same_structures(emptied, D.Cons(q, D.Nil))
+    return (one, two && three)
+
+test "positions, weakenings and cuts visit every subtree, root first" =
+    expect located() == (true, true)
+    expect weakened_and_cut() == (true, true)
 
 test "no verdict both holds and is refuted" =
     expect verdicts_exclusive()

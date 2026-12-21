@@ -14,6 +14,7 @@ The search is a recursion over goals and the spines of hypotheses, and it return
 ```qvr
 import std.data as D
 import lambda_calculus.syntax as S
+import lambda_calculus.checking as C
 open S
 
 #! The outcome of proof search: a Church term, or none.
@@ -160,7 +161,9 @@ define church_types(ctx : D.List[Lambda.Type], goal : Lambda.Type) : Bool !{} =
     let found <- inhabit(ctx, goal, D.Nil)
     case found
         Found(t) =>
-            annotated(t)
+            let full <- annotated(t)
+            let typed <- C.PureChecking.checks(ctx, t, goal)
+            return full && typed
         Empty =>
             return false
 
@@ -179,4 +182,33 @@ define searches() : Bool !{} =
 
 test "search decides inhabitation" =
     expect searches()
+
+# (a -> a) -> a: the hypothesis a -> a asks for the goal a again in the same
+# context, so only the loop check ends the search.
+define looping_goal() : Bool !{} =
+    let a = Base("a")
+    let found <- inhabit(D.Nil, Arrow(Arrow(a, a), a), D.Nil)
+    case found
+        Empty =>
+            return true
+        Found(_) =>
+            return false
+
+# Goal a in the context a -> a, a, innermost first: the first hypothesis loops,
+# and the second proves the goal as the variable 1.
+define loop_then_hypothesis() : Bool !{} =
+    let a = Base("a")
+    let ctx = D.Cons(Arrow(a, a), D.Cons(a, D.Nil))
+    let found <- inhabit(ctx, a, D.Nil)
+    case found
+        Found(t) =>
+            let same <- Lambda.Term.eq(t, Lambda.Term.var(1))
+            let typed <- C.PureChecking.checks(ctx, t, a)
+            return same && typed
+        Empty =>
+            return false
+
+test "a goal met again on its branch is abandoned" =
+    expect looping_goal()
+    expect loop_then_hypothesis()
 ```

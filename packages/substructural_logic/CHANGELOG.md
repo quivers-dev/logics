@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.1.0
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - Unreleased
+
+### Added
 
 - Add `substructural_logic`, which defines the shapes of formulas and the `Formulas` signature that a language of formulas implements.
 - Add `substructural_logic.sequents`, which defines cut-free sequent calculi with structured antecedents, structural laws and postulates, proof search, and a certificate checker that does not use search and reports where a certificate fails.

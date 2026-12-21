@@ -209,7 +209,7 @@ export module Laws(E : J.Decided, C : J.Contexts with family Formula = E.Formula
 
 The following block runs the checkers on a logic with three verdicts. Formulas are names, a context is a list of names, and the verdict is `Unknown` when there are no premises, `Yes` when the conclusion is among the premises, and `No` otherwise.
 
-On the samples in the tests, this logic is reflexive and monotone. Its transitivity depends on the empty context: $p \vdash p$ holds and $\vdash p$ is undecided, so the instance that cuts the empty context into $p \vdash p$ is undecided and is not reported as a counterexample. Likewise, the undecided judgment $\vdash p$ makes its instance of monotonicity undecided, and its weakenings are not checked against it.
+On the samples in the tests, this logic is reflexive and monotone. Its transitivity depends on the empty context: $p \vdash p$ holds and $\vdash p$ is undecided, so the instance that cuts the empty context into $p \vdash p$ is undecided and is not reported as a counterexample. Where both judgments hold, the law is checked directly: $q, p \vdash p$ and $p \vdash p$ hold, their cut is again $q, p \vdash p$, and `transitivity` returns `Holds`. Likewise, the undecided judgment $\vdash p$ makes its instance of monotonicity undecided, and its weakenings are not checked against it.
 
 The same block then tests `keep` directly. One test fixes six cases of precedence, and two properties check associativity and the rank of the result on 300 generated findings with integer payloads each.
 
@@ -409,6 +409,8 @@ define forgets() : Bool !{} =
 test "a logic that reads only the last premise is not monotone" =
     expect forgets()
 ```
+
+Transitivity fails for a logic that accepts at most two premises. In the logic `AtMostTwo` of the block below, the verdict is `Unknown` when there are no premises, `Yes` when the conclusion is among at most two premises, and `No` otherwise. Both $p, q \vdash p$ and $p, r \vdash r$ hold, and cutting the first into the second gives $p, q, r \vdash r$, which has three premises and is refuted. The first test expects `transitivity` to return that cut. The second test checks that a pair with a refuted premise is no instance of the law: with $p, q, s \vdash p$ as the judgment that is cut in, or with $p, r, s \vdash r$ as the judgment that receives the cut, the checker returns `Holds`.
 
 ```qvr
 module AtMostTwo

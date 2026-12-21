@@ -49,7 +49,7 @@ export signature Decided
 
 A verdict can contain a proof, a countermodel or the reason a search stopped. `ClassifiedVerdicts` asks a logic for a single classification of each verdict as `Entailed`, `Refuted` or `Undetermined`, and leaves the evidence in the logic's own verdict type.
 
-`VerdictReaders` takes such a classification and derives `holds` and `refuted` from it, so that the result matches `Verdicts`. Since both predicates read the same classification and a status is exactly one of the three constructors, no verdict read through `VerdictReaders` both holds and is refuted.
+`VerdictReaders` takes such a classification and derives `holds` and `refuted` from it, so that the result matches `Verdicts`. Since both predicates read the same classification and a status is exactly one of the three constructors, no verdict read through `VerdictReaders` both holds and is refuted. The [tests](#tests) check this on a classification with three verdicts.
 
 The block below defines the status type, the signature and the functor.
 
@@ -172,7 +172,9 @@ export signature Search
 
 The two properties below check the counts that the definitions of `weakenings` and `cuts` fix, each on 200 generated pairs of a list of strings and a string. The first checks that a context of $n$ premises has $n + 1$ weakenings, each with $n + 1$ premises. The second checks that replacing each occurrence of $a$ by the context $a$ returns $\Gamma$ once for each occurrence.
 
-The properties support these counts for the generated lists and do not check the order of the results. The final test fixes the order on one instance of each operation: the three weakenings of $p, q$ by $r$, and the two cuts of $r, s$ into $p, q, p$ at $p$.
+The properties support these counts for the generated lists and do not check the order of the results. The third test fixes the order on one instance of each operation: the three weakenings of $p, q$ by $r$, and the two cuts of $r, s$ into $p, q, p$ at $p$.
+
+The last test applies `VerdictReaders` to a type `Ruling` with the constructors `Upheld`, `Overturned` and `Pending`, which are classified as holding, refuted and undetermined, respectively. It checks both predicates on each constructor, so that `Upheld` only holds, `Overturned` is only refuted, and `Pending` does neither.
 
 ```qvr
 module NameEquality : Equality

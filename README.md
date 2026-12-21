@@ -21,7 +21,7 @@ qvr add lambda_calculus
 
 ## Packages
 
-The table below lists the members in dependency order, each with its purpose and the siblings it depends on directly. No member has an optional integration.
+The table below lists the members in dependency order, each with its purpose, its mathematical content and the siblings it depends on directly. No member has an optional integration.
 
 | Member | Purpose | Mathematical content | Direct siblings |
 | --- | --- | --- | --- |
@@ -44,11 +44,7 @@ Publishable members are the directories under `packages/`, listed in dependency 
 
 Run `qvr ci layout` at the workspace root to check the manifests, and `qvr ci source --member MEMBER` for each member and registered client. The source check stages the sibling dependencies of the member by path, builds it and runs the tests in its literate modules. The members are reusable libraries, so `qvr.lock` is not tracked and each check resolves dependencies afresh. The checks need no data and run on Linux and macOS.
 
-Each logic depends on `logic`. In addition, `higher_order_logic` and `substructural_logic` depend on `lambda_calculus`, and `linear_logic` depends on `substructural_logic`.
-
-### Check the source
-
-With Quivers 0.92.0 installed, run `qvr ci layout` and then `qvr ci source --member lambda_calculus`, substituting the name of the member to check. The source check links siblings by path and runs the tests in each literate module of that member. [Releases](#releases) describes the checks that run before publication.
+The host check `python -m pytest -q checks/test_layout.py`, also run at the workspace root, compares the Quivers version in the install commands of each README with the member's manifest and checks the headings of each changelog. The continuous-integration workflow does not run this check. [Releases](#releases) describes the checks that run before publication.
 
 ## Releases
 

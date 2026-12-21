@@ -12,7 +12,7 @@ Each module is a [literate program](https://quivers.dev/reference/qvr/literate-m
 
 Use Quivers >=0.91 with its `layers` extra. In a local project, set the `logic` dependency to the path of this package before running `qvr lock`, and import `logic` in a QVR module. The [first worked example](src/logic/examples/failure_priority.qvr.md) contains a runnable QVR test.
 
-Install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory containing your project's `qvr.toml`. The commands below install the runtime and add this package.
+To use a published release instead, install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory containing your project's `qvr.toml`. The commands below install the runtime and add this package.
 
 ```sh
 python -m pip install 'quivers[layers]>=0.91'

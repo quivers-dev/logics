@@ -10,9 +10,7 @@ Each module is a [literate program](https://quivers.dev/reference/qvr/literate-m
 
 ## Getting started
 
-Use Quivers >=0.91 with its `layers` extra. To work from a checkout, set the `lambda_calculus` dependency of your project to the path of this package before running `qvr lock`, and import `lambda_calculus` in a QVR module. The [first worked example](src/lambda_calculus/examples/beta_reduction.qvr.md) is a runnable QVR test of a single beta reduction. To use a published release instead, see [Add to a QVR project](#add-to-a-qvr-project).
-
-### Add to a QVR project
+Use Quivers >=0.91 with its `layers` extra. To work from a checkout, set the `lambda_calculus` dependency of your project to the path of this package before running `qvr lock`, and import `lambda_calculus` in a QVR module. The [first worked example](src/lambda_calculus/examples/beta_reduction.qvr.md) is a runnable QVR test of a single beta reduction.
 
 To use a published release, install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory that contains your project's `qvr.toml`. The two commands below do this.
 
@@ -44,8 +42,6 @@ The table gives, for each public module, what it exports and the mathematical co
 | [`lambda_calculus.models`](src/lambda_calculus/models.qvr.md) | `Sizes`, `cardinality`, `satisfied` | set models, with no value for an unsized type |
 
 `Church` and `Curry` have the members that the signatures of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package require, and `logic` states the laws against which they are tested.
-
-[MIT license](LICENSE) · [References](README.md) · [Changelog](CHANGELOG.md)
 
 ## Examples
 

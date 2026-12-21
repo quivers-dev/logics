@@ -642,8 +642,8 @@ define refusals() : Bool * Bool * Bool * Bool !{} =
     let y <- b()
     let join <- CH.type_of(K.Join(x, y))
     let one <- disjunction(join)
-    let named <- CH.type_of(K.Times(K.Plain, x, K.Diamond(K.Plain, K.One)))
-    let two <- is_type(named, Lc.Product(Lc.Base("a"), Lc.Unit))
+    let typed <- CH.type_of(K.Times(K.Plain, x, K.Diamond(K.Plain, K.One)))
+    let two <- is_type(typed, Lc.Product(Lc.Base("a"), Lc.Unit))
     let calc = CH.Calc.With(CH.Calc.Expand(K.Plain), CH.Calc.NL)
     let s = CH.Calc.Entails(CH.Calc.Combine(K.Plain, CH.Calc.Hyp(x), CH.Calc.Hyp(x)), x)
     let result <- CH.Calc.prove(calc, s)
@@ -677,8 +677,56 @@ define miscounted(calc : CH.Calc.Calculus, s : CH.Calc.Sequent, result : CH.Calc
         _ =>
             return false
 
+# Only the atom a has a type.
+module OnlyA : AtomTypes
+    export family Formula : Type = LambekFormula
+    export define atom_type(a : K.Formula) : D.Option[Lc.Lambda.Type] !{} =
+        case a
+            K.Atom("a") =>
+                return D.Some(Lc.Base("a"))
+            _ =>
+                return D.None
+
+module Partial = CurryHoward(K.LambekFormulas, OnlyA)
+
+define untyped_b(r : D.Result[Untyped[K.Formula], Lc.Lambda.Type]) : Bool !{} =
+    case r
+        D.Err(UntypedAtom(K.Atom("b"))) =>
+            return true
+        _ =>
+            return false
+
+define untyped_term(r : D.Result[Untyped[K.Formula], Lc.Lambda.Term]) : Bool !{} =
+    case r
+        D.Err(UntypedAtom(K.Atom("b"))) =>
+            return true
+        _ =>
+            return false
+
+define untranslated(g : Partial.Calc.Structure, result : Partial.Calc.Result, goal : K.Formula) : Bool !{} =
+    case result
+        Partial.Calc.Proved(p) =>
+            let t <- Partial.term(g, p, goal)
+            untyped_term(t)
+        _ =>
+            return false
+
+define untyped() : Bool * Bool * Bool !{} =
+    let x <- a()
+    let y <- b()
+    let f <- over(x, y)
+    let one <- Partial.type_of(x)
+    let two <- Partial.type_of(f)
+    let g = Partial.Calc.Combine(K.Plain, Partial.Calc.Hyp(f), Partial.Calc.Hyp(y))
+    let result <- Partial.Calc.prove(Partial.Calc.NL, Partial.Calc.Entails(g, x))
+    let three <- untranslated(g, result, x)
+    let first <- is_type(one, Lc.Base("a"))
+    let second <- untyped_b(two)
+    return (first, second, three)
+
 test "a disjunction, unequal copies and an invalid certificate have no term" =
     expect refusals() == (true, true, true, true)
+    expect untyped() == (true, true, true)
 ```
 
 ## The translation against the laws

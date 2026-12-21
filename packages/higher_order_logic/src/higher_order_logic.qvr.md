@@ -44,12 +44,17 @@ export module TermEquality : L.Equality
     export define same_formula(a : C.Lambda.Term, b : C.Lambda.Term) : Bool !{} =
         C.Lambda.Term.eq(a, b)
 
-define meet(xs : D.List[Bool], ys : D.List[Bool]) : D.List[Bool] !{} =
+define meet(xs : D.List[Bool], ys : D.List[Bool]) : D.Result[Problem, D.List[Bool]] !{} =
     pointwise(Conjunction, xs, ys)
 
-define within(xs : D.List[Bool], ys : D.List[Bool]) : Bool !{} =
+define within(xs : D.List[Bool], ys : D.List[Bool]) : D.Result[Problem, Bool] !{} =
     let implied <- pointwise(Implication, xs, ys)
-    D.all[Bool](truth, implied)
+    case implied
+        D.Ok(zs) =>
+            let holds <- D.all[Bool](truth, zs)
+            return D.Ok(holds)
+        D.Err(e) =>
+            return D.Err(e)
 where
     define truth(x : Bool) : Bool !{} =
         return x
@@ -139,10 +144,13 @@ export module Logic(V : Vocabulary)
         case (both, c)
             (D.Ok(p), D.Ok(q)) =>
                 let ok <- within(p, q)
-                if ok then
-                    return L.Satisfied
-                else
-                    return L.Unsatisfied
+                case ok
+                    D.Ok(true) =>
+                        return L.Satisfied
+                    D.Ok(false) =>
+                        return L.Unsatisfied
+                    D.Err(_) =>
+                        return L.NoValue
             _ =>
                 return L.NoValue
     where
@@ -154,8 +162,7 @@ export module Logic(V : Vocabulary)
                     let v <- value(m, a)
                     case v
                         D.Ok(mask) =>
-                            let next <- meet(acc, mask)
-                            return D.Ok(next)
+                            meet(acc, mask)
                         D.Err(e) =>
                             return D.Err(e)
 
@@ -369,6 +376,26 @@ define consequence_in_model() : Bool * Bool * Bool !{} =
     let z <- InModel.holds(elim)
     return (x, y, z)
 
+# and (sleep ada) (not (sleep bo)) is true at the first and third worlds,
+# where sleep ada is true and sleep bo is false. The left conjunct follows,
+# and sleep bo is refuted at the first world. not (every sleep) is true at
+# every world, so its conjunction with sleep ada is true exactly where sleep
+# ada is, and sleep ada follows from it.
+define conjunction_elimination() : Bool * Bool * Bool !{} =
+    let a <- sleeps("ada")
+    let b <- sleeps("bo")
+    let not_b = C.App(C.Const("not"), b)
+    let premise = C.App(C.App(C.Const("and"), a), not_b)
+    let someone_awake = C.App(C.Const("not"), C.App(C.Const("every"), C.Const("sleep")))
+    let awake_and_a = C.App(C.App(C.Const("and"), someone_awake), a)
+    let left <- InModel.entails(D.Cons(premise, D.Nil), a)
+    let other <- InModel.entails(D.Cons(premise, D.Nil), b)
+    let right <- InModel.entails(D.Cons(awake_and_a, D.Nil), a)
+    let x <- InModel.holds(left)
+    let y <- InModel.refuted(other)
+    let z <- InModel.holds(right)
+    return (x, y, z)
+
 # sleep cy ⊢ sleep cy is neither holding nor refuted: cy has no denotation.
 define no_value_is_undecided() : Bool !{} =
     let a <- sleeps("ada")
@@ -404,6 +431,9 @@ test "a constant whose denotation does not fit its type gives no value" =
 
 test "consequence in the model" =
     expect consequence_in_model() == (true, true, true)
+
+test "a conjunction true at some world entails its conjuncts" =
+    expect conjunction_elimination() == (true, true, true)
 
 test "a judgment without a value is undecided, not refuted" =
     expect no_value_is_undecided()

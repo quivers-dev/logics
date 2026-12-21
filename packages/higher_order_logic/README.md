@@ -11,7 +11,7 @@ The package evaluates formulas in given finite models. It is not a proof assista
 Use Quivers >=0.91 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `higher_order_logic` dependency of your project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains your project's `qvr.toml`, which requires that the package be available from the registry.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.90'
+python -m pip install 'quivers[layers]>=0.91'
 qvr add higher_order_logic
 ```
 
@@ -23,7 +23,8 @@ A client makes three choices: (i) a module that implements `Vocabulary`, which g
 
 | Module | Provides | Mathematical content |
 |---|---|---|
-| [`higher_order_logic.denotations`](src/higher_order_logic/denotations.qvr.md) | `Vocabulary`, `Connective`, `Quantifier`, `Denotation`, `Frame`, `Problem`, `lookup`, `pointwise`, `worlds_of`, `proposition_of`, `denote`, `apply`, `fits` | denotations of typed terms in finite intensional models |
+| [`higher_order_logic.models`](src/higher_order_logic/models.qvr.md) | `Vocabulary`, `Connective`, `Quantifier`, `Denotation`, `Frame`, `Problem` | vocabularies of typed constants and finite models with worlds and entities |
+| [`higher_order_logic.denotations`](src/higher_order_logic/denotations.qvr.md) | everything in `higher_order_logic.models`, and `lookup`, `pointwise`, `worlds_of`, `proposition_of`, `denote`, `apply`, `fits` | denotations of typed terms in finite intensional models |
 | [`higher_order_logic`](src/higher_order_logic.qvr.md) | everything in `higher_order_logic.denotations`, and `TermEquality`, `Logic` | $M \vDash \Gamma \vdash A$ iff $\bigcap_{B \in \Gamma} [\![B]\!]_M \subseteq [\![A]\!]_M$, for formulas typed under the vocabulary |
 
 Terms and their types come from [`lambda_calculus`](https://github.com/quivers-dev/logics/tree/main/packages/lambda_calculus). `Logic(V)` gives satisfaction in one model, and entailment over a class of models is `logic.Consequence` from the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package. All operations are pure.

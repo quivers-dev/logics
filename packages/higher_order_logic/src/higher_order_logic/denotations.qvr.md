@@ -5,80 +5,12 @@ description: "Vocabularies, finite models with worlds and entities, the denotati
 
 What does a simply typed lambda term denote in a finite model with worlds and entities, and when may a model assign a given denotation to a constant of a given type? This module defines the models used by [`higher_order_logic`](../higher_order_logic.qvr.md). It has four parts: a signature for a vocabulary of typed constants, finite models, the evaluation of a term to its denotation, and the check that a denotation fits a type.
 
-## Vocabularies and models
-
-A module that implements `Vocabulary` gives three things: the type of each constant, in the form of a signature of `lambda_calculus`; the type of entities; and the type of propositions. Below, $e$ and $t$ stand for the last two.
-
-A model `Finite(n, k, entries)` has $n$ worlds, numbered $0, \dots, n - 1$, a domain of entities $\{0, \dots, k - 1\}$, and a denotation for each constant it interprets. Lookup of a constant reads the first entry with its name. A denotation is one of the following.
-
-- `Entity(e)` is an entity, which must satisfy $0 \le e < k$.
-- `Proposition(xs)` is a proposition, given as the list of its truth values at the $n$ worlds.
-- `Graph(rows)` is a function on entities, given by its graph, which lists its value at each entity in its domain.
-- `Negate` is negation, `Connect(c)` is a binary connective (conjunction, disjunction or implication), `Connected(c, xs)` is a binary connective applied to its first argument, and `Quantify(q)` is a quantifier (universal or existential) over the entities.
-- `Couple(x, y)` is a pair, `Point` is the unit, and `Closure(env, body)` is the closure of a lambda term over the denotations of its free variables. Closures arise only in evaluation, and a model may not give one to a constant.
-
-Write $[\![p]\!]_w$ for the truth value of a proposition $p$ at a world $w$, with $1$ for truth and $0$ for falsity. The operations act world by world:
-
-$$
-[\![\neg p]\!]_w = 1 - [\![p]\!]_w, \qquad [\![p \wedge q]\!]_w = \min([\![p]\!]_w, [\![q]\!]_w), \qquad
-[\![\forall f]\!]_w = \min_{e < k} [\![f(e)]\!]_w,
-$$
-
-and likewise for disjunction, implication and the existential quantifier, with material implication and with $\max$ in place of $\min$ for disjunction and the existential. The quantifiers range over entities only, so a model cannot give a constant the meaning of quantification over propositions or functions. With no entities, the universal quantifier returns the proposition that is true at every world and the existential the one that is true at none.
-
-`Problem` lists the reasons for which a term has no denotation or a formula no value. `IllTyped` wraps a typing problem of `lambda_calculus`, and the remaining constructors each record one mismatch between a denotation and the use made of it.
-
 ```qvr
 import std.data as D
 import lambda_calculus as C
-
-#! The constants and their types, the type of entities, and the type of
-#! propositions.
-export signature Vocabulary
-    define constant_type(name : String) : D.Option[C.Lambda.Type] !{}
-    define entity() : C.Lambda.Type !{}
-    define proposition() : C.Lambda.Type !{}
-
-#! The binary connectives a model may give a constant.
-export family Connective : Type deriving (Eq, Show)
-    constructor Conjunction : Connective
-    constructor Disjunction : Connective
-    constructor Implication : Connective
-
-#! The quantifiers over the entities a model may give a constant.
-export family Quantifier : Type deriving (Eq, Show)
-    constructor Universal : Quantifier
-    constructor Existential : Quantifier
-
-#! What a term denotes in a model.
-export family Denotation : Type
-    constructor Entity : Int -> Denotation
-    constructor Proposition : D.List[Bool] -> Denotation
-    constructor Graph : D.List[Int * Denotation] -> Denotation
-    constructor Negate : Denotation
-    constructor Connect : Connective -> Denotation
-    constructor Connected : Connective * D.List[Bool] -> Denotation
-    constructor Quantify : Quantifier -> Denotation
-    constructor Couple : Denotation * Denotation -> Denotation
-    constructor Point : Denotation
-    constructor Closure : D.List[Denotation] * C.Lambda.Term -> Denotation
-
-#! A model: the number of worlds, the number of entities, and the
-#! denotations of the constants it interprets.
-export family Frame : Type
-    constructor Finite : Int * Int * D.List[String * Denotation] -> Frame
-
-#! Why a formula has no value in a model.
-export family Problem : Type
-    constructor IllTyped : C.Problem -> Problem
-    constructor Uninterpreted : String -> Problem
-    constructor OutsideDomain : Int -> Problem
-    constructor WrongLength : Int -> Problem
-    constructor NotAFunction : Problem
-    constructor NotAnEntity : Problem
-    constructor NotAProposition : Problem
-    constructor NotAPair : Problem
-    constructor Mistyped : String -> Problem
+export import higher_order_logic.models
+import higher_order_logic.models as Models
+open Models
 ```
 
 ## Denotations
@@ -102,10 +34,17 @@ define row(graph : D.List[Int * Denotation], e : Int) : D.Result[Problem, Denota
     let found <- D.lookup[Int, Denotation](D.eq_int, e, graph)
     D.option_to_result[Problem, Denotation](OutsideDomain(e), found)
 
-#! Combine two propositions world by world.
-export define pointwise(c : Connective, xs : D.List[Bool], ys : D.List[Bool]) : D.List[Bool] !{} =
-    let pairs <- D.zip[Bool, Bool](xs, ys)
-    D.List.map[Bool * Bool, Bool](combine, pairs)
+#! Combine two propositions world by world, or `WrongLength` with the length
+#! of the second when the two lengths differ.
+export define pointwise(c : Connective, xs : D.List[Bool], ys : D.List[Bool]) : D.Result[Problem, D.List[Bool]] !{} =
+    let i <- D.length[Bool](xs)
+    let j <- D.length[Bool](ys)
+    if i == j then
+        let pairs <- D.zip[Bool, Bool](xs, ys)
+        let zs <- D.List.map[Bool * Bool, Bool](combine, pairs)
+        return D.Ok(zs)
+    else
+        return D.Err(WrongLength(j))
 where
     define combine(pair : Bool * Bool) : Bool !{} =
         let (x, y) = pair
@@ -235,7 +174,11 @@ export define apply(m : Frame, f : Denotation, x : Denotation) : D.Result[Proble
             case p
                 D.Ok(mask) =>
                     let zs <- pointwise(c, first, mask)
-                    return D.Ok(Proposition(zs))
+                    case zs
+                        D.Ok(combined) =>
+                            return D.Ok(Proposition(combined))
+                        D.Err(e) =>
+                            return D.Err(e)
                 D.Err(e) =>
                     return D.Err(e)
         Quantify(q) =>
@@ -272,8 +215,7 @@ where
                         let p <- proposition_of(m, d)
                         case p
                             D.Ok(mask) =>
-                                let next <- pointwise(op, acc, mask)
-                                return D.Ok(next)
+                                pointwise(op, acc, mask)
                             D.Err(problem) =>
                                 return D.Err(problem)
                     D.Err(problem) =>
@@ -395,10 +337,25 @@ define world_by_world() : Bool !{} =
     let both <- pointwise(Conjunction, a, b)
     let either <- pointwise(Disjunction, a, b)
     let implied <- pointwise(Implication, b, a)
-    let both_match <- D.List.eq[Bool](D.eq_bool, both, a)
-    let either_matches <- D.List.eq[Bool](D.eq_bool, either, b)
-    let implication_matches <- D.List.eq[Bool](D.eq_bool, implied, a)
-    return both_match && either_matches && implication_matches
+    case (both, either, implied)
+        (D.Ok(xs), D.Ok(ys), D.Ok(zs)) =>
+            let both_match <- D.List.eq[Bool](D.eq_bool, xs, a)
+            let either_matches <- D.List.eq[Bool](D.eq_bool, ys, b)
+            let implication_matches <- D.List.eq[Bool](D.eq_bool, zs, a)
+            return both_match && either_matches && implication_matches
+        _ =>
+            return false
+
+# Propositions of one and two worlds have no pointwise combination.
+define unequal_lengths() : Bool !{} =
+    let short = D.Cons(true, D.Nil)
+    let long = D.Cons(true, D.Cons(false, D.Nil))
+    let r <- pointwise(Conjunction, short, long)
+    case r
+        D.Err(WrongLength(2)) =>
+            return true
+        _ =>
+            return false
 
 define quantified() : Bool !{} =
     let m <- tiny()
@@ -427,6 +384,9 @@ define graphs_fit() : Bool !{} =
 
 test "connectives act world by world" =
     expect world_by_world()
+
+test "propositions of different lengths are not combined" =
+    expect unequal_lengths()
 
 test "a quantifier combines the values at every entity" =
     expect quantified()

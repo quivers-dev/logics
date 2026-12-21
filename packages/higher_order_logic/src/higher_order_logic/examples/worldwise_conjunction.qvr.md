@@ -14,7 +14,11 @@ define same(a : Bool, b : Bool) : Bool !{} =
 
 define disjoint() : Bool !{} =
     let truth <- H.pointwise(H.Conjunction, D.Cons(true, D.Cons(false, D.Nil)), D.Cons(false, D.Cons(true, D.Nil)))
-    D.List.eq[Bool](same, truth, D.Cons(false, D.Cons(false, D.Nil)))
+    case truth
+        D.Ok(xs) =>
+            D.List.eq[Bool](same, xs, D.Cons(false, D.Cons(false, D.Nil)))
+        D.Err(_) =>
+            return false
 
 test "disjoint propositions have an empty intersection" =
     expect disjoint()

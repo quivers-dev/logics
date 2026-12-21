@@ -3,7 +3,7 @@ title: "Set models of the typed lambda calculus"
 description: "Finite set models that interpret types by the sizes of sets, with satisfaction of a typing judgment and no value for a type the model does not size."
 ---
 
-Which judgments hold when types are read as finite sets? A set model gives each base type and each type variable a finite set, of which only the size matters. It interprets $A \to B$ as the set of functions from $A$ to $B$, $A \times B$ as the set of pairs and $\mathbf{1}$ as a one-element set:
+Reading types as finite sets gives a test of which judgments can hold. A set model gives each base type and each type variable a finite set, of which only the size matters. It interprets $A \to B$ as the set of functions from $A$ to $B$, $A \times B$ as the set of pairs and $\mathbf{1}$ as a one-element set:
 
 $$
 |A \to B| = |B|^{|A|}, \qquad |A \times B| = |A|\,|B|, \qquad |\mathbf{1}| = 1.

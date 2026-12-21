@@ -3,7 +3,7 @@ title: "Proofs in first-order linear logic"
 description: "A checker for MILL1 natural deductions, covering term constraints and linearity, and a prover using cut-free sequent search with unification."
 ---
 
-Does a given natural deduction prove its conclusion in MILL1, and does a given judgment have any proof at all? A proof in MILL1 must meet two independent conditions. The first is the set of constraints on terms, which quantifier instantiation and unification settle, and the second is linearity, the use of each hypothesis exactly once.
+This module checks whether a given natural deduction proves its conclusion in MILL1 and searches for a proof of a given judgment. A proof in MILL1 must meet two independent conditions. The first is the set of constraints on terms, which quantifier instantiation and unification settle, and the second is linearity, the use of each hypothesis exactly once.
 
 This module gives a checker for explicit natural deductions, which verifies both conditions, and a prover, which searches for a cut-free sequent proof. The two state their rules separately, in different calculi, and they share no code beyond the language of [`linear_logic`](../linear_logic.qvr.md). The tests compare them on the judgments listed in the [last section](#the-checker-and-the-prover-agree).
 

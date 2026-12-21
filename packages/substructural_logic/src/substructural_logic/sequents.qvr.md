@@ -3,7 +3,7 @@ title: "Sequent calculi with structured antecedents"
 description: "Cut-free calculi built from NL by adding chosen structural rules and postulates, with proof search and an independent certificate checker."
 ---
 
-Given a sequent and a choice of structural rules, is the sequent derivable, and does a given derivation establish it? This module answers both questions for cut-free sequent calculi over the connectives of [`substructural_logic`](../substructural_logic.qvr.md), for any language of formulas that implements `Formulas`. An antecedent is a tree, which is the empty structure, a hypothesis, a fork of mode $m$ or a bracket of mode $m$:
+Given a sequent and a choice of structural rules, a client needs to know whether the sequent is derivable and whether a given derivation establishes it. This module provides a search and a checker for cut-free sequent calculi over the connectives of [`substructural_logic`](../substructural_logic.qvr.md), for any language of formulas that implements `Formulas`. An antecedent is a tree, which is the empty structure, a hypothesis, a fork of mode $m$ or a bracket of mode $m$:
 
 $$
 \Gamma, \Delta ::= \epsilon \mid A \mid (\Gamma \circ_m \Delta) \mid \langle \Gamma \rangle^m.

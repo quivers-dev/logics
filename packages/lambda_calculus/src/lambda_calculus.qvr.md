@@ -3,7 +3,7 @@ title: "The simply typed lambda calculus"
 description: "Checks Church terms, infers principal types for Curry terms, normalizes, and searches for proofs, reading types as intuitionistic formulas."
 ---
 
-When does a term have a type, and what does a term of that type prove? The simply typed lambda calculus of [Church (1940)](https://doi.org/10.2307/2266170) has two readings. Read as a programming language, its terms reduce to normal forms. Read as a logic, a type is a formula, a context of types is a list of premises, and a term of type $A$ in context $\Gamma$ is a proof of $\Gamma \vdash A$.
+The simply typed lambda calculus of [Church (1940)](https://doi.org/10.2307/2266170) has two readings. Read as a programming language, its terms reduce to normal forms. Read as a logic, a type is a formula, a context of types is a list of premises, and a term of type $A$ in context $\Gamma$ is a proof of $\Gamma \vdash A$.
 
 This package gives both readings for the calculus with arrow types, product types and a unit type, so that the logic is the intuitionistic logic of implication, conjunction and truth. Sum types and an empty type (that is, disjunction and falsity), polymorphism and dependent types are outside it.
 

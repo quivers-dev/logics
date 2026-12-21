@@ -33,7 +33,7 @@ The module argues that the search behind `decide` terminates on every judgment. 
 
 ## Examples
 
-- [Distinguishing two occurrences of a formula](src/linear_logic/examples/hypothesis_uses.qvr.md) asks whether two occurrences of one formula count as two hypotheses. The test expects the checker to accept a proof of $a \otimes a$ from $a, a$ that uses each occurrence once.
+- [Distinguishing two occurrences of a formula](src/linear_logic/examples/hypothesis_uses.qvr.md) checks that two occurrences of one formula count as two hypotheses. The test expects the checker to accept a proof of $a \otimes a$ from $a, a$ that uses each occurrence once.
 
 ## Checks
 

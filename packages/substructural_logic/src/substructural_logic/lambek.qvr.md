@@ -3,7 +3,7 @@ title: "Lambek calculi"
 description: "NL and L over formulas with named modes, modalities, and additives, interpreted in powerset residuated groupoid models."
 ---
 
-Which sequences of categories derive a sentence when order and bracketing both matter, and which when only order does? This module gives a language of formulas with every connective of [`substructural_logic`](../substructural_logic.qvr.md), in any number of named modes, and the logics $\mathbf{NL}$ and $\mathbf{L}$ over it. Its models are the powerset residuated groupoids surveyed by [Došen (1992)](https://doi.org/10.1002/malq.19920380113), in which a formula denotes a set of points of a groupoid.
+The sequences of categories that derive a sentence differ according to whether order and bracketing both matter or only order does. This module gives a language of formulas with every connective of [`substructural_logic`](../substructural_logic.qvr.md), in any number of named modes, and the logics $\mathbf{NL}$ and $\mathbf{L}$ over it. Its models are the powerset residuated groupoids surveyed by [Došen (1992)](https://doi.org/10.1002/malq.19920380113), in which a formula denotes a set of points of a groupoid.
 
 Most of the module is tests. They run the [sequent calculi](sequents.qvr.md) on contrasting pairs of sequents, check certificates that search returns and certificates written by hand, and check the two logics against the laws and models of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package on small samples.
 

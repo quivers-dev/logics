@@ -36,7 +36,7 @@ Only $\mathbf{NL}$ and $\mathbf{L}$ are exported as logics. The names `NL`, `NLP
 
 ## Examples
 
-- [Comparing categories with reversed arguments](src/substructural_logic/examples/lambek_equality.qvr.md) asks whether equality of Lambek formulas distinguishes the two divisions. The test expects $b \backslash a$ and $a / b$ to be unequal.
+- [Comparing categories with reversed arguments](src/substructural_logic/examples/lambek_equality.qvr.md) checks that equality of Lambek formulas distinguishes the two divisions. The test expects $b \backslash a$ and $a / b$ to be unequal.
 
 ## Checks
 

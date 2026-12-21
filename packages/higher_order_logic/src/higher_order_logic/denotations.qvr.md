@@ -323,7 +323,7 @@ where
 
 ## Tests
 
-The tests use a model with two worlds, two entities and no constants. The first test checks `pointwise` for each of the three connectives on one pair of propositions, with the implication taken in the direction that distinguishes it from its converse. It is followed by a test that the conjunction of a proposition with one value and a proposition with two is refused with `WrongLength(2)`.
+The tests use a model with two worlds, two entities and no constants. The first test checks `pointwise` for each of the three connectives on one pair of propositions, with the implication taken in the direction that distinguishes it from its converse. It is followed by a test that the conjunction of a proposition with one value and a proposition with two is refused with `WrongLength(2)`. It is followed by a test that the conjunction of a proposition with one value and a proposition with two is refused with `WrongLength(2)`.
 
 The next test applies both quantifiers to a graph with a row for each entity and checks the two resulting propositions. It also checks that the universal quantifier applied to a graph without a row for the second entity returns `OutsideDomain(1)`. The last test checks that the complete graph fits $e \to t$ and that the incomplete one does not.
 

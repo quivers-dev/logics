@@ -4,9 +4,11 @@ Formal theories in linguistics, philosophy and computer science are stated in ma
 
 The packages share the signatures of `logic`, which describe the components a client can use in the same way across logics: formulas, entailment, proofs, search and models. A law checker written against those signatures tests reflexivity, monotonicity or transitivity on sampled judgments of any entailment relation that is expected to have the property, and a translation between two logics can be tested for preservation of entailments and proofs on sampled judgments in the same way.
 
+The collection covers a shared interface for logics, classical propositional and first-order logic, several many-valued logics, dynamic predicate logic, the simply typed lambda calculus, higher-order logic in finite intensional models, the Lambek calculi and first-order multiplicative intuitionistic linear logic.
+
 ## Getting started
 
-The collection covers a shared interface for logics, classical propositional and first-order logic, several many-valued logics, dynamic predicate logic, the simply typed lambda calculus, higher-order logic in finite intensional models, the Lambek calculi and first-order multiplicative intuitionistic linear logic. The checks run on Python 3.14 with Quivers 0.95.0 and its `layers` extra, which `python -m pip install 'quivers[layers]>=0.95'` installs.
+The checks run on Python 3.14 with Quivers 0.95.0 and its `layers` extra, which `python -m pip install 'quivers[layers]>=0.95'` installs.
 
 In a checkout, run `qvr ci layout` at the workspace root to list the members and check their manifests. Then run `qvr ci source --member logic_models` to build and test the client [Semantic consequence in two classical languages](examples/logic_models/src/logic_models.qvr.md) against the packages in the checkout. The expected result is that its two tests pass, each of which finds a countermodel through the shared model-class interface.
 

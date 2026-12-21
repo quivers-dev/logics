@@ -3,20 +3,13 @@ title: "Higher-order logic in finite models"
 description: "Evaluates simply typed lambda terms in finite intensional models, with propositions as sets of worlds and entailment over classes of models."
 ---
 
-In higher-order logic in the style of [Church (1940)](https://doi.org/10.2307/2266170), a formula is a simply typed
-lambda term of the type of propositions, and its connectives and quantifiers are constants of suitable types. A
-semantic theory that computes meanings as lambda terms ends by evaluating them in a model. This package gives that
-evaluation in finite intensional models: a model has finitely many worlds and entities, a proposition is the set of
-worlds where it is true, and a judgment $\Gamma \vdash A$ is satisfied in a model when $A$ is true at every world where
-all of $\Gamma$ is. Entailment over a class of models is `logic.Consequence`.
+At which worlds of a finite model is a formula true, and does one formula follow from others in that model? In higher-order logic in the style of Church ([A formulation of the simple theory of types](https://doi.org/10.2307/2266170), *Journal of Symbolic Logic* 5(2), 1940), a formula is a simply typed lambda term of the type of propositions, and its connectives and quantifiers are constants of suitable types. A semantic theory that computes meanings as lambda terms thus needs a model in which to evaluate them.
 
-The vocabulary fixes the constants and their types, and a model fixes their denotations. Nothing here depends on the
-name of a constant: a model says which constant denotes negation, or the universal quantifier, by giving it that
-denotation.
+This module evaluates formulas in finite intensional models. A model has finitely many worlds and entities, a proposition is the set of worlds at which it is true, and a judgment $\Gamma \vdash A$ is satisfied in a model when $A$ is true at every world at which every member of $\Gamma$ is true. Entailment over a class of models is `logic.Consequence` applied to the logic defined here. The module contains no proof system: it does not check or search for derivations, and a verdict concerns only the models that the caller supplies.
 
-The vocabularies, models and denotations are in
-[`higher_order_logic.denotations`](higher_order_logic/denotations.qvr.md), which this module gathers under the name
-`higher_order_logic`. This module reads them as a logic.
+The vocabulary fixes the constants and their types, and a model fixes their denotations. No definition here depends on the name of a constant, since a model determines which constant denotes negation, or the universal quantifier, by giving it that denotation.
+
+The vocabularies, models and denotations are defined in [`higher_order_logic.denotations`](higher_order_logic/denotations.qvr.md), which this module re-exports under the name `higher_order_logic`.
 
 ```qvr
 import std.data as D
@@ -28,19 +21,19 @@ open Denotations
 
 ## Formulas, contexts and models
 
-`Logic(V)` is higher-order logic over the vocabulary `V`, with formulas, list contexts and finite models. The value of
-a formula is its proposition, or the reason it has none: it does not have the type of propositions under `V`, or the
-model does not interpret a constant it uses, or gives one a denotation that does not fit its declared type. A judgment with a formula that has no
-value has no satisfaction status either:
+Write $[\![A]\!]_M$ for the set of worlds of a model $M$ at which a formula $A$ is true. The functor `Logic(V)` is higher-order logic over the vocabulary `V`: its formulas are terms of `lambda_calculus`, its contexts are lists of formulas, and its models are the finite models of `higher_order_logic.denotations`. It implements the satisfaction interface of the `logic` package, and all of its operations are pure.
+
+`value(m, a)` returns the proposition that `a` denotes in `m`, as a list with one truth value for each world, or the reason that `a` has none. There are three reasons: (i) `a` does not have the type of propositions under `V`, which gives `IllTyped`; (ii) `m` does not interpret a constant of `a`, which gives `Uninterpreted`; and (iii) `m` gives a constant a denotation that does not fit its declared type, which gives `Mistyped`. `value` checks the type first and then reports the first constant, in left-to-right order, that falls under (ii) or (iii). Evaluation begins only after these checks pass.
+
+`satisfies(m, premises, conclusion)` implements the following condition, which applies when every formula of the judgment has a value in $M$ and in which the empty intersection is the set of all worlds.
 
 $$
-M \vDash \Gamma \vdash A \iff \bigcap_{B \in \Gamma} [\![B]\!]_M \subseteq [\![A]\!]_M,
+M \vDash \Gamma \vdash A \iff \bigcap_{B \in \Gamma} [\![B]\!]_M \subseteq [\![A]\!]_M.
 $$
 
-when every formula has a value in $M$, with the empty intersection the set of all worlds. The intersection is a fold
-over the premises that stops at the first without a value. Two formulas are equal when they
-differ at most in the names of bound variables, so a term with an annotated binder is distinct from the same term without
-the annotation, and equality does not reduce either side.
+A judgment that contains a formula without a value has no satisfaction status, and `satisfies` returns `L.NoValue` for it. The intersection is computed by a fold over the premises that stops at the first premise without a value.
+
+`same_formula`, which `TermEquality` also exports, is the syntactic equality of `lambda_calculus` terms. Two formulas are equal when they differ at most in the names of bound variables, so a term with an annotated binder is distinct from the same term without the annotation, and equality does not reduce either side. `single`, `weakenings` and `cuts` are the list-context operations of `L.ListContexts`, which the law checkers of `logic` use.
 
 ```qvr
 family HigherFormula : Type = C.Lambda.Term
@@ -178,11 +171,15 @@ export module Logic(V : Vocabulary)
 
 ## A model of three worlds
 
-The vocabulary has entities `ada`, `bo` and `cy` of type $e$, the predicate `sleep` of type $e \to t$, `not` of type
-$t \to t$, `and` of type $t \to t \to t$ and `every` of type $(e \to t) \to t$. The model has three worlds and two
-entities. Ada sleeps in the first and third worlds and Bo in the second, so `sleep ada` has the value
-$[1, 0, 1]$. The model does not interpret `cy`. Typing refuses `sleep sleep` and the self-application
-$(\lambda x.\, x\, x)\, (\lambda x.\, x\, x)$, which has no normal form, before evaluation begins.
+The tests use one vocabulary and one model. The vocabulary has the constants `ada`, `bo` and `cy` of type $e$, the predicate `sleep` of type $e \to t$, `not` of type $t \to t$, `and` of type $t \to t \to t$ and `every` of type $(e \to t) \to t$. It also declares `rain` of type $t$ and `vacuous` of type $(t \to t) \to t$, which only the tests of ill-fitting denotations use.
+
+The model has three worlds and two entities. Ada sleeps in the first and third worlds and Bo in the second, so `sleep ada` has the value $[1, 0, 1]$, and the model does not interpret `cy`. The tests check the following observations about this model.
+
+1. The values of `sleep ada`, of the redex $(\lambda x.\, \mathit{sleep}\, x)\, \mathit{ada}$, and of four formulas built with `not`, `and` and `every` are the lists computed by hand from the model. The redex test covers one instance of invariance under beta reduction.
+2. Six formulas have no value, each for a different reason. Among them, typing refuses `sleep sleep` and the self-application $(\lambda x.\, x\, x)\, (\lambda x.\, x\, x)$, which has no normal form, before evaluation begins.
+3. Nine variants of the model give a constant a denotation that does not fit its declared type, and in each the formula that uses the constant has the value `Mistyped`. The variants include a closure whose evaluation would not terminate and a quantifier at the type $(t \to t) \to t$.
+4. Over the class that contains only this model, `sleep ada` entails itself and does not entail `sleep bo`. The third judgment, from the conjunction of `sleep ada` and `sleep bo` to `sleep bo`, holds in this model because the conjunction is true at no world, and so it does not test conjunction elimination.
+5. The judgment from `sleep cy` to itself neither holds nor is refuted, and the reflexivity checker reports it as undecided.
 
 ```qvr
 module Words : Vocabulary

@@ -3,35 +3,30 @@ title: "Finite intensional models and denotations"
 description: "Vocabularies, finite models with worlds and entities, the denotations of simply typed terms in them, and whether a denotation has a type."
 ---
 
-This module gives the models of [`higher_order_logic`](../higher_order_logic.qvr.md): a vocabulary of typed constants,
-finite models with worlds and entities, the evaluation of a term to its denotation, and the check that a denotation a
-model gives a constant has the constant's type.
+What does a simply typed lambda term denote in a finite model with worlds and entities, and when may a model assign a given denotation to a constant of a given type? This module defines the models used by [`higher_order_logic`](../higher_order_logic.qvr.md). It has four parts: a signature for a vocabulary of typed constants, finite models, the evaluation of a term to its denotation, and the check that a denotation fits a type.
 
 ## Vocabularies and models
 
-A `Vocabulary` gives the type of each constant, as a signature of `lambda_calculus`, the type of entities and the type
-of propositions.
+A module that implements `Vocabulary` gives three things: the type of each constant, in the form of a signature of `lambda_calculus`; the type of entities; and the type of propositions. Below, $e$ and $t$ stand for the last two.
 
-A model has $n$ worlds, numbered $0, \dots, n - 1$, a domain of entities $\{0, \dots, k - 1\}$, and a denotation for
-each constant it interprets. A denotation is
+A model `Finite(n, k, entries)` has $n$ worlds, numbered $0, \dots, n - 1$, a domain of entities $\{0, \dots, k - 1\}$, and a denotation for each constant it interprets. Lookup of a constant reads the first entry with its name. A denotation is one of the following.
 
-- an entity $e < k$;
-- a proposition, the list of its truth values at the $n$ worlds;
-- a function on entities, by its graph, which lists its value at each entity in its domain;
-- negation, a binary connective (conjunction, disjunction or implication), with its first argument once it has
-  one, or a quantifier (universal or existential) over the entities;
-- a pair, the unit, or the closure of a lambda term over the denotations of its free variables. Closures arise only
-  in evaluation; a model does not give one to a constant.
+- `Entity(e)` is an entity, which must satisfy $0 \le e < k$.
+- `Proposition(xs)` is a proposition, given as the list of its truth values at the $n$ worlds.
+- `Graph(rows)` is a function on entities, given by its graph, which lists its value at each entity in its domain.
+- `Negate` is negation, `Connect(c)` is a binary connective (conjunction, disjunction or implication), `Connected(c, xs)` is a binary connective applied to its first argument, and `Quantify(q)` is a quantifier (universal or existential) over the entities.
+- `Couple(x, y)` is a pair, `Point` is the unit, and `Closure(env, body)` is the closure of a lambda term over the denotations of its free variables. Closures arise only in evaluation, and a model may not give one to a constant.
 
-The operations act world by world:
+Write $[\![p]\!]_w$ for the truth value of a proposition $p$ at a world $w$, with $1$ for truth and $0$ for falsity. The operations act world by world:
 
 $$
 [\![\neg p]\!]_w = 1 - [\![p]\!]_w, \qquad [\![p \wedge q]\!]_w = \min([\![p]\!]_w, [\![q]\!]_w), \qquad
 [\![\forall f]\!]_w = \min_{e < k} [\![f(e)]\!]_w,
 $$
 
-and likewise for disjunction, implication and the existential quantifier. The quantifiers range over entities only: a model
-cannot give a constant the meaning of quantification over propositions or functions.
+and likewise for disjunction, implication and the existential quantifier, with material implication and with $\max$ in place of $\min$ for disjunction and the existential. The quantifiers range over entities only, so a model cannot give a constant the meaning of quantification over propositions or functions. With no entities, the universal quantifier returns the proposition that is true at every world and the existential the one that is true at none.
+
+`Problem` lists the reasons for which a term has no denotation or a formula no value. `IllTyped` wraps a typing problem of `lambda_calculus`, and the remaining constructors each record one mismatch between a denotation and the use made of it.
 
 ```qvr
 import std.data as D
@@ -88,18 +83,15 @@ export family Problem : Type
 
 ## Denotations
 
-`denote` computes the denotation of a term, given the denotations of its free variables, and `apply` applies a
-function denotation to an argument. A model need not give every constant a denotation of its type, so each step checks
-the shape of what it receives and returns a `Problem` when the shape is wrong.
+`denote(m, env, t)` computes the denotation of the term `t` in the model `m`, where `env` lists the denotations of the free variables of `t` by index. `apply(m, f, x)` applies a function denotation to an argument. Both are pure and return a `Problem` in place of a denotation when evaluation cannot proceed. A model need not give every constant a denotation of its type, and so each step checks the form of the denotation it receives: for instance, a variable without an entry in `env` gives `IllTyped(C.FreeVariable(i))`, an entity constant outside the domain gives `OutsideDomain`, a graph applied to an entity without a row gives `OutsideDomain`, and a non-function in function position gives `NotAFunction`.
 
-Neither recursion is structural: applying a closure evaluates the closure's body. `value` evaluates a term only under
-two conditions: the term has the type of propositions under the vocabulary, and every constant it uses has a denotation
-of its declared type that contains no closure (see `fits` below). Under these conditions evaluation ends. Every closure
-met is then the closure of a subterm of the typed term over denotations of the right types, so evaluation by closures
-follows a reduction sequence of a typed term, and every typed term is strongly normalizing
-([Tait, 1967](https://doi.org/10.2307/2271658)). The operations of the model evaluate no terms of their own; a
-quantifier applies its argument to each of the $k$ entities, by a fold over the entities that stops at the first
-problem.
+Evaluation is call by value: an application evaluates the function and the argument before it applies one to the other, and an abstraction evaluates to a closure. Neither recursion is structural, since applying a closure evaluates the body of the closure, and so `denote` need not terminate on an arbitrary term or in an arbitrary environment. `Logic(V).value` in the root module calls `denote` only under two conditions: the term has the type of propositions under the vocabulary, and every constant it uses has a denotation of its declared type that contains no closure (see `fits` below).
+
+The argument that evaluation terminates under these two conditions is as follows. Every closure that evaluation meets is then the closure of a subterm of the typed term over denotations of the right types, so evaluation by closures follows a reduction sequence of a typed term, and every typed term is strongly normalizing (Tait, [Intensional interpretations of functionals of finite type I](https://doi.org/10.2307/2271658), *Journal of Symbolic Logic* 32(2), 1967). The package does not check this argument mechanically. The tests check only that the two conditions refuse particular terms and closures whose evaluation would not terminate.
+
+The operations of the model evaluate no terms of their own. A quantifier applies its argument to each of the $k$ entities, by a fold over the entities that stops at the first problem.
+
+Three smaller exported operations have the following contracts. `lookup(entries, name)` returns the first denotation listed for `name`, if any. `pointwise(c, xs, ys)` combines two propositions world by world and, since it pairs the lists with `zip`, returns a list as long as the shorter argument when the lengths differ. `proposition_of(m, d)` returns the truth values of `d` when `d` is a proposition with one value for each world of `m`, `WrongLength` with the actual length when it is a proposition of another length, and `NotAProposition` otherwise.
 
 ```qvr
 #! The denotation a model gives a constant, if any.
@@ -290,13 +282,24 @@ where
 
 ## Denotations of their types
 
-`fits` checks a denotation against a type, by recursion on the denotation: an entity in the domain at the type of
-entities; a proposition of length $n$ at the type of propositions; a graph at $e \to B$ whose domain is exactly the
-$k$ entities and whose every row has type $B$; negation at $t \to t$, a connective at $t \to t \to t$, a connective
-with its first argument (a proposition of length $n$) at $t \to t$, and a quantifier at $(e \to t) \to t$; a pair at
-a product of the types of its parts and the unit at the unit type. A closure fits no type. The domain and the rows of a graph are checked with the standard library's `all`. `ill_fitting` finds the
-first constant of a term whose denotation does not fit its declared type, and so a model that gives a quantifier to a
-constant of type $(t \to t) \to t$, or a closure to any constant, gives no value to a formula that uses it.
+`fits(m, ent, prop, d, ty)` returns true when the denotation `d` may be assigned to a constant of type `ty` in the model `m`, where `ent` and `prop` are the types of entities and propositions. It proceeds by recursion on the denotation, and the following table gives the condition for each form, with $n$ worlds and $k$ entities.
+
+| Denotation | Fits the type | Further condition |
+|---|---|---|
+| entity $d$ | $e$ | $0 \le d < k$ |
+| proposition | $t$ | length $n$ |
+| graph | $e \to B$ | exactly one row for each of the $k$ entities, and every row fits $B$ |
+| negation | $t \to t$ | none |
+| connective | $t \to t \to t$ | none |
+| connective with its first argument | $t \to t$ | the argument has length $n$ |
+| quantifier | $(e \to t) \to t$ | none |
+| pair | a product type | each part fits the corresponding component |
+| unit | the unit type | none |
+| closure | no type | |
+
+The table shows that a type determines the admissible forms narrowly: a function type whose argument is not $e$ admits only the logical operations at their own types. The domain and the rows of a graph are checked with `all` from the standard library.
+
+`ill_fitting` in the root module finds the first constant of a term whose denotation does not fit its declared type. Thus a model that gives a quantifier to a constant of type $(t \to t) \to t$, or a closure to any constant, gives no value to a formula that uses that constant.
 
 ```qvr
 define has_type(a : C.Lambda.Type, b : C.Lambda.Type) : Bool !{} =
@@ -378,8 +381,9 @@ where
 
 ## Tests
 
-Pointwise combination and complement act world by world. A quantifier combines its argument's values at every entity,
-and a graph fits $e \to t$ only with a row for each entity.
+The tests use a model with two worlds, two entities and no constants. The first test checks `pointwise` for each of the three connectives on one pair of propositions, with the implication taken in the direction that distinguishes it from its converse.
+
+The second test applies both quantifiers to a graph with a row for each entity and checks the two resulting propositions. It also checks that the universal quantifier applied to a graph without a row for the second entity returns `OutsideDomain(1)`. The third test checks that the complete graph fits $e \to t$ and that the incomplete one does not.
 
 ```qvr
 define tiny() : Frame !{} =

@@ -1,9 +1,9 @@
 ---
 title: "Finite intensional models and denotations"
-description: "Vocabularies, finite models with worlds and entities, the denotations of simply typed terms in them, and whether a denotation has a type."
+description: "The denotations of simply typed terms in finite models with worlds and entities, and whether a denotation has a type."
 ---
 
-Evaluating a simply typed lambda term requires a finite model with worlds and entities, and the model may assign a denotation to a constant only if the denotation fits the constant's type. This module defines the models used by [`higher_order_logic`](../higher_order_logic.qvr.md). It has four parts: a signature for a vocabulary of typed constants, finite models, the evaluation of a term to its denotation, and the check that a denotation fits a type.
+Evaluating a simply typed lambda term requires a finite model with worlds and entities, and the model may assign a denotation to a constant only if the denotation fits the constant's type. This module defines the evaluation of a term to its denotation and the check that a denotation fits a type, both of which [`higher_order_logic`](../higher_order_logic.qvr.md) uses. The signature for a vocabulary of typed constants and the finite models are defined in [`higher_order_logic.models`](models.qvr.md), which the fence below imports and exports again, so that a client of this module also has those definitions.
 
 ```qvr
 import std.data as D
@@ -23,7 +23,7 @@ The argument that evaluation terminates under these two conditions is as follows
 
 The operations of the model evaluate no terms of their own. A quantifier applies its argument to each of the $k$ entities, by a fold over the entities that stops at the first problem.
 
-Three smaller exported operations have the following contracts. `lookup(entries, name)` returns the first denotation listed for `name`, if any. `pointwise(c, xs, ys)` combines two propositions world by world and, since it pairs the lists with `zip`, returns a list as long as the shorter argument when the lengths differ. `proposition_of(m, d)` returns the truth values of `d` when `d` is a proposition with one value for each world of `m`, `WrongLength` with the actual length when it is a proposition of another length, and `NotAProposition` otherwise.
+Three smaller exported operations have the following contracts. `lookup(entries, name)` returns the first denotation listed for `name`, if any. `pointwise(c, xs, ys)` combines two propositions world by world and returns the result inside `D.Ok` when the two lists have the same length. Otherwise it returns `WrongLength(j)`, for $j$ the length of the second argument, and `apply` and `quantify` pass this problem on. `proposition_of(m, d)` returns the truth values of `d` when `d` is a proposition with one value for each world of `m`, `WrongLength` with the actual length when it is a proposition of another length, and `NotAProposition` otherwise.
 
 ```qvr
 #! The denotation a model gives a constant, if any.
@@ -323,9 +323,9 @@ where
 
 ## Tests
 
-The tests use a model with two worlds, two entities and no constants. The first test checks `pointwise` for each of the three connectives on one pair of propositions, with the implication taken in the direction that distinguishes it from its converse.
+The tests use a model with two worlds, two entities and no constants. The first test checks `pointwise` for each of the three connectives on one pair of propositions, with the implication taken in the direction that distinguishes it from its converse. It is followed by a test that the conjunction of a proposition with one value and a proposition with two is refused with `WrongLength(2)`.
 
-The second test applies both quantifiers to a graph with a row for each entity and checks the two resulting propositions. It also checks that the universal quantifier applied to a graph without a row for the second entity returns `OutsideDomain(1)`. The third test checks that the complete graph fits $e \to t$ and that the incomplete one does not.
+The next test applies both quantifiers to a graph with a row for each entity and checks the two resulting propositions. It also checks that the universal quantifier applied to a graph without a row for the second entity returns `OutsideDomain(1)`. The last test checks that the complete graph fits $e \to t$ and that the incomplete one does not.
 
 ```qvr
 define tiny() : Frame !{} =

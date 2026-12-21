@@ -19,7 +19,7 @@ Import `higher_order_logic` in a QVR module. The [first worked example](src/high
 
 ## Interface
 
-A client makes three choices: (i) a module that implements `Vocabulary`, which gives the type of each constant and names the types of entities and propositions; (ii) one or more models built with `Finite`; and (iii) a class of models that implements `logic.ModelClass`. The following table lists the two public modules, the declarations each exports and the mathematical object each computes.
+A client makes three choices: (i) a module that implements `Vocabulary`, which gives the type of each constant and names the types of entities and propositions; (ii) one or more models built with `Finite`; and (iii) a class of models that implements `logic.ModelClass`. The following table lists the three public modules, the declarations each exports and the mathematical object each computes.
 
 | Module | Provides | Mathematical content |
 |---|---|---|

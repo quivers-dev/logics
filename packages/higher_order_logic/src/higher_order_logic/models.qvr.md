@@ -3,11 +3,13 @@ title: "Vocabularies and models"
 description: "Vocabularies of typed constants and finite models with worlds and entities."
 ---
 
+A formula of higher-order logic has a truth value only relative to a model, and a model can interpret a constant only at the type that a vocabulary gives it. This module defines the vocabularies and the finite models with worlds and entities in which [`higher_order_logic.denotations`](denotations.qvr.md) evaluates terms.
+
 ## Vocabularies and models
 
 A module that implements `Vocabulary` gives three things: the type of each constant, in the form of a signature of `lambda_calculus`; the type of entities; and the type of propositions. Below, $e$ and $t$ stand for the last two.
 
-A model `Finite(n, k, entries)` has $n$ worlds, numbered $0, \dots, n - 1$, a domain of entities $\{0, \dots, k - 1\}$, and a denotation for each constant it interprets. Lookup of a constant reads the first entry with its name. A denotation is one of the following.
+A model `Finite(n, k, entries)` has $n$ worlds, numbered $0, \dots, n - 1$, a domain of entities $\{0, \dots, k - 1\}$, and a denotation for each constant it interprets. [`lookup`](denotations.qvr.md#denotations) reads the first entry with the name of a constant. A denotation is one of the following.
 
 - `Entity(e)` is an entity, which must satisfy $0 \le e < k$.
 - `Proposition(xs)` is a proposition, given as the list of its truth values at the $n$ worlds.

@@ -208,15 +208,16 @@ where
         let (i, a) = entry
         return ND.weighted_cons(ND.assumed(Hypothesis(i), a), true, items)
 
-# Hand recursion: the weighted item list of a closure has no fold.
+# The first formula of an item answer(A) the closure holds.
 define collect(rows : ND.WeightedItems) : D.Option[Formula] !{} =
-    case rows
-        ND.weighted_nil =>
-            return D.None
-        ND.weighted_cons(ND.answer(a), true, tail) =>
-            return D.Some(a)
-        ND.weighted_cons(_, _, tail) =>
-            collect(tail)
+    ND.WeightedItems.fold[D.Option[Formula]](u -> D.None, cell, rows)
+where
+    define cell(row : ND.Item * Bool * D.Option[Formula]) : D.Option[Formula] !{} =
+        case row
+            (ND.answer(a), true, _) =>
+                return D.Some(a)
+            (_, _, rest) =>
+                return rest
 ```
 
 ## Checking a conclusion

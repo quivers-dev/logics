@@ -252,18 +252,17 @@ export define conclusions(p : Propositional.Proof) : D.List[Propositional.Formul
     collect(rows)
 where
     define collect(rows : Derives.WeightedItems) : D.List[Propositional.Formula] !{} =
-        case rows
-            Derives.weighted_nil =>
-                return D.Nil
-            Derives.weighted_cons(Derives.has(q, a), true, tail) =>
-                let rest <- collect(tail)
+        Derives.WeightedItems.fold[D.List[Propositional.Formula]](u -> D.Nil, cell, rows)
+    define cell(row : Derives.Item * Bool * D.List[Propositional.Formula]) : D.List[Propositional.Formula] !{} =
+        case row
+            (Derives.has(q, a), true, rest) =>
                 let mine <- Propositional.Proof.eq(q, p)
                 if mine then
                     return D.Cons(a, rest)
                 else
                     return rest
-            Derives.weighted_cons(_, _, tail) =>
-                collect(tail)
+            (_, _, rest) =>
+                return rest
 
 # A proof as the assumptions it leaves open, added to those collected.
 family Open : Type = D.List[Propositional.Formula] -> D.List[Propositional.Formula] !{}

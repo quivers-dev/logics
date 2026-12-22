@@ -7,6 +7,8 @@ This module decides whether a first-order formula with equality is true in a giv
 
 The fence below defines the syntax `FirstOrder`, the signature `Structure` that a caller implements and the type `EvaluationProblem` of evaluation failures. A term is a variable or `Function(name, arguments)`, where a constant is a function symbol with `NoArguments`. `Exists` and `Forall` each bind one term variable in their body. Variables are the indices of [de Bruijn (1972)](https://doi.org/10.1016/1385-7258(72)90034-0): `FirstOrder.Term.var(i)` refers to the binder $i$ positions out from its occurrence, counting from zero, and an index past the enclosing quantifiers is free. Since the syntax records binding, Quivers generates its equality, shifting, occurrence and substitution operations, and these respect the binders.
 
+The sort `Derivation` holds the natural deductions that [`classical_logic.first_order.proofs`](first_order/proofs.qvr.md) checks, with one constructor for each rule. A rule that discharges an assumption binds it, as `Implication(A, h. P)` binds the assumption `h` of $A$ in `P`. `Hypothesis(i)` is entry $i$ of a list of assumptions, where `Index` is an integer that no binder renames, and `Opened(A)` is the name that the checker gives an assumption it opens. `FirstOrderNotation` writes formulas with the usual connectives, and a client opens it to write a derivation as a quotation with named binders.
+
 An implementation of `Structure` gives a type of models and a type of elements. `domain(m)` lists the domain of `m`, and `same(m, a, b)` decides identity of two of its elements. `function` and `predicate` interpret a symbol at a list of arguments and return `None` where the symbol is undefined. An implementation fixes the arity of a symbol by returning `None` at lists of any other length. The module relies on two properties that it does not check: `same` is the identity relation on the domain, and the interpretations do not distinguish elements that `same` identifies.
 
 ```qvr
@@ -19,7 +21,9 @@ export syntax FirstOrder
         Term : object
         Arguments : object
         Formula : object
+        Derivation : object
         Name : data
+        Index : data [type=Int]
     constructors
         NoArguments : -> Arguments
         Argument : Term, Arguments -> Arguments
@@ -34,8 +38,50 @@ export syntax FirstOrder
         Implies : Formula, Formula -> Formula
         Exists : (x : Term).Formula -> Formula
         Forall : (x : Term).Formula -> Formula
+        Opened : Formula -> Derivation
+        Hypothesis : Index -> Derivation
+        TruthIntro : -> Derivation
+        Explosion : Formula, Derivation -> Derivation
+        Conjunction : Derivation, Derivation -> Derivation
+        LeftConjunct : Derivation -> Derivation
+        RightConjunct : Derivation -> Derivation
+        LeftDisjunct : Derivation, Formula -> Derivation
+        RightDisjunct : Formula, Derivation -> Derivation
+        Cases : Derivation, (h : Derivation).Derivation, (h : Derivation).Derivation -> Derivation
+        Implication : Formula, (h : Derivation).Derivation -> Derivation
+        Apply : Derivation, Derivation -> Derivation
+        Negation : Formula, (h : Derivation).Derivation -> Derivation
+        Contradiction : Derivation, Derivation -> Derivation
+        Reductio : Formula, (h : Derivation).Derivation -> Derivation
+        Generalize : (x : Term).Derivation -> Derivation
+        Specialize : Derivation, Term -> Derivation
+        Pack : (x : Term).Formula, Term, Derivation -> Derivation
+        Unpack : Derivation, (x : Term, h : Derivation).Derivation -> Derivation
+        Reflexivity : Term -> Derivation
+        Replace : (x : Term).Formula, Derivation, Derivation -> Derivation
 
+deriving (Fold) for FirstOrder.Term
+deriving (Fold) for FirstOrder.Arguments
 deriving (Fold) for FirstOrder.Formula
+deriving (Fold) for FirstOrder.Derivation
+
+#! Infix and binder notation for formulas, which quotations of derivations read.
+export notation FirstOrderNotation for FirstOrder
+    forall : "∀" x ". " A => Forall(x. A)
+    exists : "∃" x ". " A => Exists(x. A)
+    implies : A " → " B [assoc=right] => Implies(A, B)
+    disjoin : A " ∨ " B [assoc=left] => Disjoin(A, B)
+    conjoin : A " ∧ " B [assoc=left] => Conjoin(A, B)
+    negate : "¬" A => Negate(A)
+    equal : S " = " T => Equal(S, T)
+    truth : "⊤" => Truth
+    falsity : "⊥" => Falsity
+    equal > negate
+    negate > conjoin
+    conjoin > disjoin
+    disjoin > implies
+    implies > forall
+    forall = exists
 
 #! A family of finite structures with its own domain element type.
 export signature Structure

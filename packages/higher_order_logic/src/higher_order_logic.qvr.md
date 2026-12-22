@@ -72,47 +72,42 @@ export module Logic(V : Vocabulary)
         C.Lambda.Term.eq(a, b)
 
     # The first constant of `t` that the model does not interpret, or whose
-    # denotation does not fit its declared type. The search recurses on the
-    # term and stops at the first such constant.
+    # denotation does not fit its declared type: the derived fold of the term,
+    # which takes the leftmost such constant.
     define ill_fitting(m : Frame, t : C.Lambda.Term) : D.Option[Problem] !{} =
-        case t
-            C.Const(name) =>
-                let Finite(_, _, entries) = m
-                let found <- lookup(entries, name)
-                let declared <- V.constant_type(name)
-                case (found, declared)
-                    (D.Some(d), D.Some(ty)) =>
-                        let ent <- V.entity()
-                        let prop <- V.proposition()
-                        let ok <- fits(m, ent, prop, d, ty)
-                        if ok then
-                            return D.None
-                        else
-                            return D.Some(Mistyped(name))
-                    (D.None, _) =>
-                        return D.Some(Uninterpreted(name))
-                    (_, D.None) =>
-                        return D.Some(IllTyped(C.UnknownConstant(name)))
-            C.Lam(_, body) =>
-                ill_fitting(m, body)
-            C.App(f, x) =>
-                either(m, f, x)
-            C.Pair(x, y) =>
-                either(m, x, y)
-            C.Fst(p) =>
-                ill_fitting(m, p)
-            C.Snd(p) =>
-                ill_fitting(m, p)
-            _ =>
-                return D.None
-
-    define either(m : Frame, x : C.Lambda.Term, y : C.Lambda.Term) : D.Option[Problem] !{} =
-        let left <- ill_fitting(m, x)
-        case left
-            D.Some(_) =>
-                return left
-            D.None =>
-                ill_fitting(m, y)
+        C.Lambda.Term.fold[D.Option[Problem]](constant, abstraction, either, either, same, same, nothing, variable, t)
+    where
+        define constant(name : String) : D.Option[Problem] !{} =
+            let Finite(_, _, entries) = m
+            let found <- lookup(entries, name)
+            let declared <- V.constant_type(name)
+            case (found, declared)
+                (D.Some(d), D.Some(ty)) =>
+                    let ent <- V.entity()
+                    let prop <- V.proposition()
+                    let ok <- fits(m, ent, prop, d, ty)
+                    if ok then
+                        return D.None
+                    else
+                        return D.Some(Mistyped(name))
+                (D.None, _) =>
+                    return D.Some(Uninterpreted(name))
+                (_, D.None) =>
+                    return D.Some(IllTyped(C.UnknownConstant(name)))
+        define abstraction(a : C.Lambda.Annotation, body : D.Option[Problem]) : D.Option[Problem] !{} =
+            return body
+        define either(x : D.Option[Problem], y : D.Option[Problem]) : D.Option[Problem] !{} =
+            case x
+                D.Some(_) =>
+                    return x
+                D.None =>
+                    return y
+        define same(x : D.Option[Problem]) : D.Option[Problem] !{} =
+            return x
+        define nothing() : D.Option[Problem] !{} =
+            return D.None
+        define variable(i : Int) : D.Option[Problem] !{} =
+            return D.None
 
     #! The worlds where a formula is true, or why it has no value. The formula
     #! must have the type of propositions, and every constant it uses must

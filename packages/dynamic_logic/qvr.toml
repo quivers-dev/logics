@@ -1,7 +1,7 @@
 [package]
 name = "dynamic_logic"
 version = "0.1.0"
-quivers = ">=0.95"
+quivers = ">=0.96"
 modules = ["dynamic_logic", "dynamic_logic.semantics"]
 description = "Formulas as relations between assignments, letting an indefinite bind a later pronoun, with entailment as consequence over finite models."
 source = "src"

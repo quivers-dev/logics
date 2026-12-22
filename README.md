@@ -8,7 +8,7 @@ The collection covers a shared interface for logics, classical propositional and
 
 ## Getting started
 
-The checks run on Python 3.14 with Quivers 0.95.0 and its `layers` extra, which `python -m pip install 'quivers[layers]>=0.95'` installs.
+The checks run on Python 3.14 with Quivers 0.96.0 and its `layers` extra, which `python -m pip install 'quivers[layers]>=0.96'` installs.
 
 In a checkout, run `qvr ci layout` at the workspace root to list the members and check their manifests. Then run `qvr ci source --member logic_models` to build and test the client [Semantic consequence in two classical languages](examples/logic_models/src/logic_models.qvr.md) against the packages in the checkout. The expected result is that its two tests pass, each of which finds a countermodel through the shared model-class interface.
 
@@ -17,7 +17,7 @@ In a checkout, run `qvr ci layout` at the workspace root to list the members and
 To use a published package in a project of your own, install Quivers with the `layers` extra and run `qvr add` with the name of the package from the directory that contains the project's `qvr.toml`. The commands below do this for `lambda_calculus`.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.95'
+python -m pip install 'quivers[layers]>=0.96'
 qvr add lambda_calculus
 ```
 

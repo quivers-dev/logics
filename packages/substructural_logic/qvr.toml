@@ -1,7 +1,7 @@
 [package]
 name = "substructural_logic"
 version = "0.1.0"
-quivers = ">=0.95"
+quivers = ">=0.96"
 modules = ["substructural_logic", "substructural_logic.sequents", "substructural_logic.lambek", "substructural_logic.count", "substructural_logic.curry_howard", "substructural_logic.algebra"]
 description = "The signature a language of formulas supplies, with a view of each formula's root connective, so sequent calculi stay generic."
 source = "src"

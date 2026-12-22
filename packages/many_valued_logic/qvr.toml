@@ -1,7 +1,7 @@
 [package]
 name = "many_valued_logic"
 version = "0.1.0"
-quivers = ">=0.95"
+quivers = ">=0.96"
 modules = ["many_valued_logic", "many_valued_logic.mixed", "many_valued_logic.kleene", "many_valued_logic.propositions", "many_valued_logic.algebra"]
 description = "K3, LP, ST, TS, and Bochvar logic, each built from a truth-value algebra and premise and conclusion standards by one functor."
 source = "src"

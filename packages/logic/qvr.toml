@@ -1,7 +1,7 @@
 [package]
 name = "logic"
 version = "0.1.0"
-quivers = ">=0.95"
+quivers = ">=0.96"
 modules = ["logic", "logic.judgments", "logic.laws", "logic.models", "logic.translation", "logic.translation.partial", "logic.translation.laws"]
 description = "Separate signatures for formulas, entailment, proofs, search, and models, with checkers for structural laws, soundness, and completeness."
 source = "src"

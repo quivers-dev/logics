@@ -565,9 +565,11 @@ The tests use a model over $\{0, 1\}$ in which $P$ holds of $0$ only. The first 
 
 The second test checks three counts. From the empty assignment, $\exists x\, Px$ resets $x$ to each entity and keeps the one output in which $x$ is $0$. The sequence $\exists x\, Px ; Px$ passes that output to $Px$ and so also has one output. And `all_assignments` returns four assignments for two variables over a domain of two entities.
 
-The last three tests check the problems that the operations report. In the third test, $\neg R(x)$ from the empty assignment gives `Uninterpreted("R")`, since the model does not list $R$. In the fourth, $\neg Px$, $Px \rightarrow \exists x\, Px$ and the sequence $Px ; \exists x\, Px$ give `Unassigned("x")` from the empty assignment, as does `continue_all` of $\neg Px$ when the second of two inputs is empty. In contrast, $\exists x\, Px \wedge Px$ and $\exists x\, Px \rightarrow Px$ have one output each, since the quantifier binds $x$ before $Px$ reads it, and $\forall x\, Px$ from the empty input is `Ok(false)`. In the fifth test, a model that lists the tuple $(5)$ for $P$ over a domain of two entities gives `OutsideDomain("P", 5)` from both `interpreted` and `outputs`, and an input that assigns $2$ to $x$ gives `UnknownEntity("x", 2)`.
+The third, fourth and fifth tests check the problems that the operations report. In the third test, $\neg R(x)$ from the empty assignment gives `Uninterpreted("R")`, since the model does not list $R$. In the fourth, $\neg Px$, $Px \rightarrow \exists x\, Px$ and the sequence $Px ; \exists x\, Px$ give `Unassigned("x")` from the empty assignment, as does `continue_all` of $\neg Px$ when the second of two inputs is empty. In contrast, $\exists x\, Px \wedge Px$ and $\exists x\, Px \rightarrow Px$ have one output each, since the quantifier binds $x$ before $Px$ reads it, and $\forall x\, Px$ from the empty input is `Ok(false)`. In the fifth test, a model that lists the tuple $(5)$ for $P$ over a domain of two entities gives `OutsideDomain("P", 5)` from both `interpreted` and `outputs`, and an input that assigns $2$ to $x$ gives `UnknownEntity("x", 2)`.
 
-The last three tests check the problems that the operations report. In the third test, $\neg R(x)$ from the empty assignment gives `Uninterpreted("R")`, since the model does not list $R$. In the fourth, $\neg Px$, $Px \rightarrow \exists x\, Px$ and the sequence $Px ; \exists x\, Px$ give `Unassigned("x")` from the empty assignment, as does `continue_all` of $\neg Px$ when the second of two inputs is empty. In contrast, $\exists x\, Px \wedge Px$ and $\exists x\, Px \rightarrow Px$ have one output each, since the quantifier binds $x$ before $Px$ reads it, and $\forall x\, Px$ from the empty input is `Ok(false)`. In the fifth test, a model that lists the tuple $(5)$ for $P$ over a domain of two entities gives `OutsideDomain("P", 5)` from both `interpreted` and `outputs`, and an input that assigns $2$ to $x$ gives `UnknownEntity("x", 2)`.
+The third, fourth and fifth tests check the problems that the operations report. In the third test, $\neg R(x)$ from the empty assignment gives `Uninterpreted("R")`, since the model does not list $R$. In the fourth, $\neg Px$, $Px \rightarrow \exists x\, Px$ and the sequence $Px ; \exists x\, Px$ give `Unassigned("x")` from the empty assignment, as does `continue_all` of $\neg Px$ when the second of two inputs is empty. In contrast, $\exists x\, Px \wedge Px$ and $\exists x\, Px \rightarrow Px$ have one output each, since the quantifier binds $x$ before $Px$ reads it, and $\forall x\, Px$ from the empty input is `Ok(false)`. In the fifth test, a model that lists the tuple $(5)$ for $P$ over a domain of two entities gives `OutsideDomain("P", 5)` from both `interpreted` and `outputs`, and an input that assigns $2$ to $x$ gives `UnknownEntity("x", 2)`.
+
+The sixth test checks two clauses at their second argument. $\exists x\, Px \rightarrow \neg Px$ has no output from the empty assignment, since $\neg Px$ fails at the one output of the antecedent, which assigns $0$ to $x$. And `interpreted` reports `Uninterpreted("R")` for $Px \wedge R(x)$, the problem of its right conjunct.
 
 ```qvr
 define one_place() : Structure !{} =
@@ -743,6 +745,26 @@ test "entities outside the domain are problems in a model and in an input" =
     expect stray_listed()
     expect stray_outputs()
     expect stray_input()
+
+define consequent_fails() : Int !{} =
+    let m <- one_place()
+    let p <- px()
+    let r <- outputs(m, Implies(Exists("x", p), Not(p)), Assigned(D.Nil))
+    count(r)
+
+define right_conjunct_unlisted() : Bool !{} =
+    let m <- one_place()
+    let p <- px()
+    let found <- interpreted(m, And(p, Pred("R", D.Cons("x", D.Nil))))
+    case found
+        D.Some(Uninterpreted("R")) =>
+            return true
+        _ =>
+            return false
+
+test "an implication and a problem check read their second argument" =
+    expect consequent_fails() == 0
+    expect right_conjunct_unlisted()
 ```
 
 ## References

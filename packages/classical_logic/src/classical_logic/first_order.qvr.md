@@ -35,6 +35,8 @@ export syntax FirstOrder
         Exists : (x : Term).Formula -> Formula
         Forall : (x : Term).Formula -> Formula
 
+deriving (Fold) for FirstOrder.Formula
+
 #! A family of finite structures with its own domain element type.
 export signature Structure
     family Model : Type
@@ -144,65 +146,88 @@ export module Interpret(S : Structure)
                 let answer <- operation(x, y)
                 return D.Ok(answer)
 
-    define quantify(m : Model, domain : Assignment, env : Assignment, body : Formula, universal : Bool) : Value !{} =
-        D.fold_left[S.Element, Value](step, D.Ok(universal), domain)
-    where
-        define step(found : Value, element : S.Element) : Value !{} =
-            case found
-                D.Err(problem) =>
-                    return D.Err(problem)
-                D.Ok(aggregate) =>
-                    let next <- formula_in(m, domain, D.Cons(element, env), body)
-                    case next
-                        D.Err(problem) =>
-                            return D.Err(problem)
-                        D.Ok(answer) =>
-                            if universal then
-                                return D.Ok(aggregate && answer)
-                            else
-                                return D.Ok(aggregate || answer)
+    # A formula as its value under each assignment to its free variables.
+    family Meaning : Type = Assignment -> Value !{}
 
     define formula_in(m : Model, domain : Assignment, env : Assignment, a : Formula) : Value !{} =
-        case a motive => Value
-            Truth =>
-                let truth <- C.truth()
-                return D.Ok(truth)
-            Falsity =>
-                let truth <- C.falsity()
-                return D.Ok(truth)
-            Predicate(name, args) =>
-                let values <- arguments(m, domain, env, args)
+        let meaning <- FirstOrder.Formula.fold[Meaning](predicate, equal, truth, falsity, negation, conjunction, disjunction, implication, existential, universal, a)
+        meaning(env)
+    where
+        define constant(value : Bool) : Meaning !{} =
+            return at
+        where
+            define at(g : Assignment) : Value !{} =
+                return D.Ok(value)
+        define truth() : Meaning !{} =
+            let value <- C.truth()
+            constant(value)
+        define falsity() : Meaning !{} =
+            let value <- C.falsity()
+            constant(value)
+        define predicate(name : String, args : FirstOrder.Arguments) : Meaning !{} =
+            return at
+        where
+            define at(g : Assignment) : Value !{} =
+                let values <- arguments(m, domain, g, args)
                 case values
                     D.Err(problem) =>
                         return D.Err(problem)
                     D.Ok(elements) =>
-                        let truth <- S.predicate(m, name, elements)
-                        D.option_to_result[EvaluationProblem, Bool](UndefinedPredicate(name), truth)
-            Equal(left, right) =>
-                equal_in(m, domain, env, left, right)
-            Negate(body) =>
-                let child <- formula_in(m, domain, env, body)
+                        let found <- S.predicate(m, name, elements)
+                        D.option_to_result[EvaluationProblem, Bool](UndefinedPredicate(name), found)
+        define equal(left : FirstOrder.Term, right : FirstOrder.Term) : Meaning !{} =
+            return at
+        where
+            define at(g : Assignment) : Value !{} =
+                equal_in(m, domain, g, left, right)
+        define negation(body : Meaning) : Meaning !{} =
+            return at
+        where
+            define at(g : Assignment) : Value !{} =
+                let child <- body(g)
                 case child
                     D.Err(problem) =>
                         return D.Err(problem)
                     D.Ok(answer) =>
                         let negated <- C.negate(answer)
                         return D.Ok(negated)
-            Conjoin(left, right) =>
-                binary(m, domain, env, left, right, C.both)
-            Disjoin(left, right) =>
-                binary(m, domain, env, left, right, C.either)
-            Implies(left, right) =>
-                binary(m, domain, env, left, right, C.implies)
-            Exists(body) =>
-                quantify(m, domain, env, body, false)
-            Forall(body) =>
-                quantify(m, domain, env, body, true)
-    where
-        define binary(model : Model, elements : Assignment, assignment : Assignment, left : Formula, right : Formula, operation : Bool * Bool -> Bool !{}) : Value !{} =
-            let left_truth <- formula_in(model, elements, assignment, left)
-            let right_truth <- formula_in(model, elements, assignment, right)
-            combine(left_truth, right_truth, operation)
+        define connective(left : Meaning, right : Meaning, operation : Bool * Bool -> Bool !{}) : Meaning !{} =
+            return at
+        where
+            define at(g : Assignment) : Value !{} =
+                let left_truth <- left(g)
+                let right_truth <- right(g)
+                combine(left_truth, right_truth, operation)
+        define conjunction(left : Meaning, right : Meaning) : Meaning !{} =
+            connective(left, right, C.both)
+        define disjunction(left : Meaning, right : Meaning) : Meaning !{} =
+            connective(left, right, C.either)
+        define implication(left : Meaning, right : Meaning) : Meaning !{} =
+            connective(left, right, C.implies)
+        define quantifier(body : Meaning, every : Bool) : Meaning !{} =
+            return at
+        where
+            define at(g : Assignment) : Value !{} =
+                D.fold_left[S.Element, Value](step, D.Ok(every), domain)
+            where
+                define step(found : Value, element : S.Element) : Value !{} =
+                    case found
+                        D.Err(problem) =>
+                            return D.Err(problem)
+                        D.Ok(aggregate) =>
+                            let next <- body(D.Cons(element, g))
+                            case next
+                                D.Err(problem) =>
+                                    return D.Err(problem)
+                                D.Ok(answer) =>
+                                    if every then
+                                        return D.Ok(aggregate && answer)
+                                    else
+                                        return D.Ok(aggregate || answer)
+        define existential(body : Meaning) : Meaning !{} =
+            quantifier(body, false)
+        define universal(body : Meaning) : Meaning !{} =
+            quantifier(body, true)
 
     export define term(m : Model, env : D.List[S.Element], value : FirstOrder.Term) : D.Result[EvaluationProblem, S.Element] !{} =
         let domain <- S.domain(m)

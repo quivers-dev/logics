@@ -66,44 +66,50 @@ define arguments_scoped(terms : FirstOrder.Arguments, depth : Int) : Bool !{} =
             let tail <- arguments_scoped(rest, depth)
             return first && tail
 
+# A formula as the check, at a binding depth, that its variables are bound.
+family Scope : Type = Int -> Bool !{}
+
 define scoped(f : Formula, depth : Int) : Bool !{} =
-    case f
-        Truth =>
-            return true
-        Falsity =>
-            return true
-        Predicate(_, terms) =>
-            arguments_scoped(terms, depth)
-        Equal(a, b) =>
-            let left <- term_scoped(a, depth)
-            let right <- term_scoped(b, depth)
-            return left && right
-        Negate(child) =>
-            scoped(child, depth)
-        Conjoin(a, b) =>
-            pair(a, b)
-        Disjoin(a, b) =>
-            pair(a, b)
-        Implies(a, b) =>
-            pair(a, b)
-        Forall(body) =>
-            scoped(body, depth + 1)
-        Exists(body) =>
-            scoped(body, depth + 1)
+    let check <- FirstOrder.Formula.fold[Scope](predicate, equal, constant, constant, same, both, both, both, binder, binder, f)
+    check(depth)
 where
-    define pair(left : Formula, right : Formula) : Bool !{} =
-        let x <- scoped(left, depth)
-        let y <- scoped(right, depth)
-        return x && y
+    define constant() : Scope !{} =
+        return at
+    where
+        define at(d : Int) : Bool !{} =
+            return true
+    define predicate(name : String, terms : FirstOrder.Arguments) : Scope !{} =
+        return at
+    where
+        define at(d : Int) : Bool !{} =
+            arguments_scoped(terms, d)
+    define equal(a : FirstOrder.Term, b : FirstOrder.Term) : Scope !{} =
+        return at
+    where
+        define at(d : Int) : Bool !{} =
+            let left <- term_scoped(a, d)
+            let right <- term_scoped(b, d)
+            return left && right
+    define same(x : Scope) : Scope !{} =
+        return x
+    define both(x : Scope, y : Scope) : Scope !{} =
+        return at
+    where
+        define at(d : Int) : Bool !{} =
+            let left <- x(d)
+            let right <- y(d)
+            return left && right
+    define binder(body : Scope) : Scope !{} =
+        return at
+    where
+        define at(d : Int) : Bool !{} =
+            body(d + 1)
 
 define weaken(context : Context) : Context !{} =
-    case context
-        D.Nil =>
-            return D.Nil
-        D.Cons(a, rest) =>
-            let next <- FirstOrder.Formula.shift(a, 0, 1)
-            let tail <- weaken(rest)
-            return D.Cons(next, tail)
+    D.List.map[Formula, Formula](lifted, context)
+where
+    define lifted(a : Formula) : Formula !{} =
+        FirstOrder.Formula.shift(a, 0, 1)
 
 define same_result(found : D.Option[Formula], expected : Formula) : Bool !{} =
     case found

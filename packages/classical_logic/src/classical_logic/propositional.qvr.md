@@ -48,6 +48,8 @@ export syntax Propositional
         NegElim : Proof, Proof -> Proof
         Classical : Formula, (h : Proof).Proof -> Proof
 
+deriving (Fold) for Propositional.Formula
+
 export family Valuation : Type = D.List[String * Bool]
 export family SearchVerdict : Type
     constructor Valid : SearchVerdict
@@ -60,33 +62,19 @@ export family Problem : Type
     constructor InvalidBudget : Problem
 
 export define evaluate(v : Valuation, formula : Propositional.Formula) : Bool !{} =
-    case formula motive => Bool
-        Top =>
-            TruthValues.truth()
-        Bottom =>
-            TruthValues.falsity()
-        Atom(name) =>
-            let entry <- D.lookup[String, Bool](D.eq_string, name, v)
-            case entry
-                D.Some(truth) =>
-                    return truth
-                D.None =>
-                    return false
-        Neg(a) =>
-            let x <- evaluate(v, a)
-            TruthValues.negate(x)
-        Conj(a, b) =>
-            let x <- evaluate(v, a)
-            let y <- evaluate(v, b)
-            TruthValues.both(x, y)
-        Disj(a, b) =>
-            let x <- evaluate(v, a)
-            let y <- evaluate(v, b)
-            TruthValues.either(x, y)
-        Imp(a, b) =>
-            let x <- evaluate(v, a)
-            let y <- evaluate(v, b)
-            TruthValues.implies(x, y)
+    Propositional.Formula.fold[Bool](top, bottom, letter, TruthValues.negate, TruthValues.both, TruthValues.either, TruthValues.implies, formula)
+where
+    define top() : Bool !{} =
+        TruthValues.truth()
+    define bottom() : Bool !{} =
+        TruthValues.falsity()
+    define letter(name : String) : Bool !{} =
+        let entry <- D.lookup[String, Bool](D.eq_string, name, v)
+        case entry
+            D.Some(truth) =>
+                return truth
+            D.None =>
+                return false
 
 export define is_countervaluation(v : Valuation, premises : D.List[Propositional.Formula], conclusion : Propositional.Formula) : Bool !{} =
     let assumptions <- D.all[Propositional.Formula](value, premises)
@@ -96,49 +84,68 @@ where
     define value(a : Propositional.Formula) : Bool !{} =
         evaluate(v, a)
 
+# A formula as the step that adds its letters, left to right, to those seen.
+family Letters : Type = D.List[String] -> D.List[String] !{}
+
 define collect_letters(seen : D.List[String], formula : Propositional.Formula) : D.List[String] !{} =
-    case formula motive => D.List[String]
-        Top =>
-            return seen
-        Bottom =>
-            return seen
-        Atom(name) =>
-            let present <- D.member[String](D.eq_string, name, seen)
-            if present then
-                return seen
-            else
-                return D.Cons(name, seen)
-        Neg(a) =>
-            collect_letters(seen, a)
-        Conj(a, b) =>
-            collect_both(seen, a, b)
-        Disj(a, b) =>
-            collect_both(seen, a, b)
-        Imp(a, b) =>
-            collect_both(seen, a, b)
+    let collect <- Propositional.Formula.fold[Letters](constant, constant, letter, same, both, both, both, formula)
+    collect(seen)
 where
-    define collect_both(start : D.List[String], a : Propositional.Formula, b : Propositional.Formula) : D.List[String] !{} =
-        let after_left <- collect_letters(start, a)
-        collect_letters(after_left, b)
+    define keep(names : D.List[String]) : D.List[String] !{} =
+        return names
+    define constant() : Letters !{} =
+        return keep
+    define letter(name : String) : Letters !{} =
+        return add
+    where
+        define add(names : D.List[String]) : D.List[String] !{} =
+            let present <- D.member[String](D.eq_string, name, names)
+            if present then
+                return names
+            else
+                return D.Cons(name, names)
+    define same(x : Letters) : Letters !{} =
+        return x
+    define both(x : Letters, y : Letters) : Letters !{} =
+        return add
+    where
+        define add(names : D.List[String]) : D.List[String] !{} =
+            let left <- x(names)
+            y(left)
 
 family SearchState : Type = {verdict : Verdict, remaining : Int}
 
+# The letters still to assign, as the search from a partial valuation and a
+# remaining budget.
+family Visit : Type = Valuation * Int -> SearchState !{}
+
 define visit(letters : D.List[String], v : Valuation, premises : D.List[Propositional.Formula], conclusion : Propositional.Formula, budget : Int) : SearchState !{} =
-    if budget == 0 then
-        return {verdict = Incomplete, remaining = 0}
-    else
-        case letters
-            D.Nil =>
-                let disproves <- is_countervaluation(v, premises, conclusion)
+    let search_from <- D.List.fold[String, Visit](complete, branch, letters)
+    search_from(v, budget)
+where
+    define complete() : Visit !{} =
+        return at
+    where
+        define at(u : Valuation, left : Int) : SearchState !{} =
+            if left == 0 then
+                return {verdict = Incomplete, remaining = 0}
+            else
+                let disproves <- is_countervaluation(u, premises, conclusion)
                 if disproves then
-                    return {verdict = Countervaluation(v), remaining = budget - 1}
+                    return {verdict = Countervaluation(u), remaining = left - 1}
                 else
-                    return {verdict = Valid, remaining = budget - 1}
-            D.Cons(name, rest) =>
-                let first <- visit(rest, D.Cons((name, false), v), premises, conclusion, budget)
+                    return {verdict = Valid, remaining = left - 1}
+    define branch(name : String, rest : Visit) : Visit !{} =
+        return at
+    where
+        define at(u : Valuation, left : Int) : SearchState !{} =
+            if left == 0 then
+                return {verdict = Incomplete, remaining = 0}
+            else
+                let first <- rest(D.Cons((name, false), u), left)
                 case first.verdict
                     Valid =>
-                        visit(rest, D.Cons((name, true), v), premises, conclusion, first.remaining)
+                        rest(D.Cons((name, true), u), first.remaining)
                     _ =>
                         return first
 

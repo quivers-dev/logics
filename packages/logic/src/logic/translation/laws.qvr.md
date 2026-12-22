@@ -148,6 +148,7 @@ The tests check the following observations.
 2. A judgment with `x` is reported as untranslated when the judgments after it pass, and a later counterexample outranks it.
 3. `Elsewhere` does not preserve $p \vdash p$ or its proof, since the image $w \vdash p$ is refuted.
 4. `Twice` refuses `x` with `FirstRefused` and does not preserve $p \vdash p$, whose image is $w \vdash z$.
+5. As properties checked at every assignment over the names $p$, $q$, $r$ and $x$: `Collapse` has no counterexample to the preservation of entailment on any judgment, and none to the preservation of proofs on any judgment with a proof at position 0, 1 or 2. They are stated here, at the applications of `EntailmentLaws` and `ProofLaws` to `Collapse`, because a property in the body of a functor is not run.
 
 ```qvr
 family Name : Type = String
@@ -328,4 +329,33 @@ test "collapsing names does not reflect entailment" =
 test "a composite reports which translation refused" =
     expect composite_refusal() == D.Err(P.FirstRefused("no image for x"))
     expect composite_image() == D.Ok(D.Cons("w", D.Nil))
+
+# The context of the names among p, q, r and x that the flags select.
+define context(p : Bool, q : Bool, r : Bool, x : Bool) : D.List[String] !{} =
+    let named = D.Cons((p, "p"), D.Cons((q, "q"), D.Cons((r, "r"), D.Cons((x, "x"), D.Nil))))
+    let chosen <- D.filter[Bool * String](selected, named)
+    D.List.map[Bool * String, String](name_of, chosen)
+where
+    define selected(entry : Bool * String) : Bool !{} =
+        let (on, _) = entry
+        return on
+    define name_of(entry : Bool * String) : String !{} =
+        let (_, n) = entry
+        return n
+
+define collapse_preserves_at(g : D.List[String], a : String) : Bool !{} =
+    let found <- CollapseEntailment.preserved(D.Cons((g, a), D.Nil))
+    let bad <- L.failed[D.List[String] * String](found)
+    return not bad
+
+define collapse_preserves_proof_at(g : D.List[String], i : Int, a : String) : Bool !{} =
+    let found <- CollapseProofs.preserved(D.Cons((g, i, a), D.Nil))
+    let bad <- L.failed[D.List[String] * Int * String](found)
+    return not bad
+
+property "collapsing names has no counterexample to the preservation of entailment" forall (p : Bool, q : Bool, r : Bool, x : Bool, a : String in ["p", "q", "r", "x"]) =
+    expect collapse_preserves_at(context(p, q, r, x), a)
+
+property "collapsing names has no counterexample to the preservation of proofs" [limit=1000] forall (p : Bool, q : Bool, r : Bool, x : Bool, i : Int in [0, 1, 2], a : String in ["p", "q", "r", "x"]) =
+    expect collapse_preserves_proof_at(context(p, q, r, x), i, a)
 ```

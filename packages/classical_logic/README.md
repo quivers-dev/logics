@@ -19,10 +19,11 @@ The table below lists the public modules in manifest order with the role of each
 | [`classical_logic`](src/classical_logic.qvr.md) | Re-export the propositional and first-order modules as `Propositional` and `FirstOrder`. |
 | [`classical_logic.connectives`](src/classical_logic/connectives.qvr.md) | Define the Boolean operations shared by propositional and first-order evaluation, with their equations checked in the two-element model. |
 | [`classical_logic.propositional`](src/classical_logic/propositional.qvr.md) | Evaluate formulas, decide truth-table entailment within a budget, and infer the conclusions of natural-deduction proofs. |
+| [`classical_logic.sequents`](src/classical_logic/sequents.qvr.md) | Prove or refute propositional sequents in the sequent calculus G3c, with certificates. |
 | [`classical_logic.first_order`](src/classical_logic/first_order.qvr.md) | Evaluate terms and formulas with binding and equality in finite first-order structures. |
-| [`classical_logic.first_order.proofs`](src/classical_logic/first_order/proofs.qvr.md) | Infer the conclusions of first-order natural deductions with equality, checking the eigenvariable conditions. |
+| [`classical_logic.first_order.proofs`](src/classical_logic/first_order/proofs.qvr.md) | Infer the conclusions of first-order natural deductions with equality by a deduction over derivations of the `FirstOrder` syntax, checking the eigenvariable conditions. |
 
-The principal abstractions are a formula syntax for each language, a notion of model for each, and proofs. In the propositional module a model is a `Valuation`, and `search` takes premises, a conclusion and a budget of valuations. It returns `Valid` after examining the entire truth table, `Countervaluation(v)` at the first valuation that makes the premises true and the conclusion false, or `Incomplete` when the budget is spent, and it reports a negative budget as an error. The judgment `Derives` takes a context and a proof term and returns the formula proved, and it is called through the Quivers judgment API.
+The principal abstractions are a formula syntax for each language, a notion of model for each, and proofs. In the propositional module a model is a `Valuation`, and `search` takes premises, a conclusion and a budget of valuations. It returns `Valid` after examining the entire truth table, `Countervaluation(v)` at the first valuation that makes the premises true and the conclusion false, or `Incomplete` when the budget is spent, and it reports a negative budget as an error. The deduction `Derives` infers the formula a proof term proves: `conclusions` reads it from the deduction's closure, and `derives` checks a proof against premises and a conclusion. In the sequents module `prove` returns `Proved` with a certificate or `Refuted` for a sequent; since every premise of a rule of G3c has fewer connectives than its conclusion, the search ends without a budget of valuations.
 
 In the first-order module a model is given by an implementation of the signature `Structure`, which the caller writes: a finite domain, a decision procedure for identity, and partial interpretations of the function and predicate symbols. The functor `Interpret` evaluates terms and formulas in such a structure and returns either a truth value or an `EvaluationProblem` that identifies an empty domain, an unbound variable, an undefined symbol or an element outside the domain. `infer` and `check` in the proofs module return `None` and false, respectively, for a derivation with an invalid step or an out-of-scope term.
 
@@ -36,9 +37,9 @@ The guarantees are of three kinds. The loader checks the equations of the Boolea
 
 ## Checks
 
-Run `qvr ci source --member classical_logic` at the workspace root to stage the sibling dependency and check this package. With a lockfile in this directory, `qvr test --no-cache src` runs the tests in the literate modules, which cover the truth-table search, finite first-order evaluation and the first-order proof checker.
+Run `qvr ci source --member classical_logic` at the workspace root to stage the sibling dependency and check this package. With a lockfile in this directory, `qvr test --no-cache src` runs the tests in the literate modules, which cover the truth-table search, the natural-deduction deduction, finite first-order evaluation and the first-order proof checker.
 
-Run `python -m pytest -q checks` in this directory for the host checks. They call the propositional judgment `Derives` through the Quivers judgment API on one accepted and one rejected proof for each rule, they compare the conclusions of the accepted proofs with the truth tables, and they confirm that the loader checks the two-element model of the connectives and constructs its reduct. No check involves a numerical tolerance.
+Run `python -m pytest -q checks` in this directory for the host check. It confirms that the loader checks the two-element model of the connectives and constructs its reduct, which it reads from the loader's theory layer. No check involves a numerical tolerance.
 
 ## Versions
 

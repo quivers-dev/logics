@@ -2,7 +2,7 @@
 name = "classical_logic"
 version = "0.1.0"
 quivers = ">=0.96"
-modules = ["classical_logic", "classical_logic.connectives", "classical_logic.propositional", "classical_logic.first_order", "classical_logic.first_order.proofs"]
+modules = ["classical_logic", "classical_logic.connectives", "classical_logic.propositional", "classical_logic.sequents", "classical_logic.first_order", "classical_logic.first_order.proofs"]
 description = "Classical propositional logic and finite first-order semantics with equality."
 source = "src"
 examples = ["quantified_proofs"]

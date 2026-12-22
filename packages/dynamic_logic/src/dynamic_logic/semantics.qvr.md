@@ -15,19 +15,42 @@ $$
 
 A model `Domain(n, preds)` has the domain $\{0, \dots, n - 1\}$ and lists, for each predicate it interprets, the tuples of entities of which the predicate holds. Write $I(P)$ for the set of tuples listed for $P$. A formula that contains a predicate the model does not list, or a listed predicate one of whose tuples differs in length from the argument list, has no value in the model, and `Problem` records which of the two cases arose.
 
-An assignment `Assigned(entries)` is a list of pairs of a variable and an entity. Lookup reads the first entry for a variable, and the operations below keep at most one entry for each variable.
+The formulas are the syntax `Dynamic`, in which an argument list is a term of the sort `Vars`, built from `NoVars` and `More`, and `names` lists its variables in order. An assignment `Assigned(entries)` is a list of pairs of a variable and an entity. Lookup reads the first entry for a variable, and the operations below keep at most one entry for each variable.
 
 ```qvr
 import std.data as D
 
-export family Formula : Type deriving (Eq, Fold)
-    constructor Pred : String * D.List[String] -> Formula
-    constructor Not : Formula -> Formula
-    constructor And : Formula * Formula -> Formula
-    constructor Or : Formula * Formula -> Formula
-    constructor Implies : Formula * Formula -> Formula
-    constructor Exists : String * Formula -> Formula
-    constructor Forall : String * Formula -> Formula
+#! The formulas of DPL, with argument lists as their own sort.
+export syntax Dynamic
+    sorts
+        Formula : object
+        Vars : object
+        Name : data
+    constructors
+        NoVars : -> Vars
+        More : Name, Vars -> Vars
+        Pred : Name, Vars -> Formula
+        Not : Formula -> Formula
+        And : Formula, Formula -> Formula
+        Or : Formula, Formula -> Formula
+        Implies : Formula, Formula -> Formula
+        Exists : Name, Formula -> Formula
+        Forall : Name, Formula -> Formula
+
+deriving (Fold) for Dynamic.Formula
+deriving (Fold) for Dynamic.Vars
+
+export family Formula : Type = Dynamic.Formula
+export family Vars : Type = Dynamic.Vars
+
+#! The variables of an argument list, in order.
+export define names(vs : Vars) : D.List[String] !{} =
+    Dynamic.Vars.fold[D.List[String]](none, more, vs)
+where
+    define none() : D.List[String] !{} =
+        return D.Nil
+    define more(x : String, rest : D.List[String]) : D.List[String] !{} =
+        return D.Cons(x, rest)
 
 #! A domain {0, ..., size - 1} and the tuples each listed predicate holds of.
 export family Structure : Type
@@ -51,12 +74,12 @@ export family Problem : Type deriving (Eq, Show)
     constructor Unassigned : String -> Problem
 ```
 
-`formula_eq(a, b)` is syntactic equality of formulas: it returns true when the two formulas have the same constructors, predicate names, argument lists and bound variable names in the same positions, so it distinguishes formulas that differ only in the name of a bound variable. It is the structural equality that `Formula` derives.
+`formula_eq(a, b)` is syntactic equality of formulas: it returns true when the two formulas have the same constructors, predicate names, argument lists and bound variable names in the same positions, so it distinguishes formulas that differ only in the name of a bound variable. It is the structural equality of the syntax `Dynamic`.
 
 ```qvr
 #! Syntactic equality of formulas.
 export define formula_eq(a : Formula, b : Formula) : Bool !{} =
-    Formula.eq(a, b)
+    Dynamic.Formula.eq(a, b)
 ```
 
 `interpreted(m, a)` returns `D.None` when `m` interprets every predicate of `a` at the arity `a` uses. Otherwise it returns the first problem in left-to-right order: `Uninterpreted(P)` when `m` does not list $P$, `WrongArity(P, n)` when `a` applies $P$ to $n$ arguments and some tuple listed for $P$ does not have length $n$, and, after the arity check, `OutsideDomain(P, d)` for the first entity $d$ in a tuple listed for $P$ that does not belong to the domain. A predicate listed with no tuples passes the check at every arity. `all_interpreted(m, xs)` returns the first problem among the formulas `xs`, in list order.
@@ -70,9 +93,12 @@ define extension(preds : D.List[String * D.List[D.List[Int]]], name : String) : 
 #! The first predicate of `a` that `m` does not interpret at its arity, or
 #! that it lists with a tuple outside its domain.
 export define interpreted(m : Structure, a : Formula) : D.Option[Problem] !{} =
-    Formula.fold[D.Option[Problem]](predicate, same, either, either, either, bound, bound, a)
+    Dynamic.Formula.fold[D.Option[Problem]](predicate, same, either, either, either, bound, bound, a)
 where
-    define predicate(name : String, args : D.List[String]) : D.Option[Problem] !{} =
+    define predicate(name : String, vars : Vars) : D.Option[Problem] !{} =
+        let args <- names(vars)
+        predicate_listed(name, args)
+    define predicate_listed(name : String, args : D.List[String]) : D.Option[Problem] !{} =
         let Domain(_, preds) = m
         let found <- extension(preds, name)
         let n <- D.length[String](args)
@@ -212,7 +238,7 @@ family Relation : Type = Assignment -> D.List[Assignment] !{}
 # from an input that assigns every variable `a` reads before binding it: one
 # clause of the semantics for each connective.
 define run(m : Structure, a : Formula, g : Assignment) : D.List[Assignment] !{} =
-    let r <- Formula.fold[Relation](atomic, negation, conjunction, disjunction, implication, existential, universal, a)
+    let r <- Dynamic.Formula.fold[Relation](atomic, negation, conjunction, disjunction, implication, existential, universal, a)
     r(g)
 where
     define test_only(ok : Bool, h : Assignment) : D.List[Assignment] !{} =
@@ -224,7 +250,10 @@ where
         let outs <- r(h)
         let none <- is_empty(outs)
         return not none
-    define atomic(name : String, args : D.List[String]) : Relation !{} =
+    define atomic(name : String, vars : Vars) : Relation !{} =
+        let args <- names(vars)
+        atomic_listed(name, args)
+    define atomic_listed(name : String, args : D.List[String]) : Relation !{} =
         return check
     where
         define check(h : Assignment) : D.List[Assignment] !{} =
@@ -299,9 +328,12 @@ where
 family Scope : Type = D.List[String] -> D.List[String] * D.List[String] !{}
 
 define scope(a : Formula) : Scope !{} =
-    Formula.fold[Scope](atomic, negation, conjunction, disjunction, conjunction_test, existential, universal, a)
+    Dynamic.Formula.fold[Scope](atomic, negation, conjunction, disjunction, conjunction_test, existential, universal, a)
 where
-    define atomic(name : String, args : D.List[String]) : Scope !{} =
+    define atomic(name : String, vars : Vars) : Scope !{} =
+        let args <- names(vars)
+        atomic_listed(name, args)
+    define atomic_listed(name : String, args : D.List[String]) : Scope !{} =
         return read
     where
         define read(bound : D.List[String]) : D.List[String] * D.List[String] !{} =
@@ -481,7 +513,7 @@ family Collect : Type = D.List[String] -> D.List[String] !{}
 
 #! The variables of `a` not in `acc`, added to it.
 export define variables(a : Formula, acc : D.List[String]) : D.List[String] !{} =
-    let collect <- Formula.fold[Collect](atomic, negation, both, both, both, binder, binder, a)
+    let collect <- Dynamic.Formula.fold[Collect](atomic, negation, both, both, both, binder, binder, a)
     collect(acc)
 where
     define add(seen : D.List[String], x : String) : D.List[String] !{} =
@@ -490,7 +522,10 @@ where
             return seen
         else
             return D.Cons(x, seen)
-    define atomic(name : String, args : D.List[String]) : Collect !{} =
+    define atomic(name : String, vars : Vars) : Collect !{} =
+        let args <- names(vars)
+        atomic_listed(name, args)
+    define atomic_listed(name : String, args : D.List[String]) : Collect !{} =
         return collect
     where
         define collect(seen : D.List[String]) : D.List[String] !{} =
@@ -576,8 +611,8 @@ define one_place() : Structure !{} =
     return Domain(2, D.Cons(("P", D.Cons(D.Cons(0, D.Nil), D.Nil)), D.Nil))
 
 define equality() : Bool !{} =
-    let a = Pred("P", D.Cons("x", D.Nil))
-    let b = Pred("P", D.Cons("x", D.Cons("y", D.Nil)))
+    let a = Pred("P", More("x", NoVars))
+    let b = Pred("P", More("x", More("y", NoVars)))
     let same <- formula_eq(Exists("x", a), Exists("x", a))
     let different <- formula_eq(a, b)
     return same && not different
@@ -591,9 +626,9 @@ define count(r : D.Result[Problem, D.List[Assignment]]) : Int !{} =
 
 define processing() : Bool !{} =
     let m <- one_place()
-    let p = Pred("P", D.Cons("x", D.Nil))
+    let p = Pred("P", More("x", NoVars))
     let start = D.Cons(Assigned(D.Nil), D.Nil)
-    let reset <- outputs(m, Exists("x", Pred("P", D.Cons("x", D.Nil))), Assigned(D.Nil))
+    let reset <- outputs(m, Exists("x", Pred("P", More("x", NoVars))), Assigned(D.Nil))
     let both <- sequence(D.Cons(Exists("x", p), D.Cons(p, D.Nil)), m, start)
     let gs <- all_assignments(D.Cons("x", D.Cons("y", D.Nil)), 2)
     let n <- D.length[Assignment](gs)
@@ -615,11 +650,11 @@ define problem(r : D.Result[Problem, D.List[Assignment]]) : D.Option[Problem] !{
             return D.Some(p)
 
 define px() : Formula !{} =
-    return Pred("P", D.Cons("x", D.Nil))
+    return Pred("P", More("x", NoVars))
 
 define unlisted_negated() : Bool !{} =
     let m <- one_place()
-    let r <- outputs(m, Not(Pred("R", D.Cons("x", D.Nil))), Assigned(D.Nil))
+    let r <- outputs(m, Not(Pred("R", More("x", NoVars))), Assigned(D.Nil))
     let found <- problem(r)
     case found
         D.Some(Uninterpreted("R")) =>
@@ -755,7 +790,7 @@ define consequent_fails() : Int !{} =
 define right_conjunct_unlisted() : Bool !{} =
     let m <- one_place()
     let p <- px()
-    let found <- interpreted(m, And(p, Pred("R", D.Cons("x", D.Nil))))
+    let found <- interpreted(m, And(p, Pred("R", More("x", NoVars))))
     case found
         D.Some(Uninterpreted("R")) =>
             return true

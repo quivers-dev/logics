@@ -1,0 +1,186 @@
+---
+title: Classical sequents
+description: Prove or refute classical propositional sequents in Kleene's G3c, with certificates.
+---
+
+A client that needs a proof of a classical entailment, and not only the absence of a countervaluation, needs a calculus whose search ends. This module states Kleene's sequent calculus G3c for the formulas of [`classical_logic.propositional`](propositional.qvr.md) as a deduction. In G3c every rule is invertible and every premise has fewer connectives than its conclusion, so the search for a proof of a sequent ends with a proof or with a refutation, and no budget is needed to decide a sequent [(Troelstra and Schwichtenberg 2000)](https://doi.org/10.1017/CBO9781139168717).
+
+## Sequents as items
+
+A sequent $\Gamma \Rightarrow \Delta$ has a finite multiset of formulas on each side. The item `need(G, D)` asks for a proof of the sequent with antecedent `G` and succedent `D`, and `done(G, D)` records one. A side is built from the formulas `f(A)` and the end marker `rest` by the binary constructor `and`, and the theory `Multisets` makes `and` associative and commutative. The deduction reads the theory through the view `multisets`, so a rule written for the formula at the head of a side applies to every formula of it, and the order in which a client lists the formulas of a side does not matter.
+
+Each side always contains `rest`, so an empty side is `rest` alone and no unit law is needed. The axioms close a sequent with one atom on both sides, with `Bottom` in the antecedent, or with `Top` in the succedent. Each connective has a left and a right rule, and each rule has an `_open` rule for each premise, which asks for that premise when the conclusion is needed, and a closing rule, which records the conclusion when its premises are proved. The left rule for implication, for instance, needs $\Gamma \Rightarrow \Delta, A$ and $B, \Gamma \Rightarrow \Delta$ for $A \to B, \Gamma \Rightarrow \Delta$.
+
+`sequent(premises, conclusions)` builds the pair of sides of a sequent, and `prove(premises, conclusion)` runs `G3c.Certificate.search` on the sequent with one conclusion and returns its result. The result is `Proved` with a certificate, which `G3c.Certificate.check` replays, or `Refuted` when the closure of the need items contains no proof. `provable(premises, conclusion)` is `Some(true)` for `Proved`, `Some(false)` for `Refuted`, and `None` when the search does not decide it, as when it stops at its limits. Since every premise of a rule is smaller than its conclusion, the closure is finite, and `prove` never returns `Incomplete` within the limits it sets for sequents of the size the tests use.
+
+```qvr
+import classical_logic.propositional as C
+import std.data as D
+import std.semiring
+open C (Propositional, Top, Bottom, Atom, Neg, Conj, Disj, Imp)
+
+object Domain : FinSet 1
+
+#! The combination of formulas on one side of a sequent.
+export theory Combination
+    sorts Side
+    operations
+        and : Side, Side -> Side
+
+#! Combination up to the order of its parts and their grouping.
+export theory Multisets
+    include Combination
+    equations
+        associate : and(and(x, y), z) = and(x, and(y, z))
+        exchange : and(x, y) = and(y, x)
+
+#! The rules of G3c, with a side as a combination of formulas and `rest`.
+export deduction signature Rules
+    atoms rest
+    constructor f : Propositional.Formula -> Item
+    constructor and : Item * Item -> Item
+    constructor need : Item * Item -> Item
+    constructor done : Item * Item -> Item
+    rule axiom : need(and(f(C.Atom(P)), G), and(f(C.Atom(P)), D)) |- done(and(f(C.Atom(P)), G), and(f(C.Atom(P)), D))
+    rule bottom_left : need(and(f(C.Bottom), G), D) |- done(and(f(C.Bottom), G), D)
+    rule top_right : need(G, and(f(C.Top), D)) |- done(G, and(f(C.Top), D))
+    rule neg_left_open : need(and(f(C.Neg(A)), G), D) |- need(G, and(f(A), D))
+    rule neg_left : need(and(f(C.Neg(A)), G), D), done(G, and(f(A), D)) |- done(and(f(C.Neg(A)), G), D)
+    rule neg_right_open : need(G, and(f(C.Neg(A)), D)) |- need(and(f(A), G), D)
+    rule neg_right : need(G, and(f(C.Neg(A)), D)), done(and(f(A), G), D) |- done(G, and(f(C.Neg(A)), D))
+    rule conj_left_open : need(and(f(C.Conj(A, B)), G), D) |- need(and(f(A), and(f(B), G)), D)
+    rule conj_left : need(and(f(C.Conj(A, B)), G), D), done(and(f(A), and(f(B), G)), D) |- done(and(f(C.Conj(A, B)), G), D)
+    rule conj_right_open_left : need(G, and(f(C.Conj(A, B)), D)) |- need(G, and(f(A), D))
+    rule conj_right_open_right : need(G, and(f(C.Conj(A, B)), D)) |- need(G, and(f(B), D))
+    rule conj_right : need(G, and(f(C.Conj(A, B)), D)), done(G, and(f(A), D)), done(G, and(f(B), D)) |- done(G, and(f(C.Conj(A, B)), D))
+    rule disj_left_open_left : need(and(f(C.Disj(A, B)), G), D) |- need(and(f(A), G), D)
+    rule disj_left_open_right : need(and(f(C.Disj(A, B)), G), D) |- need(and(f(B), G), D)
+    rule disj_left : need(and(f(C.Disj(A, B)), G), D), done(and(f(A), G), D), done(and(f(B), G), D) |- done(and(f(C.Disj(A, B)), G), D)
+    rule disj_right_open : need(G, and(f(C.Disj(A, B)), D)) |- need(G, and(f(A), and(f(B), D)))
+    rule disj_right : need(G, and(f(C.Disj(A, B)), D)), done(G, and(f(A), and(f(B), D))) |- done(G, and(f(C.Disj(A, B)), D))
+    rule imp_left_open_left : need(and(f(C.Imp(A, B)), G), D) |- need(G, and(f(A), D))
+    rule imp_left_open_right : need(and(f(C.Imp(A, B)), G), D) |- need(and(f(B), G), D)
+    rule imp_left : need(and(f(C.Imp(A, B)), G), D), done(G, and(f(A), D)), done(and(f(B), G), D) |- done(and(f(C.Imp(A, B)), G), D)
+    rule imp_right_open : need(G, and(f(C.Imp(A, B)), D)) |- need(and(f(A), G), and(f(B), D))
+    rule imp_right : need(G, and(f(C.Imp(A, B)), D)), done(and(f(A), G), and(f(B), D)) |- done(G, and(f(C.Imp(A, B)), D))
+
+#! A side read as a multiset.
+export view multisets : Multisets -> Rules
+    Side => Item
+    and(x, y) => and(x, y)
+
+#! Kleene's G3c for classical propositional logic.
+export deduction G3c[W = std.semiring.Boolean] : Domain -> Domain
+    extends Rules, multisets
+
+#! The side with the given formulas and `rest`.
+export define side(formulas : D.List[Propositional.Formula]) : G3c.Item !{} =
+    D.List.fold[Propositional.Formula, G3c.Item](empty, add, formulas)
+where
+    define empty() : G3c.Item !{} =
+        return G3c.rest
+    define add(a : Propositional.Formula, tail : G3c.Item) : G3c.Item !{} =
+        return G3c.and(G3c.f(a), tail)
+
+#! The antecedent and the succedent of a sequent.
+export define sequent(premises : D.List[Propositional.Formula], conclusions : D.List[Propositional.Formula]) : G3c.Item * G3c.Item !{} =
+    let g <- side(premises)
+    let d <- side(conclusions)
+    return (g, d)
+
+#! The search for a proof of the sequent from `premises` to `conclusion`.
+export define prove(premises : D.List[Propositional.Formula], conclusion : Propositional.Formula) : G3c.WitnessResult !{} =
+    let (g, d) <- sequent(premises, D.Cons(conclusion, D.Nil))
+    let facts = G3c.weighted_cons(G3c.need(g, d), true, G3c.weighted_nil)
+    G3c.Certificate.search(facts, G3c.done(g, d), 100000, 10000000)
+
+#! Whether G3c proves the sequent from `premises` to `conclusion`, or `None` when the search does not decide it.
+export define provable(premises : D.List[Propositional.Formula], conclusion : Propositional.Formula) : D.Option[Bool] !{} =
+    let r <- prove(premises, conclusion)
+    case r
+        G3c.WitnessResult.Proved(_) =>
+            return D.Some(true)
+        G3c.WitnessResult.Refuted =>
+            return D.Some(false)
+        G3c.WitnessResult.Incomplete(_) =>
+            return D.None
+        G3c.WitnessResult.Invalid_query(_) =>
+            return D.None
+        G3c.WitnessResult.Valid =>
+            return D.None
+        G3c.WitnessResult.Invalid_certificate(_, _) =>
+            return D.None
+```
+
+## Tests
+
+The tests compare G3c with the truth tables of `classical_logic.propositional`. The property states that, for every generated formula, G3c proves it exactly when `search` finds it valid with a budget of 4096 valuations, and that neither search is left unfinished; a generated formula is at most four constructors deep and so has at most eight letters, whose truth table the budget covers. The next test checks five tautologies, among them Peirce's law $((p \to q) \to p) \to p$, which has no intuitionistic proof, and four non-theorems. The third test checks two sequents with premises and one whose premise does not suffice, and that a certificate the search returns passes `G3c.Certificate.check` for its own sequent and fails for another. The last test checks that the order in which the formulas of a side are listed does not change the verdict.
+
+```qvr
+define decided(a : Propositional.Formula) : Bool !{} =
+    let r <- prove(D.Nil, a)
+    let verdict <- C.search(D.Nil, a, 4096)
+    case (r, verdict)
+        (G3c.WitnessResult.Proved(_), D.Ok(C.Valid)) =>
+            return true
+        (G3c.WitnessResult.Refuted, D.Ok(C.Countervaluation(_))) =>
+            return true
+        _ =>
+            return false
+
+property "G3c proves a formula exactly when its truth table is valid" [cases=300, seed=1, size=4] forall (a : Propositional.Formula) =
+    expect decided(a)
+
+test "tautologies are proved and non-theorems refuted" =
+    let p = Atom("p")
+    let q = Atom("q")
+    expect provable(D.Nil, Disj(p, Neg(p))) == D.Some(true)
+    expect provable(D.Nil, Imp(Neg(Neg(p)), p)) == D.Some(true)
+    expect provable(D.Nil, Imp(Imp(Imp(p, q), p), p)) == D.Some(true)
+    expect provable(D.Nil, Imp(Conj(p, q), Conj(q, p))) == D.Some(true)
+    expect provable(D.Nil, Imp(Bottom, q)) == D.Some(true)
+    expect provable(D.Nil, Imp(p, q)) == D.Some(false)
+    expect provable(D.Nil, Disj(p, q)) == D.Some(false)
+    expect provable(D.Nil, Imp(Disj(p, q), p)) == D.Some(false)
+    expect provable(D.Nil, Bottom) == D.Some(false)
+
+define replayed() : Bool !{} =
+    let p = Atom("p")
+    let q = Atom("q")
+    let premises = D.Cons(p, D.Cons(Imp(p, q), D.Nil))
+    let r <- prove(premises, q)
+    let (g, d) <- sequent(premises, D.Cons(q, D.Nil))
+    let (h, e) <- sequent(premises, D.Cons(p, D.Cons(q, D.Nil)))
+    let facts = G3c.weighted_cons(G3c.need(g, d), true, G3c.weighted_nil)
+    case r
+        G3c.WitnessResult.Proved(certificate) =>
+            let own <- G3c.Certificate.check(facts, G3c.done(g, d), certificate)
+            let other <- G3c.Certificate.check(facts, G3c.done(h, e), certificate)
+            case (own, other)
+                (G3c.WitnessResult.Valid, G3c.WitnessResult.Invalid_certificate(_, _)) =>
+                    return true
+                _ =>
+                    return false
+        _ =>
+            return false
+
+test "premises are used, and a certificate proves only its own sequent" =
+    let p = Atom("p")
+    let q = Atom("q")
+    expect provable(D.Cons(p, D.Cons(Imp(p, q), D.Nil)), q) == D.Some(true)
+    expect provable(D.Cons(Disj(p, q), D.Cons(Neg(p), D.Nil)), q) == D.Some(true)
+    expect provable(D.Cons(Imp(p, q), D.Nil), q) == D.Some(false)
+    expect replayed()
+
+test "the order of the formulas on a side does not matter" =
+    let p = Atom("p")
+    let q = Atom("q")
+    let r = Atom("r")
+    expect provable(D.Cons(Conj(p, q), D.Cons(Neg(r), D.Nil)), Conj(q, p)) == D.Some(true)
+    expect provable(D.Cons(Neg(r), D.Cons(Conj(p, q), D.Nil)), Conj(q, p)) == D.Some(true)
+    expect provable(D.Cons(Neg(r), D.Cons(Conj(p, q), D.Nil)), r) == D.Some(false)
+```
+
+## References
+
+- Troelstra, A. S., & Schwichtenberg, H. (2000). *Basic Proof Theory* (2nd ed.). Cambridge University Press. [doi:10.1017/CBO9781139168717](https://doi.org/10.1017/CBO9781139168717)

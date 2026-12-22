@@ -3,71 +3,125 @@ title: Checking classical first-order proofs
 description: Infer conclusions of first-order natural deductions with equality and checked eigenvariable conditions.
 ---
 
-A proof checker must determine which formula, if any, a given first-order derivation establishes from a given list of assumptions. A `Derivation` is a natural deduction in the sense of [Gentzen (1935)](https://doi.org/10.1007/BF01201353) over the formulas of [`classical_logic.first_order`](../first_order.qvr.md): it is either a reference to an assumption or a constructor that records the last rule applied and the derivations of its premises. This module infers the conclusion of a derivation, and it returns nothing when some step is not an instance of its rule.
+A proof checker must determine which formula, if any, a given first-order derivation establishes from a given list of assumptions. A derivation is a term of the sort `Derivation` of the syntax `FirstOrder` in [`classical_logic.first_order`](../first_order.qvr.md), a natural deduction in the sense of [Gentzen (1935)](https://doi.org/10.1007/BF01201353): each constructor records the last rule applied and the derivations of its premises. This module states the calculus as a deduction that infers the conclusion of a derivation, and a derivation with a step that is not an instance of its rule has no conclusion.
 
-A derivation is checked relative to two scopes, which are counted separately. The assumptions form a list, and `Hypothesis(i)` refers to entry $i$ counting from zero at the head. A rule that discharges an assumption adds it at the head, so the indices of the earlier assumptions increase by one inside its subderivation. The term scope is a number `depth` of free term parameters, and a formula is in scope when each of its free de Bruijn indices is below `depth` after discounting the quantifiers above it.
+A derivation refers to an assumption in one of two ways. `Hypothesis(i)` is entry $i$ of the assumption list given to `infer`, counting from zero at the head. An assumption that a rule discharges is bound by that rule: in `Implication(A, h. P)` the variable `h` stands for the assumption $A$ inside `P`. Term parameters are free term variables, and a derivation is checked with a number of them, `parameters`. Bound variables of every sort share one de Bruijn index space, so a raw term variable under a hypothesis binder counts that binder too, and the tests and the [worked example](../examples/quantified_proofs.qvr.md) write derivations as quotations with named binders, for instance `[| Generalize(x. Implication(Predicate("p", Argument(x, NoArguments)), h. h)) |]`.
 
 ## Proof rules
 
-The propositional rules are the introduction and elimination rules for conjunction, disjunction, implication and negation, with `TruthIntro` and `Explosion` for the two constants. The two branches of `Cases` each add the corresponding disjunct to the assumptions and must derive the same formula. `Negation` derives $\neg A$ from a derivation of falsity under the assumption $A$, and `Contradiction` derives falsity from derivations of $\neg A$ and $A$. `Reductio` is the classical rule: it derives $A$ from a derivation of falsity under the assumption $\neg A$. Wherever a constructor supplies a formula or a term that its subderivations do not determine, the checker requires it to be in scope.
+The propositional rules are the introduction and elimination rules for conjunction, disjunction, implication and negation, with `TruthIntro` and `Explosion` for the two constants. The two branches of `Cases(S, h. P, h. Q)` each bind the corresponding disjunct and must derive the same formula. `Negation(A, h. P)` derives $\neg A$ from a derivation of falsity under the assumption $A$, and `Contradiction` derives falsity from derivations of $\neg A$ and $A$. `Reductio(A, h. P)` is the classical rule: it derives $A$ from a derivation of falsity under the assumption $\neg A$.
 
-The quantifier rules carry the eigenvariable conditions. `Generalize` checks its subderivation with one fresh term parameter, which has index 0, after shifting the free indices of every assumption by one. No assumption can thus mention the parameter, which the inferred conclusion binds with `Forall`. `Specialize` instantiates the body of a derived universal formula with a witness term in scope, and `Pack(body, witness, child)` derives `Exists(body)` from a derivation of the instance of `body` at the witness. `Unpack` checks its second subderivation with a fresh parameter and with the body of the derived existential formula as an added assumption. Its result may leave that scope only if the parameter does not occur in it, and the remaining indices are then lowered by one.
+The deduction `ND` is indexed by worlds, the number of parameters in scope: the item `infer(N, P)` asks for the conclusion of `P` with the parameters `var(0)`, ..., `var(N - 1)`, and `has(N, P, A)` records that `P` proves $A$. A rule opens the scope of a binder by substitution. A discharged assumption is opened as `Opened(A)`, the deduction's name for an open hypothesis, which `infer` does not accept in its input. `Generalize(x. P)` opens `P` at the fresh parameter `var(N)` and moves to world `N + 1`; its conclusion abstracts that parameter, so `Forall` binds it. A formula or a term that a derivation supplies is scoped by a rule variable, `[A : FirstOrder.Formula[N]]` or `[T : FirstOrder.Term[N]]`, so no item at world `N` mentions a variable at or above `N`, and `var(N)` is fresh.
 
-The equality rules are `Reflexivity(t)`, which derives $t = t$ for a term in scope, and `Replace(body, equality, child)`, which takes derivations of $s = t$ and $A[s/x]$ and concludes $A[t/x]$. Here `body` is $A$ as a formula under one additional term binder for $x$. Both instances are computed by the substitution that Quivers generates for the first-order syntax, which lifts the substituted term under the quantifiers of $A$ and so avoids capture.
+`Specialize(P, T)` instantiates the body of a derived universal formula at a witness in scope, and `Pack(x. M, T, P)` derives $\exists x\, M$ from a derivation of $M[T/x]$. `Unpack(E, x h. P)` opens `P` at the fresh parameter, with `h` standing for the body of the derived existential at that parameter, and its result is scoped below `N`: this is the eigenvariable condition, since the result may leave the scope of the parameter only if it does not mention it. The equality rules are `Reflexivity(t)`, which derives $t = t$, and `Replace(x. M, E, P)`, which takes derivations of $s = t$ and $M[s/x]$ and concludes $M[t/x]$. Both instances are computed by the substitution that Quivers generates for the syntax, which lifts the substituted term under the quantifiers of $M$ and so avoids capture.
 
-The fence below defines `Derivation`, its alias `Proof` and the unexported function `derive`, which computes the conclusion of a derivation as a `D.Option[Formula]`. Unlike `Derives` in [`classical_logic.propositional`](../propositional.qvr.md#natural-deduction), `derive` is a function and not a judgment, for two reasons: (i) the entry points of this module are QVR computations, and a judgment can be called only from the host; and (ii) the context of a judgment cannot bind a term variable inside a proof, which the eigenvariable of `Generalize` and `Unpack` requires. Unlike `Derives` in [`classical_logic.propositional`](../propositional.qvr.md#natural-deduction), `derive` is a function and not a judgment, for two reasons: (i) the entry points of this module are QVR computations, and a judgment can be called only from the host; and (ii) the context of a judgment cannot bind a term variable inside a proof, which the eigenvariable of `Generalize` and `Unpack` requires.
+The fence below states the calculus as the deduction `ND`, with `Proof` the sort `FirstOrder.Derivation`. The rule `hypothesis` reads entry $i$ of the list from a fact `assumed(Hypothesis(i), A)`.
 
 ```qvr
 import classical_logic.first_order as L
-open L (FirstOrder, Truth, Falsity, Negate, Conjoin, Disjoin, Implies, Forall, Exists, Equal, Function, Predicate, Argument, NoArguments)
 import logic.judgments as J
 import std.data as D
+import std.semiring
+open L (FirstOrder, Truth, Falsity, Negate, Conjoin, Disjoin, Implies, Forall, Exists, Equal, Function, Predicate, Argument, NoArguments, Opened, Hypothesis, TruthIntro, Explosion, Conjunction, LeftConjunct, RightConjunct, LeftDisjunct, RightDisjunct, Cases, Implication, Apply, Negation, Contradiction, Reductio, Generalize, Specialize, Pack, Unpack, Reflexivity, Replace)
+open notation L.FirstOrderNotation
+
+object Domain : FinSet 1
 
 family Formula : Type = FirstOrder.Formula
 family Context : Type = D.List[Formula]
 
-export family Derivation : Type
-    constructor Hypothesis : Int -> Derivation
-    constructor TruthIntro : Derivation
-    constructor Explosion : Formula * Derivation -> Derivation
-    constructor Conjunction : Derivation * Derivation -> Derivation
-    constructor LeftConjunct : Derivation -> Derivation
-    constructor RightConjunct : Derivation -> Derivation
-    constructor LeftDisjunct : Derivation * Formula -> Derivation
-    constructor RightDisjunct : Formula * Derivation -> Derivation
-    constructor Cases : Derivation * Derivation * Derivation -> Derivation
-    constructor Implication : Formula * Derivation -> Derivation
-    constructor Apply : Derivation * Derivation -> Derivation
-    constructor Negation : Formula * Derivation -> Derivation
-    constructor Contradiction : Derivation * Derivation -> Derivation
-    constructor Reductio : Formula * Derivation -> Derivation
-    constructor Generalize : Derivation -> Derivation
-    constructor Specialize : Derivation * FirstOrder.Term -> Derivation
-    constructor Pack : Formula * FirstOrder.Term * Derivation -> Derivation
-    constructor Unpack : Derivation * Derivation -> Derivation
-    constructor Reflexivity : FirstOrder.Term -> Derivation
-    constructor Replace : Formula * Derivation * Derivation -> Derivation
+#! A natural deduction, a term of the sort `FirstOrder.Derivation`.
+export family Proof : Type = FirstOrder.Derivation
 
-export family Proof : Type = Derivation
+#! First-order natural deduction at a world: `infer(N, P)` asks for the conclusion of `P` with the
+#! parameters `0, ..., N - 1`, and `has(N, P, A)` says that `P` proves `A`.
+export deduction ND[W = std.semiring.Boolean] : Domain -> Domain
+    constructor infer : Int * FirstOrder.Derivation -> Item
+    constructor has : Int * FirstOrder.Derivation * FirstOrder.Formula -> Item
+    constructor assumed : FirstOrder.Derivation * FirstOrder.Formula -> Item
+    constructor root : Int * FirstOrder.Derivation -> Item
+    constructor answer : FirstOrder.Formula -> Item
+    rule read_answer : root(N, P), has(N, P, A) |- answer(A)
+    rule hypothesis : infer(N, Hypothesis(I)), assumed(Hypothesis(I), A) |- has(N, Hypothesis(I), A)
+    rule assumption : infer(N, Opened(A)) |- has(N, Opened(A), A)
+    rule truth : infer(N, TruthIntro) |- has(N, TruthIntro, Truth)
+    rule explosion_open[A : FirstOrder.Formula[N]] : infer(N, Explosion(A, P)) |- infer(N, P)
+    rule explosion[A : FirstOrder.Formula[N]] : infer(N, Explosion(A, P)), has(N, P, Falsity) |- has(N, Explosion(A, P), A)
+    rule conjunction_open_left : infer(N, Conjunction(P, Q)) |- infer(N, P)
+    rule conjunction_open_right : infer(N, Conjunction(P, Q)) |- infer(N, Q)
+    rule conjunction : infer(N, Conjunction(P, Q)), has(N, P, A), has(N, Q, B) |- has(N, Conjunction(P, Q), Conjoin(A, B))
+    rule left_conjunct_open : infer(N, LeftConjunct(P)) |- infer(N, P)
+    rule left_conjunct : infer(N, LeftConjunct(P)), has(N, P, Conjoin(A, B)) |- has(N, LeftConjunct(P), A)
+    rule right_conjunct_open : infer(N, RightConjunct(P)) |- infer(N, P)
+    rule right_conjunct : infer(N, RightConjunct(P)), has(N, P, Conjoin(A, B)) |- has(N, RightConjunct(P), B)
+    rule left_disjunct_open[B : FirstOrder.Formula[N]] : infer(N, LeftDisjunct(P, B)) |- infer(N, P)
+    rule left_disjunct[B : FirstOrder.Formula[N]] : infer(N, LeftDisjunct(P, B)), has(N, P, A) |- has(N, LeftDisjunct(P, B), Disjoin(A, B))
+    rule right_disjunct_open[A : FirstOrder.Formula[N]] : infer(N, RightDisjunct(A, Q)) |- infer(N, Q)
+    rule right_disjunct[A : FirstOrder.Formula[N]] : infer(N, RightDisjunct(A, Q)), has(N, Q, B) |- has(N, RightDisjunct(A, Q), Disjoin(A, B))
+    rule cases_open : infer(N, Cases(S, p. P[p], q. Q[q])) |- infer(N, S)
+    rule cases_open_left : infer(N, Cases(S, p. P[p], q. Q[q])), has(N, S, Disjoin(A, B)) |- infer(N, P[Opened(A)])
+    rule cases_open_right : infer(N, Cases(S, p. P[p], q. Q[q])), has(N, S, Disjoin(A, B)) |- infer(N, Q[Opened(B)])
+    rule cases : infer(N, Cases(S, p. P[p], q. Q[q])), has(N, S, Disjoin(A, B)), has(N, P[Opened(A)], C), has(N, Q[Opened(B)], C) |- has(N, Cases(S, p. P[p], q. Q[q]), C)
+    rule implication_open[A : FirstOrder.Formula[N]] : infer(N, Implication(A, h. P[h])) |- infer(N, P[Opened(A)])
+    rule implication[A : FirstOrder.Formula[N]] : infer(N, Implication(A, h. P[h])), has(N, P[Opened(A)], B) |- has(N, Implication(A, h. P[h]), Implies(A, B))
+    rule apply_open_major : infer(N, Apply(P, Q)) |- infer(N, P)
+    rule apply_open_minor : infer(N, Apply(P, Q)) |- infer(N, Q)
+    rule apply : infer(N, Apply(P, Q)), has(N, P, Implies(A, B)), has(N, Q, A) |- has(N, Apply(P, Q), B)
+    rule negation_open[A : FirstOrder.Formula[N]] : infer(N, Negation(A, h. P[h])) |- infer(N, P[Opened(A)])
+    rule negation[A : FirstOrder.Formula[N]] : infer(N, Negation(A, h. P[h])), has(N, P[Opened(A)], Falsity) |- has(N, Negation(A, h. P[h]), Negate(A))
+    rule contradiction_open_major : infer(N, Contradiction(P, Q)) |- infer(N, P)
+    rule contradiction_open_minor : infer(N, Contradiction(P, Q)) |- infer(N, Q)
+    rule contradiction : infer(N, Contradiction(P, Q)), has(N, P, Negate(A)), has(N, Q, A) |- has(N, Contradiction(P, Q), Falsity)
+    rule reductio_open[A : FirstOrder.Formula[N]] : infer(N, Reductio(A, h. P[h])) |- infer(N, P[Opened(Negate(A))])
+    rule reductio[A : FirstOrder.Formula[N]] : infer(N, Reductio(A, h. P[h])), has(N, P[Opened(Negate(A))], Falsity) |- has(N, Reductio(A, h. P[h]), A)
+    rule generalize_open : infer(N, Generalize(x. P[x])) |- infer(N + 1, P[FirstOrder.Term.var(N)])
+    rule generalize : infer(N, Generalize(x. P[x])), has(N + 1, P[FirstOrder.Term.var(N)], M[FirstOrder.Term.var(N)]) |- has(N, Generalize(x. P[x]), Forall(x. M[x]))
+    rule specialize_open[T : FirstOrder.Term[N]] : infer(N, Specialize(P, T)) |- infer(N, P)
+    rule specialize[T : FirstOrder.Term[N]] : infer(N, Specialize(P, T)), has(N, P, Forall(x. M[x])) |- has(N, Specialize(P, T), M[T])
+    rule pack_open[M : FirstOrder.Formula[N], T : FirstOrder.Term[N]] : infer(N, Pack(x. M[x], T, P)) |- infer(N, P)
+    rule pack[M : FirstOrder.Formula[N], T : FirstOrder.Term[N]] : infer(N, Pack(x. M[x], T, P)), has(N, P, M[T]) |- has(N, Pack(x. M[x], T, P), Exists(x. M[x]))
+    rule unpack_open : infer(N, Unpack(E, x h. P[x, h])) |- infer(N, E)
+    rule unpack_body_open : infer(N, Unpack(E, x h. P[x, h])), has(N, E, Exists(x. M[x])) |- infer(N + 1, P[FirstOrder.Term.var(N), Opened(M[FirstOrder.Term.var(N)])])
+    rule unpack[C : FirstOrder.Formula[N]] : infer(N, Unpack(E, x h. P[x, h])), has(N, E, Exists(x. M[x])), has(N + 1, P[FirstOrder.Term.var(N), Opened(M[FirstOrder.Term.var(N)])], C) |- has(N, Unpack(E, x h. P[x, h]), C)
+    rule reflexivity[T : FirstOrder.Term[N]] : infer(N, Reflexivity(T)) |- has(N, Reflexivity(T), Equal(T, T))
+    rule replace_open_equation[M : FirstOrder.Formula[N]] : infer(N, Replace(x. M[x], E, P)) |- infer(N, E)
+    rule replace_open[M : FirstOrder.Formula[N]] : infer(N, Replace(x. M[x], E, P)) |- infer(N, P)
+    rule replace[M : FirstOrder.Formula[N]] : infer(N, Replace(x. M[x], E, P)), has(N, E, Equal(S, T)), has(N, P, M[S]) |- has(N, Replace(x. M[x], E, P), M[T])
+
+# A term or formula as the check, at a binding depth, that its variables are bound.
+family Scope : Type = Int -> Bool !{}
 
 define term_scoped(t : FirstOrder.Term, depth : Int) : Bool !{} =
-    case t
-        FirstOrder.Term.var(i) =>
-            return i >= 0 && i < depth
-        Function(_, terms) =>
-            arguments_scoped(terms, depth)
+    let check <- FirstOrder.Term.fold[Scope](function, variable, t)
+    check(depth)
+where
+    define function(name : String, terms : FirstOrder.Arguments) : Scope !{} =
+        return at
+    where
+        define at(d : Int) : Bool !{} =
+            arguments_scoped(terms, d)
+    define variable(i : Int) : Scope !{} =
+        return at
+    where
+        define at(d : Int) : Bool !{} =
+            return i >= 0 && i < d
 
 define arguments_scoped(terms : FirstOrder.Arguments, depth : Int) : Bool !{} =
-    case terms
-        NoArguments =>
+    let check <- FirstOrder.Arguments.fold[Scope](none, more, terms)
+    check(depth)
+where
+    define none() : Scope !{} =
+        return any
+    where
+        define any(d : Int) : Bool !{} =
             return true
-        Argument(t, rest) =>
-            let first <- term_scoped(t, depth)
-            let tail <- arguments_scoped(rest, depth)
+    define more(t : FirstOrder.Term, rest : Scope) : Scope !{} =
+        return at
+    where
+        define at(d : Int) : Bool !{} =
+            let first <- term_scoped(t, d)
+            let tail <- rest(d)
             return first && tail
-
-# A formula as the check, at a binding depth, that its variables are bound.
-family Scope : Type = Int -> Bool !{}
 
 define scoped(f : Formula, depth : Int) : Bool !{} =
     let check <- FirstOrder.Formula.fold[Scope](predicate, equal, constant, constant, same, both, both, both, binder, binder, f)
@@ -105,11 +159,36 @@ where
         define at(d : Int) : Bool !{} =
             body(d + 1)
 
-define weaken(context : Context) : Context !{} =
-    D.List.map[Formula, Formula](lifted, context)
+#! Whether `p` is free of `Opened`, the deduction's own name for a discharged hypothesis.
+define without_assumed(p : Proof) : Bool !{} =
+    FirstOrder.Derivation.fold[Bool](no, named, yes, formula_then, both, same, same, then_formula, formula_then, three, formula_then, both, formula_then, both, formula_then, same, then_term, formula_term_then, both, term, formula_both, variable, p)
 where
-    define lifted(a : Formula) : Formula !{} =
-        FirstOrder.Formula.shift(a, 0, 1)
+    define no(a : Formula) : Bool !{} =
+        return false
+    define yes() : Bool !{} =
+        return true
+    define named(i : Int) : Bool !{} =
+        return true
+    define same(x : Bool) : Bool !{} =
+        return x
+    define both(x : Bool, y : Bool) : Bool !{} =
+        return x && y
+    define three(x : Bool, y : Bool, z : Bool) : Bool !{} =
+        return x && y && z
+    define formula_then(a : Formula, x : Bool) : Bool !{} =
+        return x
+    define then_formula(x : Bool, a : Formula) : Bool !{} =
+        return x
+    define then_term(x : Bool, t : FirstOrder.Term) : Bool !{} =
+        return x
+    define formula_term_then(a : Formula, t : FirstOrder.Term, x : Bool) : Bool !{} =
+        return x
+    define term(t : FirstOrder.Term) : Bool !{} =
+        return true
+    define formula_both(a : Formula, x : Bool, y : Bool) : Bool !{} =
+        return x && y
+    define variable(i : Int) : Bool !{} =
+        return true
 
 define same_result(found : D.Option[Formula], expected : Formula) : Bool !{} =
     case found
@@ -118,180 +197,32 @@ define same_result(found : D.Option[Formula], expected : Formula) : Bool !{} =
         D.None =>
             return false
 
-define derive(context : Context, proof : Proof, depth : Int) : D.Option[Formula] !{} =
-    case proof
-        Hypothesis(i) =>
-            if i < 0 then
-                return D.None
-            else
-                D.nth[Formula](context, i)
-        TruthIntro =>
-            return D.Some(Truth)
-        Explosion(a, child) =>
-            from_false(context, child, a)
-        Conjunction(left, right) =>
-            let x <- derive(context, left, depth)
-            let y <- derive(context, right, depth)
-            case (x, y)
-                (D.Some(a), D.Some(b)) =>
-                    return D.Some(Conjoin(a, b))
-                _ =>
-                    return D.None
-        LeftConjunct(child) =>
-            let found <- derive(context, child, depth)
-            case found
-                D.Some(Conjoin(a, _)) =>
-                    return D.Some(a)
-                _ =>
-                    return D.None
-        RightConjunct(child) =>
-            let found <- derive(context, child, depth)
-            case found
-                D.Some(Conjoin(_, b)) =>
-                    return D.Some(b)
-                _ =>
-                    return D.None
-        LeftDisjunct(child, b) =>
-            let ok <- scoped(b, depth)
-            let found <- derive(context, child, depth)
-            case (ok, found)
-                (true, D.Some(a)) =>
-                    return D.Some(Disjoin(a, b))
-                _ =>
-                    return D.None
-        RightDisjunct(a, child) =>
-            let ok <- scoped(a, depth)
-            let found <- derive(context, child, depth)
-            case (ok, found)
-                (true, D.Some(b)) =>
-                    return D.Some(Disjoin(a, b))
-                _ =>
-                    return D.None
-        Cases(choice, left, right) =>
-            let found <- derive(context, choice, depth)
-            case found
-                D.Some(Disjoin(a, b)) =>
-                    let left_goal <- derive(D.Cons(a, context), left, depth)
-                    let right_goal <- derive(D.Cons(b, context), right, depth)
-                    case left_goal
-                        D.Some(goal) =>
-                            let same <- same_result(right_goal, goal)
-                            if same then
-                                return left_goal
-                            else
-                                return D.None
-                        D.None =>
-                            return D.None
-                _ =>
-                    return D.None
-        Implication(a, child) =>
-            let ok <- scoped(a, depth)
-            if ok then
-                let found <- derive(D.Cons(a, context), child, depth)
-                case found
-                    D.Some(b) =>
-                        return D.Some(Implies(a, b))
-                    D.None =>
-                        return D.None
-            else
-                return D.None
-        Apply(operator, argument) =>
-            let found <- derive(context, operator, depth)
-            case found
-                D.Some(Implies(a, b)) =>
-                    require(context, argument, a, b)
-                _ =>
-                    return D.None
-        Negation(a, child) =>
-            from_false(D.Cons(a, context), child, Negate(a))
-        Contradiction(negative, positive) =>
-            let found <- derive(context, negative, depth)
-            case found
-                D.Some(Negate(a)) =>
-                    require(context, positive, a, Falsity)
-                _ =>
-                    return D.None
-        Reductio(a, child) =>
-            from_false(D.Cons(Negate(a), context), child, a)
-        Generalize(child) =>
-            let raised <- weaken(context)
-            let found <- derive(raised, child, depth + 1)
-            case found
-                D.Some(body) =>
-                    return D.Some(Forall(body))
-                D.None =>
-                    return D.None
-        Specialize(child, witness) =>
-            let ok <- term_scoped(witness, depth)
-            let found <- derive(context, child, depth)
-            case (ok, found)
-                (true, D.Some(Forall(body))) =>
-                    let opened <- FirstOrder.Formula.instantiate.Term(body, witness)
-                    return D.Some(opened)
-                _ =>
-                    return D.None
-        Pack(body, witness, child) =>
-            let ok <- term_scoped(witness, depth)
-            let body_ok <- scoped(body, depth + 1)
-            if ok && body_ok then
-                let opened <- FirstOrder.Formula.instantiate.Term(body, witness)
-                require(context, child, opened, Exists(body))
-            else
-                return D.None
-        Unpack(existential, child) =>
-            let found <- derive(context, existential, depth)
-            case found
-                D.Some(Exists(body)) =>
-                    let raised <- weaken(context)
-                    let result <- derive(D.Cons(body, raised), child, depth + 1)
-                    case result
-                        D.Some(goal) =>
-                            let escapes <- FirstOrder.Formula.occurs(goal, 0)
-                            if escapes then
-                                return D.None
-                            else
-                                let lowered <- FirstOrder.Formula.shift(goal, 1, -1)
-                                return D.Some(lowered)
-                        D.None =>
-                            return D.None
-                _ =>
-                    return D.None
-        Reflexivity(t) =>
-            let ok <- term_scoped(t, depth)
-            if ok then
-                return D.Some(Equal(t, t))
-            else
-                return D.None
-        Replace(body, equality, child) =>
-            let valid <- scoped(body, depth + 1)
-            let found <- derive(context, equality, depth)
-            case (valid, found)
-                (true, D.Some(Equal(left, right))) =>
-                    let before <- FirstOrder.Formula.instantiate.Term(body, left)
-                    let after <- FirstOrder.Formula.instantiate.Term(body, right)
-                    require(context, child, before, after)
-                _ =>
-                    return D.None
+define facts(assumptions : Context, proof : Proof, parameters : Int) : ND.WeightedItems !{} =
+    let count <- D.length[Formula](assumptions)
+    let indices <- D.range(0, count)
+    let numbered <- D.zip[Int, Formula](indices, assumptions)
+    let start = ND.weighted_cons(ND.infer(parameters, proof), true, ND.weighted_cons(ND.root(parameters, proof), true, ND.weighted_nil))
+    D.fold_left[Int * Formula, ND.WeightedItems](add, start, numbered)
 where
-    define require(assumptions : Context, child : Proof, needed : Formula, result : Formula) : D.Option[Formula] !{} =
-        let found <- derive(assumptions, child, depth)
-        let ok <- same_result(found, needed)
-        if ok then
-            return D.Some(result)
-        else
-            return D.None
+    define add(items : ND.WeightedItems, entry : Int * Formula) : ND.WeightedItems !{} =
+        let (i, a) = entry
+        return ND.weighted_cons(ND.assumed(Hypothesis(i), a), true, items)
 
-    define from_false(assumptions : Context, child : Proof, result : Formula) : D.Option[Formula] !{} =
-        let ok <- scoped(result, depth)
-        if ok then
-            require(assumptions, child, Falsity, result)
-        else
-            return D.None
+# The first formula of an item answer(A) the closure holds.
+define collect(rows : ND.WeightedItems) : D.Option[Formula] !{} =
+    ND.WeightedItems.fold[D.Option[Formula]](u -> D.None, cell, rows)
+where
+    define cell(row : ND.Item * Bool * D.Option[Formula]) : D.Option[Formula] !{} =
+        case row
+            (ND.answer(a), true, _) =>
+                return D.Some(a)
+            (_, _, rest) =>
+                return rest
 ```
 
 ## Checking a conclusion
 
-The fence below gives the three exported entry points, all with the empty effect row. `infer(assumptions, proof, parameters)` returns `Some` of the inferred conclusion. It returns `None` when `parameters` is negative, when an assumption is out of scope for that number of parameters, or when some step of the proof is not an instance of its rule. `check(assumptions, proof, goal, parameters)` is true exactly when `infer` succeeds with a formula syntactically equal to `goal`. Since bound variables are indices, syntactic equality identifies formulas that differ only in the names of their bound variables.
+The fence below gives the three exported entry points, all with the empty effect row. `infer(assumptions, proof, parameters)` gives the deduction the item `infer(parameters, proof)` and one fact `assumed(Hypothesis(i), a)` for each entry of the list, and it reads the conclusion of the root from the item `answer(A)`. It returns `None` when `parameters` is negative, when an assumption is out of scope for that number of parameters, when the derivation contains `Opened`, or when no rule gives the root a conclusion. `check(assumptions, proof, goal, parameters)` is true exactly when `infer` succeeds with a formula syntactically equal to `goal`. Since bound variables are indices, syntactic equality identifies formulas that differ only in the names of their bound variables.
 
 The module `ClosedProofs` implements the [proof signature](https://github.com/quivers-dev/logics/blob/23fa62b426046d4a0fefb150a1d25ff2b2b5e632/packages/logic/src/logic/judgments.qvr.md) `logic.judgments.Proofs` for judgments without free term parameters, that is with `parameters` fixed at zero.
 
@@ -300,8 +231,11 @@ Checking is by computation, and the type checker establishes only that the entry
 ```qvr
 export define infer(assumptions : Context, proof : Proof, parameters : Int) : D.Option[Formula] !{} =
     let context_ok <- D.all[Formula](valid, assumptions)
-    if parameters >= 0 && context_ok then
-        derive(assumptions, proof, parameters)
+    let proof_ok <- without_assumed(proof)
+    if parameters >= 0 && context_ok && proof_ok then
+        let given <- facts(assumptions, proof, parameters)
+        let rows <- ND.closure(given)
+        collect(rows)
     else
         return D.None
 where
@@ -315,7 +249,7 @@ export define check(assumptions : Context, proof : Proof, goal : Formula, parame
 export module ClosedProofs : J.Proofs
     export family Formula : Type = FirstOrder.Formula
     export family Context : Type = D.List[Formula]
-    export family Proof : Type = Derivation
+    export family Proof : Type = FirstOrder.Derivation
 
     export define same_formula(a : Formula, b : Formula) : Bool !{} =
         FirstOrder.Formula.eq(a, b)
@@ -323,6 +257,122 @@ export module ClosedProofs : J.Proofs
     export define check(assumptions : Context, proof : Proof, goal : Formula) : Bool !{} =
         let found <- infer(assumptions, proof, 0)
         same_result(found, goal)
+```
+
+## Tests
+
+The first test below gives each propositional rule an instance that the checker accepts and a near miss that it refuses: a hypothesis past the end of the list, a conclusion of the wrong form, a hypothesis read at the wrong type, branches of `Cases` that disagree, `Reductio` without the doubly negated assumption, and a derivation that contains `Opened`. Its last six items supply a formula out of scope to `Explosion`, `LeftDisjunct`, `RightDisjunct`, `Implication`, `Negation` and `Reductio` inside a derivation that is otherwise in scope, so that each rule's own scope condition is what refuses it.
+
+The second test does the same for the quantifier and equality rules: a parameter out of scope as an assumption, a witness, a reflexive term or a discharged formula, a witness that does not match, an existential whose body escapes `Unpack`, an equation that `Replace` cannot use, and a `Specialize` and a `Pack` whose witness is out of scope inside a derivation otherwise in scope. The second item is expected to be false: from the assumption $p(c)$ for a parameter $c$, `Generalize` derives $\forall x\, p(c)$ and not $\forall x\, p(x)$.
+
+```qvr
+define fails(assumptions : Context, proof : Proof, parameters : Int) : Bool !{} =
+    let found <- infer(assumptions, proof, parameters)
+    let some <- D.is_some[Formula](found)
+    return not some
+
+define p(t : FirstOrder.Term) : Formula !{} =
+    return Predicate("p", Argument(t, NoArguments))
+
+define list1(a : Formula) : Context !{} =
+    return D.Cons(a, D.Nil)
+
+define list2(a : Formula, b : Formula) : Context !{} =
+    return D.Cons(a, D.Cons(b, D.Nil))
+
+define propositional() : Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool !{} =
+    let a = Function("a", NoArguments)
+    let b = Function("b", NoArguments)
+    let pa <- p(a)
+    let pb <- p(b)
+    let h0 = Hypothesis(0)
+    let h1 = Hypothesis(1)
+    let both <- list2(pa, pb)
+    let only_a <- list1(pa)
+    let bottom <- list1(Falsity)
+    let either <- list1(Disjoin(pa, pa))
+    let mixed <- list1(Disjoin(pa, pb))
+    let rule <- list2(Implies(pa, pb), pa)
+    let refuting <- list2(Negate(pa), pa)
+    let negated <- list1(Negate(pa))
+    let doubly <- list1(Negate(Negate(pa)))
+    let r1 <- check(only_a, h0, pa, 0)
+    let r2 <- fails(only_a, h1, 0)
+    let r3 <- check(D.Nil, [| TruthIntro |], Truth, 0)
+    let r4 <- check(bottom, [| Explosion($pb, $h0) |], pb, 0)
+    let r5 <- fails(D.Nil, [| Explosion($pb, TruthIntro) |], 0)
+    let r6 <- check(both, [| Conjunction($h0, $h1) |], Conjoin(pa, pb), 0)
+    let r7 <- check(both, [| LeftConjunct(Conjunction($h0, $h1)) |], pa, 0)
+    let r8 <- check(both, [| RightConjunct(Conjunction($h0, $h1)) |], pb, 0)
+    let r9 <- fails(both, [| RightConjunct($h0) |], 0)
+    let r10 <- check(only_a, [| LeftDisjunct($h0, $pb) |], Disjoin(pa, pb), 0)
+    let r11 <- check(only_a, [| RightDisjunct($pb, $h0) |], Disjoin(pb, pa), 0)
+    let r12 <- check(either, [| Cases($h0, h. h, g. g) |], pa, 0)
+    let r13 <- fails(mixed, [| Cases($h0, h. h, g. g) |], 0)
+    let r14 <- check(D.Nil, [| Implication($pa, h. h) |], Implies(pa, pa), 0)
+    let r15 <- check(rule, [| Apply($h0, $h1) |], pb, 0)
+    let r16 <- fails(rule, [| Apply($h1, $h0) |], 0)
+    let r17 <- check(refuting, [| Contradiction($h0, $h1) |], Falsity, 0)
+    let r18 <- check(negated, [| Negation($pa, h. Contradiction($h0, h)) |], Negate(pa), 0)
+    let r19 <- check(doubly, [| Reductio($pa, h. Contradiction($h0, h)) |], pa, 0)
+    let r20 <- fails(negated, [| Reductio($pa, h. Contradiction($h0, h)) |], 0)
+    let r21 <- fails(D.Nil, Opened(Truth), 0)
+    let far = FirstOrder.Term.var(5)
+    let bad <- p(far)
+    let r24 <- fails(bottom, [| Conjunction($h0, Explosion($bad, $h0)) |], 0)
+    let r25 <- fails(only_a, [| Conjunction($h0, LeftDisjunct($h0, $bad)) |], 0)
+    let r26 <- fails(only_a, [| Conjunction($h0, RightDisjunct($bad, $h0)) |], 0)
+    let r27 <- fails(D.Nil, [| Conjunction(TruthIntro, Implication($bad, h. TruthIntro)) |], 0)
+    let r28 <- fails(bottom, [| Conjunction($h0, Negation($bad, h. $h0)) |], 0)
+    let r29 <- fails(bottom, [| Conjunction($h0, Reductio($bad, h. $h0)) |], 0)
+    let r22 <- check(D.Nil, [| Implication($pa, h. TruthIntro) |], Implies(pa, Truth), 0)
+    let r23 <- fails(D.Nil, [| Negation($pa, h. h) |], 0)
+    return (r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27, r28, r29)
+
+define quantified() : Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool !{} =
+    let a = Function("a", NoArguments)
+    let b = Function("b", NoArguments)
+    let c = FirstOrder.Term.var(0)
+    let pa <- p(a)
+    let pb <- p(b)
+    let pc <- p(c)
+    let raised <- p(FirstOrder.Term.var(1))
+    let h0 = Hypothesis(0)
+    let h1 = Hypothesis(1)
+    let all = Forall(pc)
+    let some = Exists(pc)
+    let q = Predicate("q", NoArguments)
+    let on_c <- list1(pc)
+    let every <- list1(all)
+    let one <- list1(some)
+    let rule = Forall(Implies(pc, q))
+    let unpacking <- list2(some, rule)
+    let grounded <- list1(pa)
+    let equation <- list2(Equal(a, b), pa)
+    let s2 <- fails(on_c, [| Generalize(x. $h0) |], 0)
+    let s3 <- check(on_c, [| Generalize(x. $h0) |], Forall(pc), 1)
+    let s5 <- check(every, [| Specialize($h0, $a) |], pa, 0)
+    let s6 <- fails(every, [| Specialize($h0, $c) |], 0)
+    let s7 <- check(grounded, [| Pack(x. Predicate("p", Argument(x, NoArguments)), $a, $h0) |], some, 0)
+    let s8 <- fails(grounded, [| Pack(x. Predicate("p", Argument(x, NoArguments)), $b, $h0) |], 0)
+    let s9 <- check(one, [| Unpack($h0, x h. TruthIntro) |], Truth, 0)
+    let s10 <- fails(one, [| Unpack($h0, x h. h) |], 0)
+    let s12 <- check(D.Nil, [| Reflexivity($a) |], Equal(a, a), 0)
+    let s13 <- fails(D.Nil, [| Reflexivity($c) |], 0)
+    let s14 <- check(equation, [| Replace(x. Predicate("p", Argument(x, NoArguments)), $h0, $h1) |], pb, 0)
+    let s15 <- fails(equation, [| Replace(x. Predicate("p", Argument(x, NoArguments)), $h1, $h1) |], 0)
+    let s16 <- fails(D.Nil, [| Implication($pc, h. h) |], 0)
+    let s17 <- fails(on_c, Hypothesis(0), 0)
+    let s18 <- fails(every, [| Conjunction($h0, Specialize($h0, $c)) |], 0)
+    let far = FirstOrder.Term.var(5)
+    let s19 <- fails(grounded, [| Conjunction($h0, Pack(x. $pa, $far, $h0)) |], 0)
+    return (s2, s3, s5, s6, s7, s8, s9, s10, s12, s13, s14, s15, s16, s17, s18, s19)
+
+test "propositional rules accept their instances and refuse near misses" =
+    expect propositional() == (true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true)
+
+test "quantifier and equality rules keep scope and the eigenvariable condition" =
+    expect quantified() == (true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true)
 ```
 
 ## References

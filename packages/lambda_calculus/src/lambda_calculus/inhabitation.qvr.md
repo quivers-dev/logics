@@ -1,182 +1,554 @@
 ---
-title: "Inhabitation by uniform proof search"
-description: "A decision procedure for whether a type is inhabited in a context, which returns a Church term of the type when there is one."
+title: "Inhabitation by contraction-free sequents"
+description: "A decision procedure for whether a type is inhabited in a context, stated as a contraction-free sequent calculus whose proofs are read as Church terms."
 ---
 
-The inhabitation problem asks for a term of type $A$ in a context $\Gamma$, if there is one. Read as a logic, $\Gamma \vdash A$ holds when some term has type $A$ in $\Gamma$. `inhabit` searches for a Church term by *uniform proofs* in the sense of [Miller, Nadathur, Pfenning and Scedrov (1991)](https://doi.org/10.1016/0168-0072(91)90068-W). A goal $A \to B$ is proved by a binder, $A \times B$ by a pair and $\mathbf{1}$ by $\star$. An atomic goal, which is a base type or a type variable, is proved by a hypothesis followed by a *spine* of eliminations (applications to proved arguments, and projections) that ends in the goal. Uniform proofs are complete for the intuitionistic logic of $\to$, $\times$ and $\mathbf{1}$.
+The inhabitation problem asks for a term of type $A$ in a context $\Gamma$, if there is one. Read as a logic, $\Gamma \vdash A$ holds when some term has type $A$ in $\Gamma$, and a term found is a proof of it. We state the search as a deduction whose items are sequents and read each proof the deduction finds as a Church term.
 
-A branch of the search that meets a goal it is already pursuing, in a context with the same set of types, is abandoned. This loses no proof, since a shortest proof never repeats a judgment along a branch: the proof of the lower occurrence could replace that of the upper one. Every type in a context or goal on a branch is a subformula of the judgment searched, so there are finitely many such judgments. Each call adds one of them to the branch, and so the number not yet on it decreases. The search thus terminates, and it decides inhabitation.
+A sequent calculus for intuitionistic logic with the usual left rule for implication keeps the implication in the premise, so a goal-directed search can meet the same sequent again on a branch and needs a loop check to stop. The contraction-free calculus G4ip of [Dyckhoff (1992)](https://doi.org/10.2307/2275431) splits that rule by the shape of the implication's antecedent. Each premise of each rule is then smaller than the conclusion in a well-founded order on multisets of formulas, so the sequents reachable from a query are finite in number and a deduction over them has a finite closure. Search over that closure decides inhabitation without a loop check, and a refutation is the closure without the goal.
 
-`inhabit(ctx, goal, seen)` takes a context, innermost first, a goal, and the judgments already on the branch, for which a caller passes the empty list. It returns `Found(t)`, where `t` is a term with every binder annotated, or `Empty`. For an atomic goal it tries the hypotheses from the innermost outward and returns the first term it finds.
+Contexts are multisets, and we take them so with the associativity and exchange of a [view](https://quivers.dev/reference/qvr/composable-deductions/) onto the deduction. A context is written `with(f(a), rest)`, with `nil` for the empty context. The laws relate the contexts that differ only in the order or bracketing of their hypotheses, so a rule that names one hypothesis of a context matches it wherever it occurs.
 
-The search is a recursion over goals and the spines of hypotheses, and it returns the term it finds. A QVR deduction over judgments $\Gamma \vdash A$ would derive the same items. But the items of such a deduction are the judgments reachable from a goal that is known only at run time, and recovering a Church term from a derivation needs a proof witness for each rule without premises, such as the rule for $\mathbf{1}$. We thus state the search as a recursion. `member_type`, `subset` and `repeated` are defined with the standard library's `any` and `all`.
+## The rules
+
+The calculus has the right rules for the three connectives, an axiom for an atomic goal, the left rules for a product and for the unit, and four left rules for an implication, one for each shape of its antecedent. With $p$ an atom (a base type or a type variable),
+
+$$
+\frac{\Gamma, p, B \vdash C}{\Gamma, p, p \to B \vdash C}
+\qquad
+\frac{\Gamma, A \to (B \to D) \vdash C}{\Gamma, (A \times B) \to D \vdash C}
+\qquad
+\frac{\Gamma, D \vdash C}{\Gamma, \mathbf{1} \to D \vdash C}
+\qquad
+\frac{\Gamma, B \to D \vdash A \to B \qquad \Gamma, D \vdash C}{\Gamma, (A \to B) \to D \vdash C}.
+$$
+
+Search is goal directed. An item `need(G, C)` asks for the sequent $G \vdash C$, and `done(G, C)` records that it is proved. Each rule with premises is stated twice: an *opening* rule asks for each premise of the rule once its conclusion is asked for, and the rule proper concludes `done` from the question and the proved premises. The deduction thus derives only the sequents that a proof of the query could use.
+
+The block below declares the theory of contexts, the rules as the deduction signature `Sequents`, the view `multisets` that takes contexts modulo the laws, and the deduction `G4ip`.
 
 ```qvr
+import std.semiring
 import std.data as D
 import lambda_calculus.syntax as S
 import lambda_calculus.checking as C
 open S
 
-#! The outcome of proof search: a Church term, or none.
+object Domain : FinSet 1
+
+#! The structure of a context: an associative and commutative pairing.
+export theory Contexts
+    sorts Side
+    operations
+        with : Side, Side -> Side
+    equations
+        associate : with(with(x, y), z) = with(x, with(y, z))
+        exchange : with(x, y) = with(y, x)
+
+#! The rules of G4ip for arrows, products and the unit, stated goal directed.
+export deduction signature Sequents
+    atoms need, done, nil
+    constructor f : S.Lambda.Type -> Item
+    constructor with : Item * Item -> Item
+    rule arrow_open : need(G, S.Arrow(A, B)) |- need(with(f(A), G), B)
+    rule arrow : need(G, S.Arrow(A, B)), done(with(f(A), G), B) |- done(G, S.Arrow(A, B))
+    rule product_open_left : need(G, S.Product(A, B)) |- need(G, A)
+    rule product_open_right : need(G, S.Product(A, B)) |- need(G, B)
+    rule product : need(G, S.Product(A, B)), done(G, A), done(G, B) |- done(G, S.Product(A, B))
+    rule unit : need(G, S.Unit) |- done(G, S.Unit)
+    rule base_axiom : need(with(f(S.Base(P)), G), S.Base(P)) |- done(with(f(S.Base(P)), G), S.Base(P))
+    rule var_axiom : need(with(f(S.Var(P)), G), S.Var(P)) |- done(with(f(S.Var(P)), G), S.Var(P))
+    rule pair_left_open : need(with(f(S.Product(A, B)), G), C) |- need(with(f(A), with(f(B), G)), C)
+    rule pair_left : need(with(f(S.Product(A, B)), G), C), done(with(f(A), with(f(B), G)), C) |- done(with(f(S.Product(A, B)), G), C)
+    rule unit_left_open : need(with(f(S.Unit), G), C) |- need(G, C)
+    rule unit_left : need(with(f(S.Unit), G), C), done(G, C) |- done(with(f(S.Unit), G), C)
+    rule base_apply_open : need(with(f(S.Base(P)), with(f(S.Arrow(S.Base(P), B)), G)), C) |- need(with(f(S.Base(P)), with(f(B), G)), C)
+    rule base_apply : need(with(f(S.Base(P)), with(f(S.Arrow(S.Base(P), B)), G)), C), done(with(f(S.Base(P)), with(f(B), G)), C) |- done(with(f(S.Base(P)), with(f(S.Arrow(S.Base(P), B)), G)), C)
+    rule var_apply_open : need(with(f(S.Var(P)), with(f(S.Arrow(S.Var(P), B)), G)), C) |- need(with(f(S.Var(P)), with(f(B), G)), C)
+    rule var_apply : need(with(f(S.Var(P)), with(f(S.Arrow(S.Var(P), B)), G)), C), done(with(f(S.Var(P)), with(f(B), G)), C) |- done(with(f(S.Var(P)), with(f(S.Arrow(S.Var(P), B)), G)), C)
+    rule curry_open : need(with(f(S.Arrow(S.Product(A, B), D)), G), C) |- need(with(f(S.Arrow(A, S.Arrow(B, D))), G), C)
+    rule curry : need(with(f(S.Arrow(S.Product(A, B), D)), G), C), done(with(f(S.Arrow(A, S.Arrow(B, D))), G), C) |- done(with(f(S.Arrow(S.Product(A, B), D)), G), C)
+    rule unit_apply_open : need(with(f(S.Arrow(S.Unit, D)), G), C) |- need(with(f(D), G), C)
+    rule unit_apply : need(with(f(S.Arrow(S.Unit, D)), G), C), done(with(f(D), G), C) |- done(with(f(S.Arrow(S.Unit, D)), G), C)
+    rule nested_open_argument : need(with(f(S.Arrow(S.Arrow(A, B), D)), G), C) |- need(with(f(S.Arrow(B, D)), G), S.Arrow(A, B))
+    rule nested_open_rest : need(with(f(S.Arrow(S.Arrow(A, B), D)), G), C) |- need(with(f(D), G), C)
+    rule nested : need(with(f(S.Arrow(S.Arrow(A, B), D)), G), C), done(with(f(S.Arrow(B, D)), G), S.Arrow(A, B)), done(with(f(D), G), C) |- done(with(f(S.Arrow(S.Arrow(A, B), D)), G), C)
+
+#! Contexts as multisets of hypotheses.
+export view multisets : Contexts -> Sequents
+    Side => Item
+    with(x, y) => with(x, y)
+
+#! G4ip over contexts taken modulo association and exchange.
+export deduction G4ip[W = std.semiring.Boolean] : Domain -> Domain
+    extends Sequents, multisets
+```
+
+## Terms from proofs
+
+Each rule of G4ip is admissible in the typed lambda calculus, with a term for its conclusion built from the terms of its premises. The right rules build $\lambda x{:}A.\, t$, $\langle t, u \rangle$ and $\star$, and the axiom is the variable of the hypothesis. Writing $z$ for the hypothesis that a left rule takes apart and $f$ for an implication,
+
+$$
+\begin{gathered}
+t[x := \pi_1 z,\ y := \pi_2 z] \ \text{for}\ A \times B, \qquad
+t \ \text{for}\ \mathbf{1}, \qquad
+t[y := f\, x] \ \text{for}\ p \to B, \\
+t[g := \lambda a{:}A.\, \lambda b{:}B.\, f\, \langle a, b \rangle] \ \text{for}\ (A \times B) \to D, \qquad
+t[d := f\, \star] \ \text{for}\ \mathbf{1} \to D, \\
+u[d := f\, (s[h := \lambda b{:}B.\, f\, (\lambda a{:}A.\, b)])] \ \text{for}\ (A \to B) \to D,
+\end{gathered}
+$$
+
+where in the last rule $s$ is the term of the first premise, of type $A \to B$, and $u$ that of the second. The term $\lambda b.\, f\, (\lambda a.\, b)$ has type $B \to D$, which is how the first premise uses the hypothesis $h$.
+
+The interpretation `meaning` folds a certificate of `G4ip` into these terms. Terms use de Bruijn indices, and the variable of a hypothesis is its position in its context, counted from the left. A value `Proof(t, s)` pairs a term with the `Shape` of the context its variables index, a tree with a leaf for each hypothesis and `Nothing` for `nil`. The substitutions above become `shift`, which makes room for a variable, and `subst`, which replaces a variable and closes the gap, from the [syntax](syntax.qvr.md). Questions have no term and are read as `Asked`.
+
+The certificate also records each use of a law, and the interpretation has a clause for each. Association rebrackets the shape and leaves the term alone. Exchange swaps two sister subtrees of the shape and the two blocks of variables they index, which `swap` does by moving the first block past the second one variable at a time. `Unread` is the value of a certificate whose shapes do not fit its rules, which the checker of the deduction excludes and the tests confirm does not occur.
+
+```qvr
+#! The hypotheses of a context, as a tree whose leaves index the variables.
+export family Shape : Type deriving (Fold)
+    constructor Hyp : Lambda.Type -> Shape
+    constructor Nothing : Shape
+    constructor Join : Shape * Shape -> Shape
+
+#! The value of a certificate: a term over a context, or a question.
+export family Meaning : Type
+    constructor Asked : Meaning
+    constructor Proof : Lambda.Term * Shape -> Meaning
+    constructor Unread : String -> Meaning
+
+family Path : Type
+    constructor Here : Path
+    constructor Down : Int * Path -> Path
+
+define size(s : Shape) : Int !{} =
+    Shape.fold[Int](one, zero, D.add_int, s)
+where
+    define one(a : Lambda.Type) : Int !{} =
+        return 1
+    define zero() : Int !{} =
+        return 0
+
+define leaves(s : Shape) : D.List[Lambda.Type] !{} =
+    Shape.fold[D.List[Lambda.Type]](single, empty, both, s)
+where
+    define both(xs : D.List[Lambda.Type], ys : D.List[Lambda.Type]) : D.List[Lambda.Type] !{} =
+        D.append[Lambda.Type](xs, ys)
+    define single(a : Lambda.Type) : D.List[Lambda.Type] !{} =
+        return D.Cons(a, D.Nil)
+    define empty() : D.List[Lambda.Type] !{} =
+        return D.Nil
+
+# Recursion on two shapes at once, which a fold of one does not give.
+define same_shape(s : Shape, u : Shape) : Bool !{} =
+    case (s, u)
+        (Hyp(a), Hyp(b)) =>
+            Lambda.Type.eq(a, b)
+        (Nothing, Nothing) =>
+            return true
+        (Join(a, b), Join(c, d)) =>
+            let one <- same_shape(a, c)
+            let two <- same_shape(b, d)
+            return one && two
+        _ =>
+            return false
+
+# Recursion on an item of the deduction, whose item family derives no fold.
+define shape_of(item : G4ip.Item) : D.Option[Shape] !{} =
+    case item
+        G4ip.f(a) =>
+            return D.Some(Hyp(a))
+        G4ip.nil =>
+            return D.Some(Nothing)
+        G4ip.with(x, y) =>
+            let l <- shape_of(x)
+            let r <- shape_of(y)
+            case (l, r)
+                (D.Some(p), D.Some(q)) =>
+                    return D.Some(Join(p, q))
+                _ =>
+                    return D.None
+        _ =>
+            return D.None
+
+# Move variable i to position j > i; the variables between move down one.
+define move_up(t : Lambda.Term, i : Int, j : Int) : Lambda.Term !{} =
+    let u <- Lambda.Term.shift(t, j + 1, 1)
+    Lambda.Term.subst.Term(u, i, Lambda.Term.var(j))
+
+# Move variable j to position i < j; the variables between move up one.
+define move_down(t : Lambda.Term, j : Int, i : Int) : Lambda.Term !{} =
+    let u <- Lambda.Term.shift(t, i, 1)
+    Lambda.Term.subst.Term(u, j + 1, Lambda.Term.var(i))
+
+# Exchange the blocks [o, o + m) and [o + m, o + m + n) of variables.
+define swap(t : Lambda.Term, o : Int, m : Int, n : Int) : Lambda.Term !{} =
+    let steps <- D.range(0, m)
+    D.fold_left[Int, Lambda.Term](once, t, steps)
+where
+    define once(acc : Lambda.Term, k : Int) : Lambda.Term !{} =
+        move_up(acc, o, o + m + n - 1)
+
+# Recursion on a path and a shape at once.
+define swap_at(t : Lambda.Term, s : Shape, path : Path, o : Int) : Meaning !{} =
+    case (path, s)
+        (Here, Join(l, r)) =>
+            let m <- size(l)
+            let n <- size(r)
+            let u <- swap(t, o, m, n)
+            return Proof(u, Join(r, l))
+        (Down(0, rest), Join(l, r)) =>
+            let inner <- swap_at(t, l, rest, o)
+            case inner
+                Proof(u, l2) =>
+                    return Proof(u, Join(l2, r))
+                _ =>
+                    return inner
+        (Down(1, rest), Join(l, r)) =>
+            let m <- size(l)
+            let inner <- swap_at(t, r, rest, o + m)
+            case inner
+                Proof(u, r2) =>
+                    return Proof(u, Join(l, r2))
+                _ =>
+                    return inner
+        _ =>
+            return Unread("exchange")
+
+# Recursion on a path and a shape at once.
+define associate_at(forward : Bool, s : Shape, path : Path) : D.Option[Shape] !{} =
+    case (path, s)
+        (Here, Join(Join(x, y), z)) =>
+            if forward then
+                return D.Some(Join(x, Join(y, z)))
+            else
+                return D.None
+        (Here, Join(x, Join(y, z))) =>
+            if forward then
+                return D.None
+            else
+                return D.Some(Join(Join(x, y), z))
+        (Down(0, rest), Join(l, r)) =>
+            let l2 <- associate_at(forward, l, rest)
+            case l2
+                D.Some(x) =>
+                    return D.Some(Join(x, r))
+                D.None =>
+                    return D.None
+        (Down(1, rest), Join(l, r)) =>
+            let r2 <- associate_at(forward, r, rest)
+            case r2
+                D.Some(x) =>
+                    return D.Some(Join(l, x))
+                D.None =>
+                    return D.None
+        _ =>
+            return D.None
+
+# Recursion on a position the deduction generates, which derives no fold.
+define path_of(p : G4ip.StructuralPosition) : Path !{} =
+    case p
+        G4ip.StructuralPosition.end =>
+            return Here
+        G4ip.StructuralPosition.next(i, rest) =>
+            let tail <- path_of(rest)
+            return Down(i, tail)
+
+# A law acts on done(G, C) at slot 0 of the item, then inside G.
+define exchanged(v : Meaning, d : String, s : G4ip.StructuralSubstitution, p : G4ip.StructuralPosition) : Meaning !{} =
+    let path <- path_of(p)
+    case (v, path)
+        (Proof(t, shape), Down(0, Down(0, inner))) =>
+            swap_at(t, shape, inner, 0)
+        (Proof(_, _), _) =>
+            return Unread("exchange")
+        _ =>
+            return v
+
+define associated(v : Meaning, d : String, s : G4ip.StructuralSubstitution, p : G4ip.StructuralPosition) : Meaning !{} =
+    let path <- path_of(p)
+    case (v, path)
+        (Proof(t, shape), Down(0, Down(0, inner))) =>
+            let moved <- associate_at(d == "forward", shape, inner)
+            case moved
+                D.Some(u) =>
+                    return Proof(t, u)
+                D.None =>
+                    return Unread("associate")
+        (Proof(_, _), _) =>
+            return Unread("associate")
+        _ =>
+            return v
+
+define asked(v : Meaning) : Meaning !{} =
+    return Asked
+
+define asked_fact(item : G4ip.Item, index : Int) : Meaning !{} =
+    return Asked
+
+define unread(name : String, body : Meaning) : Meaning !{} =
+    case body
+        Proof(_, _) =>
+            return Unread(name)
+        _ =>
+            return body
+
+define arrow(v : Meaning, body : Meaning) : Meaning !{} =
+    case body
+        Proof(t, Join(Hyp(a), g)) =>
+            return Proof(Lam(Given(a), t), g)
+        _ =>
+            unread("arrow", body)
+
+define product(v : Meaning, l : Meaning, r : Meaning) : Meaning !{} =
+    case (l, r)
+        (Proof(t, g), Proof(u, h)) =>
+            let same <- same_shape(g, h)
+            if same then
+                return Proof(Pair(t, u), g)
+            else
+                return Unread("product")
+        (Proof(_, _), _) =>
+            return r
+        _ =>
+            return l
+
+define with_context(g : G4ip.Item, t : Lambda.Term, front : D.Option[Lambda.Type]) : Meaning !{} =
+    let s <- shape_of(g)
+    case (s, front)
+        (D.Some(u), D.Some(a)) =>
+            return Proof(t, Join(Hyp(a), u))
+        (D.Some(u), D.None) =>
+            return Proof(t, u)
+        (D.None, _) =>
+            return Unread("context")
+
+define unit(g : G4ip.Item, v : Meaning) : Meaning !{} =
+    with_context(g, Star, D.None)
+
+define base_axiom(p : String, g : G4ip.Item, v : Meaning) : Meaning !{} =
+    with_context(g, Lambda.Term.var(0), D.Some(Base(p)))
+
+define var_axiom(p : String, g : G4ip.Item, v : Meaning) : Meaning !{} =
+    with_context(g, Lambda.Term.var(0), D.Some(Var(p)))
+
+define pair_left(v : Meaning, body : Meaning) : Meaning !{} =
+    case body
+        Proof(t, Join(Hyp(a), Join(Hyp(b), g))) =>
+            let u <- Lambda.Term.shift(t, 2, 1)
+            let w <- Lambda.Term.subst.Term(u, 1, Snd(Lambda.Term.var(1)))
+            let x <- Lambda.Term.subst.Term(w, 0, Fst(Lambda.Term.var(0)))
+            return Proof(x, Join(Hyp(Product(a, b)), g))
+        _ =>
+            unread("pair_left", body)
+
+define unit_left(v : Meaning, body : Meaning) : Meaning !{} =
+    case body
+        Proof(t, g) =>
+            let u <- Lambda.Term.shift(t, 0, 1)
+            return Proof(u, Join(Hyp(Unit), g))
+        _ =>
+            return body
+
+define apply(v : Meaning, body : Meaning) : Meaning !{} =
+    case body
+        Proof(t, Join(Hyp(a), Join(Hyp(b), g))) =>
+            let u <- Lambda.Term.shift(t, 1, 1)
+            let w <- Lambda.Term.subst.Term(u, 2, App(Lambda.Term.var(1), Lambda.Term.var(0)))
+            return Proof(w, Join(Hyp(a), Join(Hyp(Arrow(a, b)), g)))
+        _ =>
+            unread("apply", body)
+
+define curry(v : Meaning, body : Meaning) : Meaning !{} =
+    case body
+        Proof(t, Join(Hyp(Arrow(a, Arrow(b, d))), g)) =>
+            let u <- Lambda.Term.shift(t, 1, 1)
+            let uncurried = Lam(Given(a), Lam(Given(b), App(Lambda.Term.var(2), Pair(Lambda.Term.var(1), Lambda.Term.var(0)))))
+            let w <- Lambda.Term.subst.Term(u, 0, uncurried)
+            return Proof(w, Join(Hyp(Arrow(Product(a, b), d)), g))
+        _ =>
+            unread("curry", body)
+
+define unit_apply(v : Meaning, body : Meaning) : Meaning !{} =
+    case body
+        Proof(t, Join(Hyp(d), g)) =>
+            let u <- Lambda.Term.shift(t, 1, 1)
+            let w <- Lambda.Term.subst.Term(u, 0, App(Lambda.Term.var(0), Star))
+            return Proof(w, Join(Hyp(Arrow(Unit, d)), g))
+        _ =>
+            unread("unit_apply", body)
+
+define nested(a : Lambda.Type, b : Lambda.Type, d : Lambda.Type, g : G4ip.Item, c : Lambda.Type, v : Meaning, left : Meaning, right : Meaning) : Meaning !{} =
+    case (left, right)
+        (Proof(s, Join(Hyp(_), h)), Proof(u, Join(Hyp(_), k))) =>
+            let same <- same_shape(h, k)
+            if same then
+                let lifted <- Lambda.Term.shift(s, 1, 1)
+                let rest = Lam(Given(b), App(Lambda.Term.var(1), Lam(Given(a), Lambda.Term.var(1))))
+                let argument <- Lambda.Term.subst.Term(lifted, 0, rest)
+                let body <- Lambda.Term.shift(u, 1, 1)
+                let w <- Lambda.Term.subst.Term(body, 0, App(Lambda.Term.var(0), argument))
+                return Proof(w, Join(Hyp(Arrow(Arrow(a, b), d)), h))
+            else
+                return Unread("nested")
+        (Proof(_, Join(Hyp(_), _)), Proof(_, _)) =>
+            return Unread("nested")
+        (Proof(_, _), Proof(_, _)) =>
+            return Unread("nested")
+        (Proof(_, _), _) =>
+            return right
+        _ =>
+            return left
+
+#! The Church term of a certificate of G4ip, over the context it proves.
+export interpret meaning : G4ip -> Meaning
+    rule arrow_open = asked
+    rule arrow = arrow
+    rule product_open_left = asked
+    rule product_open_right = asked
+    rule product = product
+    rule unit = unit
+    rule base_axiom = base_axiom
+    rule var_axiom = var_axiom
+    rule pair_left_open = asked
+    rule pair_left = pair_left
+    rule unit_left_open = asked
+    rule unit_left = unit_left
+    rule base_apply_open = asked
+    rule base_apply = apply
+    rule var_apply_open = asked
+    rule var_apply = apply
+    rule curry_open = asked
+    rule curry = curry
+    rule unit_apply_open = asked
+    rule unit_apply = unit_apply
+    rule nested_open_argument = asked
+    rule nested_open_rest = asked
+    rule nested = nested
+    rule associate = associated
+    rule exchange = exchanged
+    axiom fact = asked_fact
+```
+
+## Search
+
+`inhabit(ctx, goal)` takes a context, innermost first, so that the variable $i$ of a term has the type at position $i$, and a goal. It asks `G4ip` for the sequent and returns `Found(t)` with a term whose every binder is annotated, or `Empty` when the closure has no proof. `Incomplete` reports that search stopped at its item or work limit, which the finite closure of a small query does not reach, and `Unread` passes on a certificate the interpretation could not read.
+
+The proof found may prove the sequent with its hypotheses in another order, since the laws relate the two, and so the variables of its term index the leaves of its `Shape` in that order. `reorder` moves each variable to the position of its type in the query, taking for each position the first unused hypothesis of that type. Two hypotheses of one type may thus trade variables, which leaves the term's type unchanged.
+
+```qvr
+#! The outcome of inhabitation search.
 export family Search : Type
     constructor Found : Lambda.Term -> Search
     constructor Empty : Search
+    constructor Incomplete : String -> Search
+    constructor Unread : String -> Search
 
-family Elimination : Type
-    constructor ApplyTo : Lambda.Type -> Elimination
-    constructor First : Elimination
-    constructor Second : Elimination
-
-define prefix_all(e : Elimination, spines : D.List[D.List[Elimination]]) : D.List[D.List[Elimination]] !{} =
-    D.List.map[D.List[Elimination], D.List[Elimination]](s -> D.Cons(e, s), spines)
-
-# The spines that lead from a hypothesis of type `h` to the atomic goal.
-define spines(h : Lambda.Type, goal : Lambda.Type) : D.List[D.List[Elimination]] !{} =
-    let same <- Lambda.Type.eq(h, goal)
-    let deeper <- below(h, goal)
-    if same then
-        return D.Cons(D.Nil, deeper)
-    else
-        return deeper
-
-define below(h : Lambda.Type, goal : Lambda.Type) : D.List[D.List[Elimination]] !{} =
-    case h
-        Arrow(a, b) =>
-            let later <- spines(b, goal)
-            prefix_all(ApplyTo(a), later)
-        Product(a, b) =>
-            let left <- spines(a, goal)
-            let right <- spines(b, goal)
-            let xs <- prefix_all(First, left)
-            let ys <- prefix_all(Second, right)
-            D.append[D.List[Elimination]](xs, ys)
-        _ =>
-            return D.Nil
-
-define member_type(t : Lambda.Type, xs : D.List[Lambda.Type]) : Bool !{} =
-    D.any[Lambda.Type](same, xs)
+#! The context with the given hypotheses, innermost first.
+export define context(types : D.List[Lambda.Type]) : G4ip.Item !{} =
+    D.List.fold[Lambda.Type, G4ip.Item](none, add, types)
 where
-    define same(x : Lambda.Type) : Bool !{} =
-        Lambda.Type.eq(t, x)
+    define none() : G4ip.Item !{} =
+        return G4ip.nil
+    define add(a : Lambda.Type, rest : G4ip.Item) : G4ip.Item !{} =
+        return G4ip.with(G4ip.f(a), rest)
 
-define subset(xs : D.List[Lambda.Type], ys : D.List[Lambda.Type]) : Bool !{} =
-    D.all[Lambda.Type](inside, xs)
+define position(xs : D.List[Lambda.Type], a : Lambda.Type, k : Int) : Int !{} =
+    let count <- D.length[Lambda.Type](xs)
+    let numbers <- D.range(0, count)
+    let indexed <- D.zip[Int, Lambda.Type](numbers, xs)
+    let found <- D.find[Int * Lambda.Type](usable, indexed)
+    case found
+        D.Some((i, _)) =>
+            return i
+        D.None =>
+            return k
 where
-    define inside(x : Lambda.Type) : Bool !{} =
-        member_type(x, ys)
+    define usable(entry : Int * Lambda.Type) : Bool !{} =
+        let (i, x) = entry
+        let same <- Lambda.Type.eq(x, a)
+        return same && i >= k
 
-define repeated(ctx : D.List[Lambda.Type], goal : Lambda.Type, seen : D.List[D.List[Lambda.Type] * Lambda.Type]) : Bool !{} =
-    D.any[D.List[Lambda.Type] * Lambda.Type](again, seen)
+define reorder(t : Lambda.Term, found : D.List[Lambda.Type], wanted : D.List[Lambda.Type]) : Lambda.Term !{} =
+    let count <- D.length[Lambda.Type](wanted)
+    let numbers <- D.range(0, count)
+    let indexed <- D.zip[Int, Lambda.Type](numbers, wanted)
+    let (u, _) <- D.fold_left[Int * Lambda.Type, Lambda.Term * D.List[Lambda.Type]](place, (t, found), indexed)
+    return u
 where
-    define again(judgment : D.List[Lambda.Type] * Lambda.Type) : Bool !{} =
-        let (c, g) = judgment
-        let same_goal <- Lambda.Type.eq(goal, g)
-        let one <- subset(ctx, c)
-        let two <- subset(c, ctx)
-        return same_goal && one && two
+    define place(acc : Lambda.Term * D.List[Lambda.Type], entry : Int * Lambda.Type) : Lambda.Term * D.List[Lambda.Type] !{} =
+        let (term, order) = acc
+        let (k, a) = entry
+        let p <- position(order, a, k)
+        if p > k then
+            let moved <- move_down(term, p, k)
+            let front <- D.take[Lambda.Type](k, order)
+            let after <- D.drop[Lambda.Type](k, order)
+            let middle <- D.take[Lambda.Type](p - k, after)
+            let back <- D.drop[Lambda.Type](p + 1, order)
+            let rest <- D.append[Lambda.Type](D.Cons(a, middle), back)
+            let all <- D.append[Lambda.Type](front, rest)
+            return (moved, all)
+        else
+            return (term, order)
 
 #! Search for a Church term of type `goal` in `ctx`, innermost first.
-export define inhabit(ctx : D.List[Lambda.Type], goal : Lambda.Type, seen : D.List[D.List[Lambda.Type] * Lambda.Type]) : Search !{} =
-    let loop <- repeated(ctx, goal, seen)
-    if loop then
-        return Empty
-    else
-        let path = D.Cons((ctx, goal), seen)
-        case goal
-            Arrow(a, b) =>
-                let body <- inhabit(D.Cons(a, ctx), b, path)
-                case body
-                    Found(t) =>
-                        return Found(Lam(Given(a), t))
-                    Empty =>
-                        return Empty
-            Product(a, b) =>
-                let left <- inhabit(ctx, a, path)
-                case left
-                    Found(x) =>
-                        let right <- inhabit(ctx, b, path)
-                        case right
-                            Found(y) =>
-                                return Found(Pair(x, y))
-                            Empty =>
-                                return Empty
-                    Empty =>
-                        return Empty
-            Unit =>
-                return Found(Star)
-            _ =>
-                heads(ctx, ctx, 0, goal, path)
-
-define heads(ctx : D.List[Lambda.Type], rest : D.List[Lambda.Type], i : Int, goal : Lambda.Type, path : D.List[D.List[Lambda.Type] * Lambda.Type]) : Search !{} =
-    case rest
-        D.Nil =>
+export define inhabit(ctx : D.List[Lambda.Type], goal : Lambda.Type) : Search !{} =
+    let g <- context(ctx)
+    let facts = G4ip.weighted_cons(G4ip.need(g, goal), true, G4ip.weighted_nil)
+    let r <- G4ip.Certificate.search(facts, G4ip.done(g, goal), 20000, 2000000)
+    case r
+        G4ip.WitnessResult.Proved(proof) =>
+            let m <- meaning(proof)
+            case m
+                Proof(t, s) =>
+                    let order <- leaves(s)
+                    let u <- reorder(t, order, ctx)
+                    return Found(u)
+                Asked =>
+                    return Unread("question")
+                Unread(why) =>
+                    return Unread(why)
+        G4ip.WitnessResult.Refuted =>
             return Empty
-        D.Cons(h, more) =>
-            let options <- spines(h, goal)
-            let found <- try_spines(ctx, Lambda.Term.var(i), options, path)
-            case found
-                Found(t) =>
-                    return Found(t)
-                Empty =>
-                    heads(ctx, more, i + 1, goal, path)
-
-define try_spines(ctx : D.List[Lambda.Type], head : Lambda.Term, options : D.List[D.List[Elimination]], path : D.List[D.List[Lambda.Type] * Lambda.Type]) : Search !{} =
-    case options
-        D.Nil =>
-            return Empty
-        D.Cons(spine, more) =>
-            let found <- follow(ctx, head, spine, path)
-            case found
-                Found(t) =>
-                    return Found(t)
-                Empty =>
-                    try_spines(ctx, head, more, path)
-
-define follow(ctx : D.List[Lambda.Type], head : Lambda.Term, spine : D.List[Elimination], path : D.List[D.List[Lambda.Type] * Lambda.Type]) : Search !{} =
-    case spine
-        D.Nil =>
-            return Found(head)
-        D.Cons(ApplyTo(a), rest) =>
-            let arg <- inhabit(ctx, a, path)
-            case arg
-                Found(t) =>
-                    follow(ctx, App(head, t), rest, path)
-                Empty =>
-                    return Empty
-        D.Cons(First, rest) =>
-            follow(ctx, Fst(head), rest, path)
-        D.Cons(Second, rest) =>
-            follow(ctx, Snd(head), rest, path)
-
+        G4ip.WitnessResult.Incomplete(why) =>
+            return Incomplete(why)
+        G4ip.WitnessResult.Invalid_query(why) =>
+            return Unread(why)
+        G4ip.WitnessResult.Valid =>
+            return Unread("valid")
+        G4ip.WitnessResult.Invalid_certificate(_, _) =>
+            return Unread("certificate")
 ```
 
 ## Tests
 
-The test checks four judgments. Search finds terms for $a \to a$ and for $(a \times b) \to (b \times a)$, and the test checks that both terms are fully annotated. That the Church checker accepts what search finds is tested in [`lambda_calculus`](../lambda_calculus.qvr.md), through the agreement law of `logic`.
+The first test checks four judgments. Search finds terms for $a \to a$ and for $(a \times b) \to (b \times a)$, and the test checks that both terms are fully annotated and that the Church checker accepts them. Search finds nothing for $a \to b$ or for Peirce's law $((a \to b) \to a) \to a$.
 
-Search finds nothing for $a \to b$ or for Peirce's law $((a \to b) \to a) \to a$. In the search for Peirce's law, the only hypothesis that ends in $a$ is $(a \to b) \to a$, which needs an argument of type $a \to b$, and with $a$ added to the context no hypothesis has a spine that ends in $b$. None of the four judgments repeats a goal along a branch, so the first test does not exercise the loop check. The second test does. For the goal $(a \to a) \to a$, the hypothesis $a \to a$ asks for $a$ again in the same context, and search returns `Empty` only because it abandons the repeated goal. For the goal $a$ in the context $a \to a, a$, listed innermost first, the first hypothesis loops in the same way and the second proves the goal, so search returns the variable with index 1.
+The second test concerns the judgments on which a search with the usual left rule for implication meets a goal again on a branch. For the goal $(a \to a) \to a$ the closure has no proof, and for the goal $a$ in the context $a \to a, a$, listed innermost first, search returns the variable with index 1. The third test exercises each left rule and both laws: every term found is checked against its sequent, and a context whose hypotheses must be reordered before the rules apply still gives a term over the hypotheses in their query order.
 
 ```qvr
 define church_types(ctx : D.List[Lambda.Type], goal : Lambda.Type) : Bool !{} =
-    let found <- inhabit(ctx, goal, D.Nil)
+    let found <- inhabit(ctx, goal)
     case found
         Found(t) =>
             let full <- annotated(t)
             let typed <- C.PureChecking.checks(ctx, t, goal)
             return full && typed
-        Empty =>
+        _ =>
             return false
 
 define searches() : Bool !{} =
     let a = Base("a")
     let b = Base("b")
     let identity <- church_types(D.Nil, Arrow(a, a))
-    let swap <- church_types(D.Nil, Arrow(Product(a, b), Product(b, a)))
-    let none <- inhabit(D.Nil, Arrow(a, b), D.Nil)
-    let peirce <- inhabit(D.Nil, Arrow(Arrow(Arrow(a, b), a), a), D.Nil)
+    let swapped <- church_types(D.Nil, Arrow(Product(a, b), Product(b, a)))
+    let none <- inhabit(D.Nil, Arrow(a, b))
+    let peirce <- inhabit(D.Nil, Arrow(Arrow(Arrow(a, b), a), a))
     case (none, peirce)
         (Empty, Empty) =>
-            return identity && swap
+            return identity && swapped
         _ =>
             return false
 
@@ -184,31 +556,52 @@ test "search decides inhabitation" =
     expect searches()
 
 # (a -> a) -> a: the hypothesis a -> a asks for the goal a again in the same
-# context, so only the loop check ends the search.
+# context under the usual left rule.
 define looping_goal() : Bool !{} =
     let a = Base("a")
-    let found <- inhabit(D.Nil, Arrow(Arrow(a, a), a), D.Nil)
+    let found <- inhabit(D.Nil, Arrow(Arrow(a, a), a))
     case found
         Empty =>
             return true
-        Found(_) =>
+        _ =>
             return false
 
-# Goal a in the context a -> a, a, innermost first: the first hypothesis loops,
-# and the second proves the goal as the variable 1.
+# Goal a in the context a -> a, a, innermost first: the variable 1.
 define loop_then_hypothesis() : Bool !{} =
     let a = Base("a")
     let ctx = D.Cons(Arrow(a, a), D.Cons(a, D.Nil))
-    let found <- inhabit(ctx, a, D.Nil)
+    let found <- inhabit(ctx, a)
     case found
         Found(t) =>
             let same <- Lambda.Term.eq(t, Lambda.Term.var(1))
             let typed <- C.PureChecking.checks(ctx, t, a)
             return same && typed
-        Empty =>
+        _ =>
             return false
 
-test "a goal met again on its branch is abandoned" =
+test "a goal met again on its branch needs no loop check" =
     expect looping_goal()
     expect loop_then_hypothesis()
+
+define checked(ctx : D.List[Lambda.Type], goal : Lambda.Type) : Bool !{} =
+    let found <- inhabit(ctx, goal)
+    case found
+        Found(t) =>
+            C.PureChecking.checks(ctx, t, goal)
+        _ =>
+            return false
+
+test "every left rule and law gives a term of its sequent" =
+    let a = Base("a")
+    let b = Base("b")
+    let c = Base("c")
+    let x = Var("x")
+    expect checked(D.Nil, Arrow(Arrow(Arrow(a, a), b), b))
+    expect checked(D.Cons(b, D.Cons(Arrow(a, Arrow(b, c)), D.Cons(a, D.Nil))), c)
+    expect checked(D.Nil, Arrow(Arrow(Product(a, b), c), Arrow(a, Arrow(b, c))))
+    expect checked(D.Nil, Arrow(Arrow(Unit, a), a))
+    expect checked(D.Nil, Arrow(Product(a, Unit), a))
+    expect checked(D.Cons(Arrow(x, a), D.Cons(x, D.Nil)), a)
+    expect checked(D.Nil, Unit)
+    expect inhabit(D.Nil, Arrow(a, a)) == Found(Lam(Given(a), Lambda.Term.var(0)))
 ```

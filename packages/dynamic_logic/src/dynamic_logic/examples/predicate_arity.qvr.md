@@ -10,5 +10,5 @@ import dynamic_logic.semantics as M
 import std.data as D
 
 test "a predicate and its unary application differ" =
-    expect not M.formula_eq(M.Pred("p", D.Nil), M.Pred("p", D.Cons("x", D.Nil)))
+    expect not M.formula_eq(M.Pred("p", M.NoVars), M.Pred("p", M.More("x", M.NoVars)))
 ```

@@ -38,7 +38,7 @@ The table gives, for each public module, what it exports and the mathematical co
 | [`lambda_calculus.generalization`](src/lambda_calculus/generalization.qvr.md) | `Naming`, `type_names`, `context_names`, `term_names`, `rigid_names`, `lower`, `annotate` | undetermined binder types named apart from the type variables in use |
 | [`lambda_calculus.reduction`](src/lambda_calculus/reduction.qvr.md) | `Normalization`, `step`, `reduce`, `normal_form` | leftmost outermost reduction under a bound |
 | [`lambda_calculus.typing`](src/lambda_calculus/typing.qvr.md) | `Inference`, `Typing`, `Pure` | principal types; elaboration; normalization of typable terms |
-| [`lambda_calculus.inhabitation`](src/lambda_calculus/inhabitation.qvr.md) | `Search`, `inhabit` | inhabitation decided by uniform proof search |
+| [`lambda_calculus.inhabitation`](src/lambda_calculus/inhabitation.qvr.md) | `Contexts`, `Sequents`, `multisets`, `G4ip`, `Shape`, `Meaning`, `meaning`, `Search`, `context`, `inhabit` | inhabitation decided by a contraction-free sequent calculus, with Church terms read from its proofs |
 | [`lambda_calculus.models`](src/lambda_calculus/models.qvr.md) | `Sizes`, `cardinality`, `satisfied` | set models, with no value for an unsized type |
 
 `Church` and `Curry` have the members that the signatures of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package require, and `logic` states the laws against which they are tested.

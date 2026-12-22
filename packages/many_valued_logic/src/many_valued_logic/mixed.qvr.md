@@ -311,6 +311,8 @@ The tests instantiate the functor at the two Boolean values, with the Boolean op
 
 By the definition above, mixed consequence at this instance is classical two-valued consequence. The second test checks three judgments against that reading: excluded middle and explosion hold, and $p \vee q \vdash p$ does not. Classical logic enters this package only as this instance. A proof calculus and a countermodel interface for it are in the sibling `classical_logic` package.
 
+The third test checks that `same_formula` equates $p \wedge q$ with itself and distinguishes it from $p \wedge p$ and from $q \wedge q$, which differ from it in one conjunct each.
+
 ```qvr
 family Bit : Type = Bool
 
@@ -364,4 +366,15 @@ test "valuations list every function from the atoms to the values" =
 
 test "mixed consequence over the Boolean values is classical" =
     expect classical()
+
+define conjunct_equality() : Bool !{} =
+    let p = BitFormulas.Atom("p")
+    let q = BitFormulas.Atom("q")
+    let same <- BitFormulas.same_formula(BitFormulas.And(p, q), BitFormulas.And(p, q))
+    let right <- BitFormulas.same_formula(BitFormulas.And(p, q), BitFormulas.And(p, p))
+    let left <- BitFormulas.same_formula(BitFormulas.And(p, q), BitFormulas.And(q, q))
+    return same && not right && not left
+
+test "syntactic equality compares both conjuncts" =
+    expect conjunct_equality()
 ```

@@ -205,28 +205,24 @@ export module Propositions(V : M.TruthValues with family Value = M.Kleene)
 
     #! The partial proposition that the formula `a` expresses in `m`.
     export define denotation[n : Nat](m : Model[n], a : M.KleeneFormulas.Formula) : Partial[n] !{} =
-        case a
-            M.KleeneFormulas.Atom(p) =>
-                let (entries, other) = m
-                let found <- D.lookup[String, Partial[n]](D.eq_string, p, entries)
-                case found
-                    D.Some(x) =>
-                        return x
-                    D.None =>
-                        everywhere[n](other)
-            M.KleeneFormulas.Constant(v) =>
-                everywhere[n](v)
-            M.KleeneFormulas.Not(x) =>
-                let v <- denotation[n](m, x)
-                negate[n](v)
-            M.KleeneFormulas.And(x, y) =>
-                let v <- denotation[n](m, x)
-                let w <- denotation[n](m, y)
-                conjunct[n](v, w)
-            M.KleeneFormulas.Or(x, y) =>
-                let v <- denotation[n](m, x)
-                let w <- denotation[n](m, y)
-                disjunct[n](v, w)
+        M.KleeneFormulas.Formula.fold[Partial[n]](atom, constant, negation, conjunction, disjunction, a)
+    where
+        define atom(p : String) : Partial[n] !{} =
+            let (entries, other) = m
+            let found <- D.lookup[String, Partial[n]](D.eq_string, p, entries)
+            case found
+                D.Some(x) =>
+                    return x
+                D.None =>
+                    everywhere[n](other)
+        define constant(v : M.Kleene) : Partial[n] !{} =
+            everywhere[n](v)
+        define negation(x : Partial[n]) : Partial[n] !{} =
+            negate[n](x)
+        define conjunction(x : Partial[n], y : Partial[n]) : Partial[n] !{} =
+            conjunct[n](x, y)
+        define disjunction(x : Partial[n], y : Partial[n]) : Partial[n] !{} =
+            disjunct[n](x, y)
 
 #! The strong Kleene connectives on partial propositions.
 export module Strong = Propositions(M.StrongKleene)

@@ -72,9 +72,9 @@ with a constant $c_v$ for each value. The language has no conditional connective
 
 The functor `Propositional(V)` exports the formulas together with the following operations, all of which are pure.
 
-- `same_formula(a, b)` is syntactic equality. It is defined by recursion on the two formulas, since the value of a constant is compared with the equality of the value set, which a derived equality cannot use.
+- `same_formula(a, b)` is syntactic equality. It is the derived fold of `a` into a test on `b`, since the value of a constant is compared with the equality of the value set, which a derived equality cannot use.
 - A valuation `Assign(entries, other)` lists values for finitely many atoms and gives every other atom the value `other`, so that it is total. `lookup(m, name)` returns the first value listed for `name`, or `other` when none is listed.
-- `atoms(premises, conclusion)` lists the atoms of a judgment once each, by recursion on each formula and a fold over the premises.
+- `atoms(premises, conclusion)` lists the atoms of a judgment once each, by the derived fold of each formula and a fold over the premises.
 - `valuations(names)` lists one valuation for each function from the atoms `names` to $V$, with the first atom varying slowest and every unlisted atom taking the first value of $V$. For $k$ distinct atoms it returns $|V|^k$ valuations, and for a value set with no values it returns none.
 
 ```qvr
@@ -87,24 +87,64 @@ export module Propositional(V : ValueSet)
         constructor And : Formula * Formula -> Formula
         constructor Or : Formula * Formula -> Formula
 
+    deriving (Fold) for Formula
+
+    # A formula as the test that another formula is built the same way.
+    family Match : Type = Formula -> Bool !{}
+
     export define same_formula(a : Formula, b : Formula) : Bool !{} =
-        case (a, b)
-            (Atom(p), Atom(q)) =>
-                return p == q
-            (Constant(v), Constant(w)) =>
-                V.same_value(v, w)
-            (Not(x), Not(y)) =>
-                same_formula(x, y)
-            (And(x, y), And(z, w)) =>
-                let l <- same_formula(x, z)
-                let r <- same_formula(y, w)
-                return l && r
-            (Or(x, y), Or(z, w)) =>
-                let l <- same_formula(x, z)
-                let r <- same_formula(y, w)
-                return l && r
-            _ =>
-                return false
+        let matches <- Formula.fold[Match](atom, constant, negation, conjunction, disjunction, a)
+        matches(b)
+    where
+        define atom(p : String) : Match !{} =
+            return here
+        where
+            define here(c : Formula) : Bool !{} =
+                case c
+                    Atom(q) =>
+                        return p == q
+                    _ =>
+                        return false
+        define constant(v : V.Value) : Match !{} =
+            return here
+        where
+            define here(c : Formula) : Bool !{} =
+                case c
+                    Constant(w) =>
+                        V.same_value(v, w)
+                    _ =>
+                        return false
+        define negation(x : Match) : Match !{} =
+            return here
+        where
+            define here(c : Formula) : Bool !{} =
+                case c
+                    Not(y) =>
+                        x(y)
+                    _ =>
+                        return false
+        define conjunction(x : Match, y : Match) : Match !{} =
+            return here
+        where
+            define here(c : Formula) : Bool !{} =
+                case c
+                    And(z, w) =>
+                        let l <- x(z)
+                        let r <- y(w)
+                        return l && r
+                    _ =>
+                        return false
+        define disjunction(x : Match, y : Match) : Match !{} =
+            return here
+        where
+            define here(c : Formula) : Bool !{} =
+                case c
+                    Or(z, w) =>
+                        let l <- x(z)
+                        let r <- y(w)
+                        return l && r
+                    _ =>
+                        return false
 
     #! Values for finitely many atoms, and the value of every other atom.
     export family Valuation : Type
@@ -115,24 +155,36 @@ export module Propositional(V : ValueSet)
         let found <- D.lookup[String, V.Value](D.eq_string, name, entries)
         D.option_get_or[V.Value](found, other)
 
+    # A formula as the step that adds its atoms, left to right, to those
+    # already collected.
+    family Collect : Type = D.List[String] -> D.List[String] !{}
+
     define atoms_of(a : Formula, acc : D.List[String]) : D.List[String] !{} =
-        case a
-            Atom(p) =>
-                let seen <- D.member[String](D.eq_string, p, acc)
-                if seen then
-                    return acc
+        let add <- Formula.fold[Collect](atom, constant, negation, both, both, a)
+        add(acc)
+    where
+        define atom(p : String) : Collect !{} =
+            return add
+        where
+            define add(seen : D.List[String]) : D.List[String] !{} =
+                let known <- D.member[String](D.eq_string, p, seen)
+                if known then
+                    return seen
                 else
-                    return D.Cons(p, acc)
-            Constant(_) =>
-                return acc
-            Not(x) =>
-                atoms_of(x, acc)
-            And(x, y) =>
-                let left <- atoms_of(x, acc)
-                atoms_of(y, left)
-            Or(x, y) =>
-                let left <- atoms_of(x, acc)
-                atoms_of(y, left)
+                    return D.Cons(p, seen)
+        define constant(v : V.Value) : Collect !{} =
+            return unchanged
+        where
+            define unchanged(seen : D.List[String]) : D.List[String] !{} =
+                return seen
+        define negation(x : Collect) : Collect !{} =
+            return x
+        define both(x : Collect, y : Collect) : Collect !{} =
+            return add
+        where
+            define add(seen : D.List[String]) : D.List[String] !{} =
+                let left <- x(seen)
+                y(left)
 
     #! The atoms of a judgment, each once.
     export define atoms(premises : D.List[Formula], conclusion : Formula) : D.List[String] !{} =
@@ -202,22 +254,12 @@ export module Mixed(S : ValueSet, V : TruthValues with family Value = S.Value, P
         P.same_formula(a, b)
 
     export define value(m : P.Valuation, a : P.Formula) : V.Value !{} =
-        case a
-            P.Atom(p) =>
-                P.lookup(m, p)
-            P.Constant(v) =>
-                return v
-            P.Not(x) =>
-                let v <- value(m, x)
-                V.neg(v)
-            P.And(x, y) =>
-                let v <- value(m, x)
-                let w <- value(m, y)
-                V.conj(v, w)
-            P.Or(x, y) =>
-                let v <- value(m, x)
-                let w <- value(m, y)
-                V.disj(v, w)
+        P.Formula.fold[V.Value](atom, constant, V.neg, V.conj, V.disj, a)
+    where
+        define atom(p : String) : V.Value !{} =
+            P.lookup(m, p)
+        define constant(v : V.Value) : V.Value !{} =
+            return v
 
     export define satisfies(m : P.Valuation, premises : D.List[P.Formula], conclusion : P.Formula) : L.Status !{} =
         let met <- all_met(m, premises)

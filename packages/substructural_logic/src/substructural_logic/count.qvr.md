@@ -5,7 +5,7 @@ description: "Refutes Lambek sequents whose atom counts differ across the turnst
 
 Some sequents can be refuted without searching for a proof. A sequent of a Lambek calculus uses each hypothesis once, so a proof can neither lose an argument that a functor seeks nor introduce one that no functor seeks. [van Benthem (1991)](https://doi.org/10.1016/S0049-237X(09)X7024-2) turns this observation into a numerical test: each atom has an integer *count* in every formula, and a provable sequent has the same count on both sides. Provability in $\mathbf{L}$ is NP-complete ([Pentus, 2006](https://doi.org/10.1016/j.tcs.2006.03.018)), while the count takes one pass over the sequent per atom, and so the test can refute a sequent before search considers a single bracketing.
 
-This module is generic in the language of formulas, as the [sequent calculi](sequents.qvr.md) are, and it reads a formula only through its view.
+This module reads the formulas of [`calculi`](calculi.qvr.md) and the antecedents of any of its calculi, and it screens the questions that `calculi.verdict` answers.
 
 ## Polarity and the count
 
@@ -22,7 +22,7 @@ $$
 \pi_p(\Diamond A) = \pi_p(\Box^{\downarrow} A) = \pi_p(A),
 $$
 
-with $\pi_p(p) = (1, 0)$ and $\pi_p(q) = \pi_p(\mathbf{1}) = (0, 0)$ for an atom $q \neq p$. Two atoms are the same when the `same_formula` of the language says so. The *count* is $\sharp_p(A) = \pi_p^{+}(A) - \pi_p^{-}(A)$, which satisfies
+with $\pi_p(p) = (1, 0)$ and $\pi_p(q) = \pi_p(\mathbf{1}) = (0, 0)$ for an atom $q \neq p$. Two atoms are the same when their names are. The *count* is $\sharp_p(A) = \pi_p^{+}(A) - \pi_p^{-}(A)$, which satisfies
 
 $$
 \sharp_p(p) = 1, \quad \sharp_p(q) = \sharp_p(\mathbf{1}) = 0, \quad
@@ -33,90 +33,95 @@ $$
 
 The count of an antecedent is the sum of the counts of its hypotheses, whatever its bracketing and modes. The count has no clause for an additive. Since $A$ derives $A \vee B$ and $A \wedge B$ derives $A$, a count of $A \vee B$ or of $A \wedge B$ would have to equal both $\sharp_p(A)$ and $\sharp_p(B)$.
 
-The block below opens the module `Count(F)` and defines three functions by recursion on the formula. `occurrences(p, a)` returns the pair $\pi_p(a)$ and is defined on every formula, additives included. `additive(a)` returns the first additive subformula of `a` in left-to-right order, if there is one. `count(p, a)` returns $\sharp_p(a)$, or `None` when `a` has an additive subformula.
+The block below defines three folds of a formula. `occurrences(p, a)` returns the pair $\pi_p(a)$ for the atom named `p` and is defined on every formula, additives included. `additive(a)` returns the first additive subformula of `a` in left-to-right order, if there is one. `count(p, a)` returns $\sharp_p(a)$, or `None` when `a` has an additive subformula.
 
 ```qvr
 import std.data as D
-import substructural_logic as SL
-import substructural_logic.sequents as S
-import substructural_logic.lambek as K
+import std.semiring
+import substructural_logic.calculi as C
+open C (Formula, Atom, Slash, Times, Diamond, Box, One, Meet, Join, Mode, Plain, Named, Direction, Leftward, Rightward, Core, Products, Additives, Weakening, Conserving, Verdict, Proved, Refuted, Invalid, Incomplete, Rejected, verdict)
 
-#! Count invariance over a language of formulas.
-export module Count(F : SL.Formulas)
-    export module Calc = S.Sequents(F)
+#! The numbers of positive and negative occurrences of the atom named p in a, in that order.
+export define occurrences(p : String, a : Formula) : Int * Int !{} =
+    Formula.fold[Int * Int](atom, residual, product, modal, modal, nothing, sum, sum, a)
+where
+    define atom(name : String) : Int * Int !{} =
+        if name == p then
+            return (1, 0)
+        else
+            return (0, 0)
+    define residual(d : Direction, m : Mode, x : Int * Int, y : Int * Int) : Int * Int !{} =
+        let (i, j) = x
+        let (k, l) = y
+        return (i + l, j + k)
+    define product(m : Mode, x : Int * Int, y : Int * Int) : Int * Int !{} =
+        sum(x, y)
+    define sum(x : Int * Int, y : Int * Int) : Int * Int !{} =
+        let (i, j) = x
+        let (k, l) = y
+        return (i + k, j + l)
+    define modal(m : Mode, x : Int * Int) : Int * Int !{} =
+        return x
+    define nothing() : Int * Int !{} =
+        return (0, 0)
 
-    #! The numbers of positive and negative occurrences of p in a, in that
-    #! order.
-    export define occurrences(p : F.Formula, a : F.Formula) : Int * Int !{} =
-        let shape <- F.view(a)
-        case shape
-            SL.Atomic =>
-                let same <- F.same_formula(a, p)
-                if same then
-                    return (1, 0)
-                else
-                    return (0, 0)
-            SL.Unit =>
-                return (0, 0)
-            SL.Residual(_, _, x, y) =>
-                let (i, j) <- occurrences(p, x)
-                let (k, l) <- occurrences(p, y)
-                return (i + l, j + k)
-            SL.Product(_, x, y) =>
-                let (i, j) <- occurrences(p, x)
-                let (k, l) <- occurrences(p, y)
-                return (i + k, j + l)
-            SL.Meet(x, y) =>
-                let (i, j) <- occurrences(p, x)
-                let (k, l) <- occurrences(p, y)
-                return (i + k, j + l)
-            SL.Join(x, y) =>
-                let (i, j) <- occurrences(p, x)
-                let (k, l) <- occurrences(p, y)
-                return (i + k, j + l)
-            SL.Diamond(_, x) =>
-                occurrences(p, x)
-            SL.Box(_, x) =>
-                occurrences(p, x)
+# A formula rebuilt by the fold, with its first additive subformula.
+family Found : Type = Formula * D.Option[Formula]
 
-    #! The first additive subformula in left-to-right order, if there is one.
-    export define additive(a : F.Formula) : D.Option[F.Formula] !{} =
-        let shape <- F.view(a)
-        case shape
-            SL.Meet(_, _) =>
-                return D.Some(a)
-            SL.Join(_, _) =>
-                return D.Some(a)
-            SL.Residual(_, _, x, y) =>
-                first_of(x, y)
-            SL.Product(_, x, y) =>
-                first_of(x, y)
-            SL.Diamond(_, x) =>
-                additive(x)
-            SL.Box(_, x) =>
-                additive(x)
-            SL.Atomic =>
-                return D.None
-            SL.Unit =>
-                return D.None
+define no_formula() : D.Option[Formula] !{} =
+    return D.None
 
-    define first_of(x : F.Formula, y : F.Formula) : D.Option[F.Formula] !{} =
-        let left <- additive(x)
-        case left
+#! The first additive subformula in left-to-right order, if there is one.
+export define additive(a : Formula) : D.Option[Formula] !{} =
+    let (_, found) <- Formula.fold[Found](atom, residual, product, diamond, box, one, meet, join, a)
+    return found
+where
+    define first(x : D.Option[Formula], y : D.Option[Formula]) : D.Option[Formula] !{} =
+        case x
             D.Some(_) =>
-                return left
+                return x
             D.None =>
-                additive(y)
+                return y
+    define atom(name : String) : Found !{} =
+        let none <- no_formula()
+        return (Atom(name), none)
+    define residual(d : Direction, m : Mode, x : Found, y : Found) : Found !{} =
+        let (u, f) = x
+        let (v, g) = y
+        let h <- first(f, g)
+        return (Slash(d, m, u, v), h)
+    define product(m : Mode, x : Found, y : Found) : Found !{} =
+        let (u, f) = x
+        let (v, g) = y
+        let h <- first(f, g)
+        return (Times(m, u, v), h)
+    define diamond(m : Mode, x : Found) : Found !{} =
+        let (u, f) = x
+        return (Diamond(m, u), f)
+    define box(m : Mode, x : Found) : Found !{} =
+        let (u, f) = x
+        return (Box(m, u), f)
+    define one() : Found !{} =
+        let none <- no_formula()
+        return (One, none)
+    define meet(x : Found, y : Found) : Found !{} =
+        let (u, _) = x
+        let (v, _) = y
+        return (Meet(u, v), D.Some(Meet(u, v)))
+    define join(x : Found, y : Found) : Found !{} =
+        let (u, _) = x
+        let (v, _) = y
+        return (Join(u, v), D.Some(Join(u, v)))
 
-    #! The count of p in a, defined when a has no additive subformula.
-    export define count(p : F.Formula, a : F.Formula) : D.Option[Int] !{} =
-        let found <- additive(a)
-        case found
-            D.Some(_) =>
-                return D.None
-            D.None =>
-                let (i, j) <- occurrences(p, a)
-                return D.Some(i - j)
+#! The count of the atom named p in a, defined when a has no additive subformula.
+export define count(p : String, a : Formula) : D.Option[Int] !{} =
+    let found <- additive(a)
+    case found
+        D.Some(_) =>
+            return D.None
+        D.None =>
+            let (i, j) <- occurrences(p, a)
+            return D.Some(i - j)
 ```
 
 ## Count invariance
@@ -135,143 +140,139 @@ $$
 
 The other logical rules are as direct. Association, exchange, links and linear postulates rearrange hypotheses without changing their multiset, and so they keep the count. The module does not check this proof mechanically. Its tests compare the screen with search on the sequents listed below.
 
-Three laws do change the multiset of hypotheses. Read from conclusion to premise, weakening discards a hypothesis, contraction copies a subtree, and expansion merges two equal sisters. The claim fails under each of them, since the unbalanced sequents $a \circ b \vdash a$, $a \vdash a \bullet a$ and $a \circ a \vdash a$ are provable with weakening, contraction and expansion respectively. We refer to these three as the *resource laws*, after the constructor `ResourceLaw` below.
+Three laws do change the multiset of hypotheses. Read from conclusion to premise, weakening discards a hypothesis, contraction copies a subtree, and expansion merges two equal sisters. The claim fails under each of them, since the unbalanced sequents $a \circ b \vdash a$, $a \vdash a \bullet a$ and $a \circ a \vdash a$ are provable with weakening, contraction and expansion respectively. We refer to these three as the *resource laws*.
 
 A calculus with the additives still satisfies the claim for a sequent without them. The rules are cut-free and every premise consists of subformulas of the conclusion, and so a proof of a sequent without additives uses none.
 
-`balance(calc, s)` applies the test and says when it does not apply. It reports `IllFormed` for a sequent the calculus does not admit. It reports `Inapplicable(ResourceLaw(law))` for a calculus with a resource law, naming the outermost one, and `Inapplicable(AdditiveFormula(a))` for a sequent with an additive, naming the first in the antecedent or, failing that, in the goal. Otherwise it compares the counts of the atoms in order of occurrence, antecedent first, and reports `Unbalanced(p, i, j)` for the first atom $p$ with $\sharp_p(\Gamma) = i \neq j = \sharp_p(A)$, or `Balanced` if there is none. `weight(p, x)` is the count of `p` in an antecedent.
+Whether a calculus has a resource law is a property of its rules, which a function cannot read from a deduction. A calculus therefore declares that it keeps the multiset of hypotheses, by the fact `conserves` of the signature `Conserving` in [`calculi`](calculi.qvr.md), and the screen applies only where the calculus derives that fact. The declaration is tested and not derived: the [tests](#tests-against-search) ask each conserving calculus about the three unbalanced sequents above, so that a calculus with a resource law that declared itself conserving would be refuted by the screen and proved by its own search, and the test would fail.
+
+`balance(K, g, c)` applies the test to the sequent from the antecedent `g` to `c` in the calculus `K` and says when it does not apply. It reports `IllFormed` for a sequent outside the calculus's language. It reports `Inapplicable(NotConserving)` for a calculus that does not derive `conserves`, and `Inapplicable(AdditiveFormula(a))` for a sequent with an additive, naming the first in the antecedent or, failing that, in the goal. Otherwise it compares the counts of the atoms in order of occurrence, antecedent first, and reports `Unbalanced(p, i, j)` for the first atom $p$ with $\sharp_p(\Gamma) = i \neq j = \sharp_p(A)$, or `Balanced` if there is none. `hypotheses(K, g)` lists the hypotheses of an antecedent from left to right, and `weight(p, xs)` is the count of the atom `p` in such a list.
 
 ```qvr
-    #! A law that changes the number of copies of a hypothesis, or a formula
-    #! whose count would depend on which of two subformulas a proof selects.
-    export family Obstacle : Type
-        constructor ResourceLaw : Calc.Law -> Obstacle
-        constructor AdditiveFormula : F.Formula -> Obstacle
+#! What keeps the screen from applying: a calculus that does not declare that it keeps the
+#! multiset of hypotheses, or a formula whose count would depend on which of two subformulas a
+#! proof selects.
+export family Obstacle : Type deriving (Eq, Show)
+    constructor NotConserving : Obstacle
+    constructor AdditiveFormula : Formula -> Obstacle
 
-    #! Unbalanced records an atom, its count in the antecedent and its count in
-    #! the goal, in that order.
-    export family Verdict : Type
-        constructor Balanced : Verdict
-        constructor Unbalanced : F.Formula * Int * Int -> Verdict
-        constructor Inapplicable : Obstacle -> Verdict
-        constructor IllFormed : Verdict
+#! Unbalanced records an atom, its count in the antecedent and its count in the goal, in that
+#! order.
+export family Balance : Type deriving (Eq, Show)
+    constructor Balanced : Balance
+    constructor Unbalanced : Formula * Int * Int -> Balance
+    constructor Inapplicable : Obstacle -> Balance
+    constructor IllFormed : Balance
 
-    define resource_law(calc : Calc.Calculus) : D.Option[Calc.Law] !{} =
-        case calc
-            Calc.NL =>
-                return D.None
-            Calc.With(law, rest) =>
-                case law
-                    Calc.Weaken(_, _) =>
-                        return D.Some(law)
-                    Calc.Contract(_) =>
-                        return D.Some(law)
-                    Calc.Expand(_) =>
-                        return D.Some(law)
-                    _ =>
-                        resource_law(rest)
+# Hand recursion: the items of a deduction have no fold.
+#! The hypotheses of an antecedent from left to right.
+export define hypotheses(module K : Deduction[W = std.semiring.Boolean] extends Core, g : K.Item) : D.List[Formula] !{} =
+    case g
+        K.hyp(a) =>
+            return D.Cons(a, D.Nil)
+        K.node(_, x, y) =>
+            let left <- hypotheses(K, x)
+            let right <- hypotheses(K, y)
+            D.append[Formula](left, right)
+        K.bracket(_, x) =>
+            hypotheses(K, x)
+        _ =>
+            return D.Nil
 
-    define additive_in(x : Calc.Structure) : D.Option[F.Formula] !{} =
-        case x
-            Calc.Empty =>
-                return D.None
-            Calc.Hyp(a) =>
+#! The count of the atom named p in a list of hypotheses.
+export define weight(p : String, xs : D.List[Formula]) : Int !{} =
+    D.fold_left[Formula, Int](add, 0, xs)
+where
+    define add(total : Int, a : Formula) : Int !{} =
+        let (i, j) <- occurrences(p, a)
+        return total + i - j
+
+#! The atom names of a formula in order of occurrence.
+define atoms(a : Formula) : D.List[String] !{} =
+    Formula.fold[D.List[String]](atom, residual, product, modal, modal, none, both, both, a)
+where
+    define atom(name : String) : D.List[String] !{} =
+        return D.Cons(name, D.Nil)
+    define residual(d : Direction, m : Mode, x : D.List[String], y : D.List[String]) : D.List[String] !{} =
+        D.append[String](x, y)
+    define product(m : Mode, x : D.List[String], y : D.List[String]) : D.List[String] !{} =
+        D.append[String](x, y)
+    define both(x : D.List[String], y : D.List[String]) : D.List[String] !{} =
+        D.append[String](x, y)
+    define modal(m : Mode, x : D.List[String]) : D.List[String] !{} =
+        return x
+    define none() : D.List[String] !{} =
+        return D.Nil
+
+#! Whether the calculus derives `conserves`.
+export define conserving(module K : Deduction[W = std.semiring.Boolean] extends Core) : Bool !{} =
+    let found <- K.Certificate.search(K.weighted_nil, K.conserves, 100, 10000)
+    case found
+        K.WitnessResult.Proved(_) =>
+            return true
+        _ =>
+            return false
+
+define in_language(module K : Deduction[W = std.semiring.Boolean] extends Core, g : K.Item, c : Formula) : Bool !{} =
+    let asked = K.weighted_cons(K.sequent(g, c), true, K.weighted_nil)
+    let found <- K.Certificate.search(asked, K.valid(g, c), 10000, 1000000)
+    case found
+        K.WitnessResult.Proved(_) =>
+            return true
+        _ =>
+            return false
+
+#! Check the sequent, then report the first atom, in order of occurrence, whose counts on the
+#! two sides differ.
+export define balance(module K : Deduction[W = std.semiring.Boolean] extends Core, g : K.Item, c : Formula) : Balance !{} =
+    let admitted <- in_language(K, g, c)
+    let conserves <- conserving(K)
+    let xs <- hypotheses(K, g)
+    let none <- no_formula()
+    let left <- D.fold_left[Formula, D.Option[Formula]](first_additive, none, xs)
+    let right <- additive(c)
+    if not admitted then
+        return IllFormed
+    else
+        if not conserves then
+            return Inapplicable(NotConserving)
+        else
+            case (left, right)
+                (D.Some(f), _) =>
+                    return Inapplicable(AdditiveFormula(f))
+                (D.None, D.Some(f)) =>
+                    return Inapplicable(AdditiveFormula(f))
+                (D.None, D.None) =>
+                    first_unbalanced(xs, c)
+where
+    define first_additive(found : D.Option[Formula], a : Formula) : D.Option[Formula] !{} =
+        case found
+            D.Some(_) =>
+                return found
+            D.None =>
                 additive(a)
-            Calc.Bracket(_, y) =>
-                additive_in(y)
-            Calc.Combine(_, y, z) =>
-                let left <- additive_in(y)
-                case left
-                    D.Some(_) =>
-                        return left
-                    D.None =>
-                        additive_in(z)
 
-    define atoms(a : F.Formula, tail : D.List[F.Formula]) : D.List[F.Formula] !{} =
-        let shape <- F.view(a)
-        case shape
-            SL.Atomic =>
-                return D.Cons(a, tail)
-            SL.Unit =>
-                return tail
-            SL.Residual(_, _, x, y) =>
-                let right <- atoms(y, tail)
-                atoms(x, right)
-            SL.Product(_, x, y) =>
-                let right <- atoms(y, tail)
-                atoms(x, right)
-            SL.Meet(x, y) =>
-                let right <- atoms(y, tail)
-                atoms(x, right)
-            SL.Join(x, y) =>
-                let right <- atoms(y, tail)
-                atoms(x, right)
-            SL.Diamond(_, x) =>
-                atoms(x, tail)
-            SL.Box(_, x) =>
-                atoms(x, tail)
-
-    define atoms_in(x : Calc.Structure, tail : D.List[F.Formula]) : D.List[F.Formula] !{} =
-        case x
-            Calc.Empty =>
-                return tail
-            Calc.Hyp(a) =>
-                atoms(a, tail)
-            Calc.Bracket(_, y) =>
-                atoms_in(y, tail)
-            Calc.Combine(_, y, z) =>
-                let right <- atoms_in(z, tail)
-                atoms_in(y, right)
-
-    #! The count of p in an antecedent.
-    export define weight(p : F.Formula, x : Calc.Structure) : Int !{} =
-        case x
-            Calc.Empty =>
-                return 0
-            Calc.Hyp(a) =>
-                let (i, j) <- occurrences(p, a)
-                return i - j
-            Calc.Bracket(_, y) =>
-                weight(p, y)
-            Calc.Combine(_, y, z) =>
-                let i <- weight(p, y)
-                let j <- weight(p, z)
-                return i + j
-
-    define compare(names : D.List[F.Formula], x : Calc.Structure, a : F.Formula) : Verdict !{} =
-        case names
-            D.Nil =>
-                return Balanced
-            D.Cons(p, rest) =>
-                let left <- weight(p, x)
-                let (i, j) <- occurrences(p, a)
-                if left == i - j then
-                    compare(rest, x, a)
+# The first atom, in order of occurrence with the hypotheses before the goal, whose counts in
+# the hypotheses xs and in the goal c differ.
+define first_unbalanced(xs : D.List[Formula], c : Formula) : Balance !{} =
+    let reversed <- D.reverse[Formula](xs)
+    let names <- D.fold_left[Formula, D.List[String]](gather, D.Nil, D.Cons(c, reversed))
+    D.fold_left[String, Balance](compare, Balanced, names)
+where
+    define gather(names : D.List[String], a : Formula) : D.List[String] !{} =
+        let here <- atoms(a)
+        D.append[String](here, names)
+    define compare(so_far : Balance, p : String) : Balance !{} =
+        case so_far
+            Balanced =>
+                let i <- weight(p, xs)
+                let (k, l) <- occurrences(p, c)
+                if i == k - l then
+                    return Balanced
                 else
-                    return Unbalanced(p, left, i - j)
-
-    #! Check the sequent, then report the first atom, in order of occurrence,
-    #! whose counts on the two sides differ.
-    export define balance(calc : Calc.Calculus, s : Calc.Sequent) : Verdict !{} =
-        let start <- Calc.canonical(calc, s)
-        let law <- resource_law(calc)
-        case (start, law)
-            (D.None, _) =>
-                return IllFormed
-            (D.Some(_), D.Some(l)) =>
-                return Inapplicable(ResourceLaw(l))
-            (D.Some(Calc.Entails(x, a)), D.None) =>
-                let left <- additive_in(x)
-                let right <- additive(a)
-                case (left, right)
-                    (D.Some(f), _) =>
-                        return Inapplicable(AdditiveFormula(f))
-                    (D.None, D.Some(f)) =>
-                        return Inapplicable(AdditiveFormula(f))
-                    (D.None, D.None) =>
-                        let goal_names <- atoms(a, D.Nil)
-                        let names <- atoms_in(x, goal_names)
-                        compare(names, x, a)
+                    return Unbalanced(Atom(p), i, k - l)
+            _ =>
+                return so_far
 ```
 
 ## Order
@@ -283,172 +284,110 @@ o(p) = o(\mathbf{1}) = 0, \qquad o(A/B) = o(B \backslash A) = \max\bigl(o(A),\ o
 o(A \bullet B) = o(A \wedge B) = o(A \vee B) = \max\bigl(o(A),\ o(B)\bigr),
 $$
 
-and $o(\Diamond A) = o(\Box^{\downarrow} A) = o(A)$. A formula of order one is used by application alone. A formula of order two or more takes a functor as an argument, which a proof may have to build by the right rule for division. The block below defines `order` by recursion on the formula. The screen does not use it, and one test below evaluates it at $a/(a \backslash b)$, whose order is two.
+and $o(\Diamond A) = o(\Box^{\downarrow} A) = o(A)$. A formula of order one is used by application alone. A formula of order two or more takes a functor as an argument, which a proof may have to build by the right rule for division. The block below defines `order` as a fold of the formula. The screen does not use it, and one test below evaluates it at $a/(a \backslash b)$, whose order is two.
 
 ```qvr
+#! The order of a formula.
+export define order(a : Formula) : Int !{} =
+    Formula.fold[Int](zero, residual, larger_of, modal, modal, nothing, larger, larger, a)
+where
     define larger(i : Int, j : Int) : Int !{} =
         if i > j then
             return i
         else
             return j
-
-    #! The order of a formula.
-    export define order(a : F.Formula) : Int !{} =
-        let shape <- F.view(a)
-        case shape
-            SL.Atomic =>
-                return 0
-            SL.Unit =>
-                return 0
-            SL.Residual(_, _, x, y) =>
-                let i <- order(x)
-                let j <- order(y)
-                larger(i, j + 1)
-            SL.Product(_, x, y) =>
-                let i <- order(x)
-                let j <- order(y)
-                larger(i, j)
-            SL.Meet(x, y) =>
-                let i <- order(x)
-                let j <- order(y)
-                larger(i, j)
-            SL.Join(x, y) =>
-                let i <- order(x)
-                let j <- order(y)
-                larger(i, j)
-            SL.Diamond(_, x) =>
-                order(x)
-            SL.Box(_, x) =>
-                order(x)
+    define zero(name : String) : Int !{} =
+        return 0
+    define nothing() : Int !{} =
+        return 0
+    define residual(d : Direction, m : Mode, i : Int, j : Int) : Int !{} =
+        larger(i, j + 1)
+    define larger_of(m : Mode, i : Int, j : Int) : Int !{} =
+        larger(i, j)
+    define modal(m : Mode, i : Int) : Int !{} =
+        return i
 ```
 
 ## Screened search
 
-By count invariance and the completeness of search, an `Unbalanced` verdict means that search would return `Refuted`. `search(calc, s, contractions)` below returns that answer directly for an unbalanced sequent and otherwise calls `Calc.search`, and `prove` is `search` with no contraction budget. The screened and unscreened searches should thus return results of the same kind on every sequent, and the tests in the next section check that they do on twelve sequents. A negative contraction budget stays `Invalid`.
+By count invariance and the completeness of search, an `Unbalanced` verdict means that search would return `Refuted`. `screened(K, g, c)` below returns that answer directly for an unbalanced sequent and otherwise asks `calculi.verdict`. The screened and unscreened answers should thus be the same on every sequent, and the tests in the next section check that they are on the sequents they list.
 
 Balance is far from sufficient for provability, since every permutation of a provable antecedent is balanced. What the screen adds to a refutation is a diagnosis that names an atom and the size of the mismatch.
 
 ```qvr
-    #! Refuted for an unbalanced sequent, and search otherwise.
-    export define search(calc : Calc.Calculus, s : Calc.Sequent, contractions : Int) : Calc.Result !{} =
-        let verdict <- balance(calc, s)
-        case verdict
-            Unbalanced(_, _, _) =>
-                if contractions >= 0 then
-                    return Calc.Refuted
-                else
-                    Calc.search(calc, s, contractions)
-            _ =>
-                Calc.search(calc, s, contractions)
-
-    export define prove(calc : Calc.Calculus, s : Calc.Sequent) : Calc.Result !{} =
-        search(calc, s, 0)
+#! Refuted for an unbalanced sequent, and the calculus's verdict otherwise.
+export define screened(module K : Deduction[W = std.semiring.Boolean] extends Core, g : K.Item, c : Formula) : Verdict !{} =
+    let found <- balance(K, g, c)
+    case found
+        Unbalanced(_, _, _) =>
+            return Refuted
+        _ =>
+            verdict(K, g, c)
 ```
 
 ## Tests against search
 
-The tests instantiate `Count` at the [Lambek formulas](lambek.qvr.md). The helper `agrees` gives one sequent to the screen and to search. It requires that the screened and unscreened results be of the same kind, and that search refute any sequent that the screen calls unbalanced.
+The helper `agrees` gives one sequent to the screen and to search in a calculus `K`. It requires that the screened and unscreened verdicts be the same, and that search refute any sequent that the screen calls unbalanced.
 
-The first test takes a functor with a missing argument. $a/b \circ b \vdash a$ is balanced, while $a/b \circ a \vdash a$ is unbalanced at $a$, with count two in the antecedent and one in the goal, and the screened prover refutes it. The test also checks that $\sharp_b(a/b) = -1$ and the order mentioned above.
+The first test takes a functor with a missing argument. $a/b \circ b \vdash a$ is balanced, while $a/b \circ a \vdash a$ is unbalanced at $a$, with count two in the antecedent and one in the goal, and the screen refutes it. The test also checks that $\sharp_b(a/b) = -1$ and the order mentioned above.
 
 ```qvr
-module Q = Count(K.LambekFormulas)
+object Domain : FinSet 1
 
-define a() : K.Formula !{} =
-    return K.Atom("a")
+deduction NLWeakening[W = std.semiring.Boolean] : Domain -> Domain
+    extends Core, Products, Weakening
+    rule weaken_plain : |- weaken(Rightward, Plain)
 
-define b() : K.Formula !{} =
-    return K.Atom("b")
+deduction NLAdditives[W = std.semiring.Boolean] : Domain -> Domain
+    extends Core, Products, Additives, Conserving
 
-define c() : K.Formula !{} =
-    return K.Atom("c")
-
-define same_result(x : Q.Calc.Result, y : Q.Calc.Result) : Bool !{} =
-    case (x, y)
-        (Q.Calc.Proved(_), Q.Calc.Proved(_)) =>
-            return true
-        (Q.Calc.Refuted, Q.Calc.Refuted) =>
-            return true
-        (Q.Calc.Incomplete, Q.Calc.Incomplete) =>
-            return true
-        (Q.Calc.Invalid, Q.Calc.Invalid) =>
-            return true
+# The screen is sound on the sequent: an unbalanced sequent is refuted by search, and the
+# screened verdict equals the unscreened one.
+define agrees(module K : Deduction[W = std.semiring.Boolean] extends Core, g : K.Item, c : Formula) : Bool !{} =
+    let found <- balance(K, g, c)
+    let screen <- screened(K, g, c)
+    let plain <- verdict(K, g, c)
+    case found
+        Unbalanced(_, _, _) =>
+            return plain == Refuted && screen == plain
         _ =>
-            return false
+            return screen == plain
 
-# The screen is sound: an unbalanced sequent is refuted by search, and the
-# screened result equals the unscreened one.
-define agrees(calc : Q.Calc.Calculus, s : Q.Calc.Sequent) : Bool !{} =
-    let verdict <- Q.balance(calc, s)
-    let screened <- Q.prove(calc, s)
-    let plain <- Q.Calc.prove(calc, s)
-    let same <- same_result(screened, plain)
-    case verdict
-        Q.Unbalanced(_, _, _) =>
-            case plain
-                Q.Calc.Refuted =>
-                    return same
-                _ =>
-                    return false
-        _ =>
-            return same
-
-define all_agree(calc : Q.Calc.Calculus, xs : D.List[Q.Calc.Sequent]) : Bool !{} =
-    case xs
-        D.Nil =>
-            return true
-        D.Cons(s, rest) =>
-            let ok <- agrees(calc, s)
-            if ok then
-                all_agree(calc, rest)
-            else
-                return false
-
-define name(v : Q.Verdict) : String !{} =
+define name(v : Balance) : String !{} =
     case v
-        Q.Balanced =>
+        Balanced =>
             return "balanced"
-        Q.Unbalanced(_, _, _) =>
+        Unbalanced(_, _, _) =>
             return "unbalanced"
-        Q.Inapplicable(Q.ResourceLaw(_)) =>
-            return "resource law"
-        Q.Inapplicable(Q.AdditiveFormula(_)) =>
+        Inapplicable(NotConserving) =>
+            return "not conserving"
+        Inapplicable(AdditiveFormula(_)) =>
             return "additive"
-        Q.IllFormed =>
+        IllFormed =>
             return "ill-formed"
 
+define over(x : Formula, y : Formula) : Formula !{} =
+    return Slash(Rightward, Plain, x, y)
+
+define under(y : Formula, x : Formula) : Formula !{} =
+    return Slash(Leftward, Plain, x, y)
+
 define missing_argument() : Bool * Bool * Bool * Bool * Bool !{} =
-    let x <- a()
-    let y <- b()
-    let f = Q.Calc.Hyp(K.Slash(K.Rightward, K.Plain, x, y))
-    let good = Q.Calc.Entails(Q.Calc.Combine(K.Plain, f, Q.Calc.Hyp(y)), x)
-    let bad = Q.Calc.Entails(Q.Calc.Combine(K.Plain, f, Q.Calc.Hyp(x)), x)
-    let v1 <- Q.balance(Q.Calc.NL, good)
-    let v2 <- Q.balance(Q.Calc.NL, bad)
-    let one <- is_balanced(v1)
-    let two <- unbalanced_at(v2, x, 2, 1)
-    let result <- Q.prove(Q.Calc.NL, bad)
-    let three <- same_result(result, Q.Calc.Refuted)
-    let n <- Q.count(y, K.Slash(K.Rightward, K.Plain, x, y))
-    let four <- some_int(n, -1)
-    let o <- Q.order(K.Slash(K.Rightward, K.Plain, x, K.Slash(K.Leftward, K.Plain, y, x)))
-    return (one, two, three, four, o == 2)
+    let x = Atom("a")
+    let y = Atom("b")
+    let f <- over(x, y)
+    let good = C.NL.node(Plain, C.NL.hyp(f), C.NL.hyp(y))
+    let bad = C.NL.node(Plain, C.NL.hyp(f), C.NL.hyp(x))
+    let v1 <- balance(C.NL, good, x)
+    let v2 <- balance(C.NL, bad, x)
+    let result <- screened(C.NL, bad, x)
+    let n <- count("b", f)
+    let back <- under(x, y)
+    let o <- order(Slash(Rightward, Plain, x, back))
+    let minus_one <- is_int(n, -1)
+    return (v1 == Balanced, v2 == Unbalanced(x, 2, 1), result == Refuted, minus_one, o == 2)
 
-define is_balanced(v : Q.Verdict) : Bool !{} =
-    case v
-        Q.Balanced =>
-            return true
-        _ =>
-            return false
-
-define unbalanced_at(v : Q.Verdict, p : K.Formula, i : Int, j : Int) : Bool !{} =
-    case v
-        Q.Unbalanced(q, k, l) =>
-            return q == p && k == i && l == j
-        _ =>
-            return false
-
-define some_int(n : D.Option[Int], k : Int) : Bool !{} =
+define is_int(n : D.Option[Int], k : Int) : Bool !{} =
     case n
         D.Some(m) =>
             return m == k
@@ -459,103 +398,130 @@ test "a missing argument is unbalanced and refuted without search" =
     expect missing_argument() == (true, true, true, true, true)
 ```
 
-The next test runs `agrees` on six sequents in $\mathbf{NL}$ and six in $\mathbf{L}$, most of them conformance sequents of the [Lambek module](lambek.qvr.md) and both provable and refuted ones among them. A further test checks that balance does not imply provability: $b \circ a/b \vdash a$, a permutation of a provable antecedent, is balanced and refuted in $\mathbf{NL}$.
+The next tests run `agrees` on six sequents in $\mathbf{NL}$ and six in $\mathbf{L}$, most of them conformance sequents of the [Lambek module](lambek.qvr.md) and both provable and refuted ones among them. A further test checks that balance does not imply provability: $b \circ a/b \vdash a$, a permutation of a provable antecedent, is balanced and refuted in $\mathbf{NL}$.
 
 ```qvr
-define over(x : K.Formula, y : K.Formula) : K.Formula !{} =
-    return K.Slash(K.Rightward, K.Plain, x, y)
-
-define under(y : K.Formula, x : K.Formula) : K.Formula !{} =
-    return K.Slash(K.Leftward, K.Plain, x, y)
-
-define pair(x : K.Formula, y : K.Formula) : Q.Calc.Structure !{} =
-    return Q.Calc.Combine(K.Plain, Q.Calc.Hyp(x), Q.Calc.Hyp(y))
-
-define nl_cases() : D.List[Q.Calc.Sequent] !{} =
-    let x <- a()
-    let y <- b()
+define nl_case(k : Int) : Bool !{} =
+    let x = Atom("a")
+    let y = Atom("b")
     let f <- over(x, y)
     let g <- under(y, x)
-    let app <- pair(f, y)
-    let back <- pair(y, f)
-    let wrong <- pair(f, x)
-    let left_app <- pair(y, g)
     let lift <- over(y, under(x, y))
     let bad_lift <- over(y, over(y, x))
-    return D.Cons(Q.Calc.Entails(app, x), D.Cons(Q.Calc.Entails(back, x), D.Cons(Q.Calc.Entails(wrong, x), D.Cons(Q.Calc.Entails(left_app, x), D.Cons(Q.Calc.Entails(Q.Calc.Hyp(x), lift), D.Cons(Q.Calc.Entails(Q.Calc.Hyp(x), bad_lift), D.Nil))))))
+    if k == 1 then
+        agrees(C.NL, C.NL.node(Plain, C.NL.hyp(f), C.NL.hyp(y)), x)
+    else
+        if k == 2 then
+            agrees(C.NL, C.NL.node(Plain, C.NL.hyp(y), C.NL.hyp(f)), x)
+        else
+            if k == 3 then
+                agrees(C.NL, C.NL.node(Plain, C.NL.hyp(f), C.NL.hyp(x)), x)
+            else
+                if k == 4 then
+                    agrees(C.NL, C.NL.node(Plain, C.NL.hyp(y), C.NL.hyp(g)), x)
+                else
+                    if k == 5 then
+                        agrees(C.NL, C.NL.hyp(x), lift)
+                    else
+                        agrees(C.NL, C.NL.hyp(x), bad_lift)
 
-define l_cases() : D.List[Q.Calc.Sequent] !{} =
-    let x <- a()
-    let y <- b()
-    let z <- c()
+define l_case(k : Int) : Bool !{} =
+    let x = Atom("a")
+    let y = Atom("b")
+    let z = Atom("c")
     let f <- over(x, y)
     let g <- over(y, z)
     let fz <- over(x, z)
-    let comp <- pair(f, g)
-    let swapped <- pair(g, f)
-    let ab = K.Times(K.Plain, x, y)
-    let rebracket = Q.Calc.Entails(Q.Calc.Hyp(K.Times(K.Plain, ab, z)), K.Times(K.Plain, x, K.Times(K.Plain, y, z)))
-    let permute = Q.Calc.Entails(Q.Calc.Hyp(ab), K.Times(K.Plain, y, x))
-    let surplus = Q.Calc.Entails(Q.Calc.Combine(K.Plain, comp, Q.Calc.Hyp(z)), x)
-    let missing = Q.Calc.Entails(Q.Calc.Combine(K.Plain, Q.Calc.Hyp(f), Q.Calc.Hyp(g)), x)
-    return D.Cons(Q.Calc.Entails(comp, fz), D.Cons(Q.Calc.Entails(swapped, fz), D.Cons(rebracket, D.Cons(permute, D.Cons(surplus, D.Cons(missing, D.Nil))))))
-
-define screen_agrees() : Bool * Bool !{} =
-    let xs <- nl_cases()
-    let ys <- l_cases()
-    let l <- Q.Calc.associative()
-    let one <- all_agree(Q.Calc.NL, xs)
-    let two <- all_agree(l, ys)
-    return (one, two)
+    let ab = Times(Plain, x, y)
+    let comp = C.L.node(Plain, C.L.hyp(f), C.L.hyp(g))
+    if k == 1 then
+        agrees(C.L, comp, fz)
+    else
+        if k == 2 then
+            agrees(C.L, C.L.node(Plain, C.L.hyp(g), C.L.hyp(f)), fz)
+        else
+            if k == 3 then
+                agrees(C.L, C.L.hyp(Times(Plain, ab, z)), Times(Plain, x, Times(Plain, y, z)))
+            else
+                if k == 4 then
+                    agrees(C.L, C.L.hyp(ab), Times(Plain, y, x))
+                else
+                    if k == 5 then
+                        agrees(C.L, C.L.node(Plain, comp, C.L.hyp(z)), x)
+                    else
+                        agrees(C.L, C.L.node(Plain, C.L.hyp(f), C.L.hyp(g)), x)
 
 define balanced_but_refuted() : Bool * Bool !{} =
-    let x <- a()
-    let y <- b()
+    let x = Atom("a")
+    let y = Atom("b")
     let f <- over(x, y)
-    let s = Q.Calc.Entails(Q.Calc.Combine(K.Plain, Q.Calc.Hyp(y), Q.Calc.Hyp(f)), x)
-    let v <- Q.balance(Q.Calc.NL, s)
-    let r <- Q.Calc.prove(Q.Calc.NL, s)
-    let refuted <- same_result(r, Q.Calc.Refuted)
-    let balanced <- is_balanced(v)
-    return (balanced, refuted)
+    let g = C.NL.node(Plain, C.NL.hyp(y), C.NL.hyp(f))
+    let v <- balance(C.NL, g, x)
+    let r <- verdict(C.NL, g, x)
+    return (v == Balanced, r == Refuted)
 
-test "the screen agrees with search on the conformance sequents" =
-    expect screen_agrees() == (true, true)
+test "the screen agrees with search on applications in NL" =
+    expect nl_case(1)
+    expect nl_case(2)
+    expect nl_case(3)
+    expect nl_case(4)
+
+test "the screen agrees with search on lifting in NL" =
+    expect nl_case(5)
+    expect nl_case(6)
+
+test "the screen agrees with search on composition in L" =
+    expect l_case(1)
+    expect l_case(2)
+    expect l_case(5)
+    expect l_case(6)
+
+test "the screen agrees with search on products in L" =
+    expect l_case(3)
+    expect l_case(4)
 
 test "balance does not imply provability" =
     expect balanced_but_refuted() == (true, true)
 ```
 
-The last test checks that the screen does not apply where the claim fails. With weakening, $a \circ b \vdash a$ is unbalanced and provable, and `balance` names the law where without weakening it reports the sequent unbalanced. A sequent with an additive is reported as such in a calculus with the additives, and as ill formed in $\mathbf{NL}$.
+The tests below tie each declaration of `conserves` to the calculus's search. Each conserving calculus of [`calculi`](calculi.qvr.md) is asked about the three unbalanced sequents that weakening, contraction and expansion would prove, $a \circ b \vdash a$, $a \vdash a \bullet a$ and $a \circ a \vdash a$, and the screened verdict must equal the verdict of search. A calculus that declared `conserves` while proving one of them would fail. The last test checks that the screen does not apply where the claim fails. With weakening, $a \circ b \vdash a$ is unbalanced and provable, and `balance` reports that the calculus does not conserve, where $\mathbf{NL}$ reports the sequent unbalanced. A sequent with an additive is reported as such in a calculus with the additives, and as ill formed in $\mathbf{NL}$.
 
 ```qvr
-define is_proved(r : Q.Calc.Result) : Bool !{} =
-    case r
-        Q.Calc.Proved(_) =>
-            return true
-        _ =>
-            return false
+define resource_probes(module K : Deduction[W = std.semiring.Boolean] extends Core) : Bool * Bool * Bool !{} =
+    let x = Atom("a")
+    let y = Atom("b")
+    let discard <- agrees(K, K.node(Plain, K.hyp(x), K.hyp(y)), x)
+    let copy <- agrees(K, K.hyp(x), Times(Plain, x, x))
+    let merge <- agrees(K, K.node(Plain, K.hyp(x), K.hyp(x)), x)
+    return (discard, copy, merge)
+
+test "NL and L conserve the hypotheses they declare they conserve" =
+    expect resource_probes(C.NL) == (true, true, true)
+    expect resource_probes(C.L) == (true, true, true)
+
+test "NLP and LP conserve the hypotheses they declare they conserve" =
+    expect resource_probes(C.NLP) == (true, true, true)
+    expect resource_probes(C.LP) == (true, true, true)
+
+test "NL with a bracket mode conserves the hypotheses it declares it conserves" =
+    expect resource_probes(C.NLDiamond) == (true, true, true)
 
 define inapplicable() : String * String * String * String * Bool !{} =
-    let x <- a()
-    let y <- b()
-    let s = Q.Calc.Entails(Q.Calc.Combine(K.Plain, Q.Calc.Hyp(x), Q.Calc.Hyp(y)), x)
-    let weak = Q.Calc.With(Q.Calc.Weaken(K.Rightward, K.Plain), Q.Calc.NL)
-    let v1 <- Q.balance(weak, s)
-    let v2 <- Q.balance(Q.Calc.NL, s)
-    let additives = Q.Calc.With(Q.Calc.Additives, Q.Calc.NL)
-    let v3 <- Q.balance(additives, Q.Calc.Entails(Q.Calc.Hyp(K.Meet(x, y)), x))
-    let v4 <- Q.balance(Q.Calc.NL, Q.Calc.Entails(Q.Calc.Hyp(K.Meet(x, y)), x))
+    let x = Atom("a")
+    let y = Atom("b")
+    let v1 <- balance(NLWeakening, NLWeakening.node(Plain, NLWeakening.hyp(x), NLWeakening.hyp(y)), x)
+    let v2 <- balance(C.NL, C.NL.node(Plain, C.NL.hyp(x), C.NL.hyp(y)), x)
+    let v3 <- balance(NLAdditives, NLAdditives.hyp(Meet(x, y)), x)
+    let v4 <- balance(C.NL, C.NL.hyp(Meet(x, y)), x)
+    let proved <- verdict(NLWeakening, NLWeakening.node(Plain, NLWeakening.hyp(x), NLWeakening.hyp(y)), x)
     let one <- name(v1)
     let two <- name(v2)
     let three <- name(v3)
     let four <- name(v4)
-    let proved <- Q.prove(weak, s)
-    let five <- is_proved(proved)
-    return (one, two, three, four, five)
+    return (one, two, three, four, proved == Proved)
 
 test "the screen names what keeps it from applying" =
-    expect inapplicable() == ("resource law", "unbalanced", "additive", "ill-formed", true)
+    expect inapplicable() == ("not conserving", "unbalanced", "additive", "ill-formed", true)
 ```
 
 ## References

@@ -26,7 +26,7 @@ export family Direction : Type deriving (Eq, Show)
     constructor Leftward : Direction
     constructor Rightward : Direction
 
-export family Formula : Type deriving (Eq, Show)
+export family Formula : Type deriving (Eq, Show, Fold)
     constructor Atom : String -> Formula
     constructor Slash : Direction * Mode * Formula * Formula -> Formula
     constructor Times : Mode * Formula * Formula -> Formula
@@ -50,7 +50,7 @@ A rule that acts inside an antecedent, such as the left rule for the product, is
 ```qvr
 #! NL: identity, the divisions and the product, with modes as data.
 export deduction signature Core
-    atoms need, sub, done, empty, sequent, structure, formula, fine, good, valid, products
+    atoms need, sub, done, empty, sequent, structure, formula, fine, good, valid, products, conserves
     constructor hyp : Formula -> Item
     constructor node : Mode * Item * Item -> Item
     constructor bracket : Mode * Item -> Item
@@ -184,9 +184,14 @@ export deduction signature Unit
 
 ## Resource laws
 
-The resource laws are directed, so they are rules and not equations. `link(M, K)` lets whatever follows from a fork of mode $K$ follow from the same fork in mode $M$, `weaken(D, M)` discards the sister of a fork of mode $M$ on the side that $D$ names, `expand(M)` identifies two equal sisters, and `contract(M)` copies a nonempty antecedent. A calculus declares which instances it has by facts, and the rules below are stated once for every mode.
+The resource laws are directed, so they are rules and not equations. `link(M, K)` lets whatever follows from a fork of mode $K$ follow from the same fork in mode $M$, `weaken(D, M)` discards the sister of a fork of mode $M$ on the side that $D$ names, `expand(M)` identifies two equal sisters, and `contract(M)` copies a nonempty antecedent. A calculus declares which instances it has by facts, and the rules below are stated once for every mode. A calculus whose rules keep the multiset of hypotheses also declares so by the fact `conserves` of the signature `Conserving`, which the count screen of [`count`](count.qvr.md) reads. The declaration is stated by the calculus and tested against its search, not derived from its rules.
 
 ```qvr
+#! A calculus whose rules keep the multiset of hypotheses.
+export deduction signature Conserving
+    extends Core
+    rule conserving : |- conserves
+
 #! Linkage of binary modes.
 export deduction signature Linking
     extends Core
@@ -230,7 +235,7 @@ export view multiset_plain : A.LP -> Core
 
 ## Named calculi
 
-`NL` is the core with the product. `L` adds association of the plain mode, `NLP` exchange and `LP` both. `NLDiamond` is `NL` with the unary mode named `"m"`, the multimodal calculus whose brackets protect boundaries.
+`NL` is the core with the product. `L` adds association of the plain mode, `NLP` exchange and `LP` both. `NLDiamond` is `NL` with the unary mode named `"m"`, the multimodal calculus whose brackets protect boundaries. All five keep the multiset of hypotheses and declare `Conserving`.
 
 ```qvr
 #! The unary mode "m".
@@ -239,19 +244,19 @@ export deduction signature MarkedMode
     rule m_mode : |- unary(Named("m"))
 
 export deduction NL[W = std.semiring.Boolean] : Domain -> Domain
-    extends Core, Products
+    extends Core, Products, Conserving
 
 export deduction L[W = std.semiring.Boolean] : Domain -> Domain
-    extends Core, Products, associative_plain
+    extends Core, Products, Conserving, associative_plain
 
 export deduction NLP[W = std.semiring.Boolean] : Domain -> Domain
-    extends Core, Products, commutative_plain
+    extends Core, Products, Conserving, commutative_plain
 
 export deduction LP[W = std.semiring.Boolean] : Domain -> Domain
-    extends Core, Products, multiset_plain
+    extends Core, Products, Conserving, multiset_plain
 
 export deduction NLDiamond[W = std.semiring.Boolean] : Domain -> Domain
-    extends Core, Products, MarkedMode
+    extends Core, Products, Conserving, MarkedMode
 ```
 
 ## Queries

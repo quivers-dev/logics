@@ -15,7 +15,7 @@ $\Gamma \vdash A$ is satisfied in a model when there is a function from the prod
 
 Every provable judgment is satisfied in every set model that gives its types a value. The converse fails: Peirce's law $((a \to b) \to a) \to a$ is satisfied in every such model and has no proof. The tests of [`lambda_calculus`](../lambda_calculus.qvr.md) check both statements on its sample judgments and three models.
 
-`cardinality` is a structural recursion on the type, and it computes a power as a product of copies of the base, so that $0^0 = 1$. `satisfied` reads the premises with the standard library's `map`, `find` and `any`.
+`cardinality` is the derived fold of the type, and it computes a power as a product of copies of the base, so that $0^0 = 1$. `satisfied` reads the premises with the standard library's `map`, `find` and `any`.
 
 ```qvr
 import std.data as D
@@ -45,31 +45,29 @@ define power(b : Int, e : Int) : Int !{} =
 
 #! The size of the set a type denotes, if the model gives one.
 export define cardinality(m : Sizes, t : Lambda.Type) : D.Option[Int] !{} =
-    let Sized(bases, variables) = m
-    case t
-        Base(name) =>
-            size_of(bases, name)
-        Var(name) =>
-            size_of(variables, name)
-        Unit =>
-            return D.Some(1)
-        Arrow(a, b) =>
-            let x <- cardinality(m, a)
-            let y <- cardinality(m, b)
-            case (x, y)
-                (D.Some(i), D.Some(j)) =>
-                    let k <- power(j, i)
-                    return D.Some(k)
-                _ =>
-                    return D.None
-        Product(a, b) =>
-            let x <- cardinality(m, a)
-            let y <- cardinality(m, b)
-            case (x, y)
-                (D.Some(i), D.Some(j)) =>
-                    return D.Some(i * j)
-                _ =>
-                    return D.None
+    Lambda.Type.fold[D.Option[Int]](base, variable, arrow, product, unit_type, t)
+where
+    define base(name : String) : D.Option[Int] !{} =
+        let Sized(bases, _) = m
+        size_of(bases, name)
+    define variable(name : String) : D.Option[Int] !{} =
+        let Sized(_, variables) = m
+        size_of(variables, name)
+    define arrow(x : D.Option[Int], y : D.Option[Int]) : D.Option[Int] !{} =
+        case (x, y)
+            (D.Some(i), D.Some(j)) =>
+                let k <- power(j, i)
+                return D.Some(k)
+            _ =>
+                return D.None
+    define product(x : D.Option[Int], y : D.Option[Int]) : D.Option[Int] !{} =
+        case (x, y)
+            (D.Some(i), D.Some(j)) =>
+                return D.Some(i * j)
+            _ =>
+                return D.None
+    define unit_type() : D.Option[Int] !{} =
+        return D.Some(1)
 
 #! Satisfaction of a judgment in a set model.
 export define satisfied(m : Sizes, premises : D.List[Lambda.Type], conclusion : Lambda.Type) : L.Status !{} =

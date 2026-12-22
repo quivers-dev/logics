@@ -25,6 +25,9 @@ open U
 open G
 open R
 
+# A term as the step that adds the type variables of its constants' types.
+family Gather : Type = D.List[String] -> D.List[String] !{}
+
 #! The state of inference: a type, a substitution, the number of omitted
 #! binders met so far, and the next unused `Fresh` variable.
 export family Inference : Type
@@ -149,28 +152,35 @@ export module Typing(Sig : Constants)
 
     # The type variables in the types of the constants that `t` uses.
     define constant_names(t : Lambda.Term, acc : D.List[String]) : D.List[String] !{} =
-        case t
-            Const(name) =>
+        let collect <- Lambda.Term.fold[Gather](constant, abstraction, both, both, same, same, nothing, variable, t)
+        collect(acc)
+    where
+        define keep(names : D.List[String]) : D.List[String] !{} =
+            return names
+        define constant(name : String) : Gather !{} =
+            return add
+        where
+            define add(names : D.List[String]) : D.List[String] !{} =
                 let found <- Sig.constant_type(name)
                 case found
                     D.Some(a) =>
-                        type_names(a, acc)
+                        type_names(a, names)
                     D.None =>
-                        return acc
-            Lam(_, body) =>
-                constant_names(body, acc)
-            App(f, x) =>
-                let left <- constant_names(f, acc)
-                constant_names(x, left)
-            Pair(a, b) =>
-                let left <- constant_names(a, acc)
-                constant_names(b, left)
-            Fst(p) =>
-                constant_names(p, acc)
-            Snd(p) =>
-                constant_names(p, acc)
-            _ =>
-                return acc
+                        return names
+        define abstraction(a : Lambda.Annotation, body : Gather) : Gather !{} =
+            return body
+        define both(x : Gather, y : Gather) : Gather !{} =
+            return add
+        where
+            define add(names : D.List[String]) : D.List[String] !{} =
+                let left <- x(names)
+                y(left)
+        define same(x : Gather) : Gather !{} =
+            return x
+        define nothing() : Gather !{} =
+            return keep
+        define variable(i : Int) : Gather !{} =
+            return keep
 
     #! The inferred type of `t`, with each undetermined variable named apart
     #! from the type variables of the context, of the term's annotations, of

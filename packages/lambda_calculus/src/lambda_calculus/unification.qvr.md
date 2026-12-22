@@ -29,7 +29,7 @@ export family Variable : Type deriving (Eq, Show)
     constructor Fresh : Int -> Variable
 
 #! Types during inference.
-export family Inferred : Type deriving (Eq, Show)
+export family Inferred : Type deriving (Eq, Show, Fold)
     constructor Fixed : String -> Inferred
     constructor Rigid : String -> Inferred
     constructor Meta : Variable -> Inferred
@@ -50,21 +50,18 @@ export family Solution : Type
 
 #! A type with its type variables made rigid.
 export define lift(t : Lambda.Type) : Inferred !{} =
-    case t
-        Base(name) =>
-            return Fixed(name)
-        Var(name) =>
-            return Rigid(name)
-        Arrow(a, b) =>
-            let x <- lift(a)
-            let y <- lift(b)
-            return ArrowOf(x, y)
-        Product(a, b) =>
-            let x <- lift(a)
-            let y <- lift(b)
-            return ProductOf(x, y)
-        Unit =>
-            return UnitOf
+    Lambda.Type.fold[Inferred](fixed, rigid, arrow, product, unit_of, t)
+where
+    define fixed(name : String) : Inferred !{} =
+        return Fixed(name)
+    define rigid(name : String) : Inferred !{} =
+        return Rigid(name)
+    define arrow(x : Inferred, y : Inferred) : Inferred !{} =
+        return ArrowOf(x, y)
+    define product(x : Inferred, y : Inferred) : Inferred !{} =
+        return ProductOf(x, y)
+    define unit_of() : Inferred !{} =
+        return UnitOf
 
 #! Equality of inference variables, for the standard library's lookups.
 export define same_variable(a : Variable, b : Variable) : Bool !{} =
@@ -75,58 +72,57 @@ define bound(bindings : D.List[Variable * Inferred], n : Variable) : D.Option[In
 
 #! Apply a substitution to a type.
 export define resolve(s : Solution, t : Inferred) : Inferred !{} =
-    case t
-        Meta(n) =>
-            let Solved(bindings) = s
-            let found <- bound(bindings, n)
-            case found
-                D.Some(u) =>
-                    return u
-                D.None =>
-                    return t
-        ArrowOf(a, b) =>
-            let x <- resolve(s, a)
-            let y <- resolve(s, b)
-            return ArrowOf(x, y)
-        ProductOf(a, b) =>
-            let x <- resolve(s, a)
-            let y <- resolve(s, b)
-            return ProductOf(x, y)
-        _ =>
-            return t
+    Inferred.fold[Inferred](fixed, rigid, meta, arrow, product, unit_of, t)
+where
+    define fixed(name : String) : Inferred !{} =
+        return Fixed(name)
+    define rigid(name : String) : Inferred !{} =
+        return Rigid(name)
+    define meta(n : Variable) : Inferred !{} =
+        let Solved(bindings) = s
+        let found <- bound(bindings, n)
+        case found
+            D.Some(u) =>
+                return u
+            D.None =>
+                return Meta(n)
+    define arrow(x : Inferred, y : Inferred) : Inferred !{} =
+        return ArrowOf(x, y)
+    define product(x : Inferred, y : Inferred) : Inferred !{} =
+        return ProductOf(x, y)
+    define unit_of() : Inferred !{} =
+        return UnitOf
 
 define occurs(n : Variable, t : Inferred) : Bool !{} =
-    case t
-        Meta(m) =>
-            return m == n
-        ArrowOf(a, b) =>
-            let x <- occurs(n, a)
-            let y <- occurs(n, b)
-            return x || y
-        ProductOf(a, b) =>
-            let x <- occurs(n, a)
-            let y <- occurs(n, b)
-            return x || y
-        _ =>
-            return false
+    Inferred.fold[Bool](no, no, here, either, either, nothing, t)
+where
+    define no(name : String) : Bool !{} =
+        return false
+    define here(m : Variable) : Bool !{} =
+        return m == n
+    define either(x : Bool, y : Bool) : Bool !{} =
+        return x || y
+    define nothing() : Bool !{} =
+        return false
 
 define replace(n : Variable, value : Inferred, t : Inferred) : Inferred !{} =
-    case t
-        Meta(m) =>
-            if m == n then
-                return value
-            else
-                return t
-        ArrowOf(a, b) =>
-            let x <- replace(n, value, a)
-            let y <- replace(n, value, b)
-            return ArrowOf(x, y)
-        ProductOf(a, b) =>
-            let x <- replace(n, value, a)
-            let y <- replace(n, value, b)
-            return ProductOf(x, y)
-        _ =>
-            return t
+    Inferred.fold[Inferred](fixed, rigid, meta, arrow, product, unit_of, t)
+where
+    define fixed(name : String) : Inferred !{} =
+        return Fixed(name)
+    define rigid(name : String) : Inferred !{} =
+        return Rigid(name)
+    define meta(m : Variable) : Inferred !{} =
+        if m == n then
+            return value
+        else
+            return Meta(m)
+    define arrow(x : Inferred, y : Inferred) : Inferred !{} =
+        return ArrowOf(x, y)
+    define product(x : Inferred, y : Inferred) : Inferred !{} =
+        return ProductOf(x, y)
+    define unit_of() : Inferred !{} =
+        return UnitOf
 
 define extend(s : Solution, n : Variable, value : Inferred) : Solution !{} =
     let Solved(bindings) = s

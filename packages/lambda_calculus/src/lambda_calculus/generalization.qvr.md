@@ -9,7 +9,7 @@ Elaboration fills each omitted binder with its solved type, so that the result i
 
 A `Naming` records the names chosen so far for undetermined variables, the names in use and the index of the next candidate. The unexported `fresh` tries the names `t0`, `t1` and so on, starting from that index, and skips the names in use. With $n$ names in use, at most $n$ of the first $n + 1$ candidates are taken, so `fresh` searches only those and always finds one.
 
-`type_names`, `context_names`, `term_names` and `rigid_names` add to an accumulator the type variables of a type, of a context, of the annotations of a term and of an `Inferred` type, and callers use them to build the list of names in use. `lower(t, naming)` expects a resolved type. It sends `Fixed` to `Base` and `Rigid` to `Var`, and it replaces each remaining inference variable by a type variable, reusing the name already chosen for that variable and taking a fresh one otherwise. It returns the type together with the extended naming. These functions recurse on the types and terms they are given, apart from `context_names`, which folds `type_names` over the context.
+`type_names`, `context_names`, `term_names` and `rigid_names` add to an accumulator the type variables of a type, of a context, of the annotations of a term and of an `Inferred` type, and callers use them to build the list of names in use. `lower(t, naming)` expects a resolved type. It sends `Fixed` to `Base` and `Rigid` to `Var`, and it replaces each remaining inference variable by a type variable, reusing the name already chosen for that variable and taking a fresh one otherwise. It returns the type together with the extended naming. These functions are derived folds of the types and terms they are given, apart from `context_names`, which folds `type_names` over the context.
 
 ```qvr
 import std.data as D
@@ -18,18 +18,34 @@ import lambda_calculus.unification as U
 open S
 open U
 
+# A type, term or inferred type as the step that adds its type variables to
+# the names already collected.
+family Collect : Type = D.List[String] -> D.List[String] !{}
+
+define keep(acc : D.List[String]) : D.List[String] !{} =
+    return acc
+
+define then(x : Collect, y : Collect) : Collect !{} =
+    return both
+where
+    define both(acc : D.List[String]) : D.List[String] !{} =
+        let left <- x(acc)
+        y(left)
+
+define named(name : String) : Collect !{} =
+    return add
+where
+    define add(acc : D.List[String]) : D.List[String] !{} =
+        return D.Cons(name, acc)
+
 export define type_names(t : Lambda.Type, acc : D.List[String]) : D.List[String] !{} =
-    case t
-        Var(name) =>
-            return D.Cons(name, acc)
-        Arrow(a, b) =>
-            let left <- type_names(a, acc)
-            type_names(b, left)
-        Product(a, b) =>
-            let left <- type_names(a, acc)
-            type_names(b, left)
-        _ =>
-            return acc
+    let collect <- Lambda.Type.fold[Collect](none, named, then, then, nothing, t)
+    collect(acc)
+where
+    define none(name : String) : Collect !{} =
+        return keep
+    define nothing() : Collect !{} =
+        return keep
 
 export define context_names(ctx : D.List[Lambda.Type], acc : D.List[String]) : D.List[String] !{} =
     D.fold_left[Lambda.Type, D.List[String]](add, acc, ctx)
@@ -38,37 +54,41 @@ where
         type_names(a, names)
 
 export define term_names(t : Lambda.Term, acc : D.List[String]) : D.List[String] !{} =
-    case t
-        Lam(Given(a), body) =>
-            let more <- type_names(a, acc)
-            term_names(body, more)
-        Lam(Omitted, body) =>
-            term_names(body, acc)
-        App(f, x) =>
-            let left <- term_names(f, acc)
-            term_names(x, left)
-        Pair(a, b) =>
-            let left <- term_names(a, acc)
-            term_names(b, left)
-        Fst(p) =>
-            term_names(p, acc)
-        Snd(p) =>
-            term_names(p, acc)
-        _ =>
-            return acc
+    let collect <- Lambda.Term.fold[Collect](constant, abstraction, then, then, same, same, nothing, variable, t)
+    collect(acc)
+where
+    define constant(name : String) : Collect !{} =
+        return keep
+    define abstraction(a : Lambda.Annotation, body : Collect) : Collect !{} =
+        case a
+            Given(_) =>
+                then(annotation, body)
+            Omitted =>
+                return body
+    where
+        define annotation(names : D.List[String]) : D.List[String] !{} =
+            case a
+                Given(ty) =>
+                    type_names(ty, names)
+                Omitted =>
+                    return names
+    define same(x : Collect) : Collect !{} =
+        return x
+    define nothing() : Collect !{} =
+        return keep
+    define variable(i : Int) : Collect !{} =
+        return keep
 
 export define rigid_names(t : Inferred, acc : D.List[String]) : D.List[String] !{} =
-    case t
-        Rigid(name) =>
-            return D.Cons(name, acc)
-        ArrowOf(a, b) =>
-            let left <- rigid_names(a, acc)
-            rigid_names(b, left)
-        ProductOf(a, b) =>
-            let left <- rigid_names(a, acc)
-            rigid_names(b, left)
-        _ =>
-            return acc
+    let collect <- Inferred.fold[Collect](none, named, unknown, then, then, nothing, t)
+    collect(acc)
+where
+    define none(name : String) : Collect !{} =
+        return keep
+    define unknown(n : Variable) : Collect !{} =
+        return keep
+    define nothing() : Collect !{} =
+        return keep
 
 # The first of the names t<k>, t<k + 1>, ... that is not in use, and the
 # number after it. Among the first n + 1 candidates at most n are in use.
@@ -94,29 +114,52 @@ export family Naming : Type
 define name_of(table : D.List[Variable * String], n : Variable) : D.Option[String] !{} =
     D.lookup[Variable, String](same_variable, n, table)
 
+# An inferred type as its lowering from the names chosen so far.
+family Lowering : Type = Naming -> Lambda.Type * Naming !{}
+
 #! A resolved type back to a type, naming each undetermined variable.
 export define lower(t : Inferred, naming : Naming) : Lambda.Type * Naming !{} =
-    case t
-        Fixed(name) =>
-            return (Base(name), naming)
-        Rigid(name) =>
-            return (Var(name), naming)
-        UnitOf =>
-            return (Unit, naming)
-        ArrowOf(a, b) =>
-            let (x, first) <- lower(a, naming)
-            let (y, second) <- lower(b, first)
+    let step <- Inferred.fold[Lowering](fixed, rigid, meta, arrow, product, unit_of, t)
+    step(naming)
+where
+    define fixed(name : String) : Lowering !{} =
+        return at
+    where
+        define at(names : Naming) : Lambda.Type * Naming !{} =
+            return (Base(name), names)
+    define rigid(name : String) : Lowering !{} =
+        return at
+    where
+        define at(names : Naming) : Lambda.Type * Naming !{} =
+            return (Var(name), names)
+    define unit_of() : Lowering !{} =
+        return at
+    where
+        define at(names : Naming) : Lambda.Type * Naming !{} =
+            return (Unit, names)
+    define arrow(a : Lowering, b : Lowering) : Lowering !{} =
+        return at
+    where
+        define at(names : Naming) : Lambda.Type * Naming !{} =
+            let (x, first) <- a(names)
+            let (y, second) <- b(first)
             return (Arrow(x, y), second)
-        ProductOf(a, b) =>
-            let (x, first) <- lower(a, naming)
-            let (y, second) <- lower(b, first)
+    define product(a : Lowering, b : Lowering) : Lowering !{} =
+        return at
+    where
+        define at(names : Naming) : Lambda.Type * Naming !{} =
+            let (x, first) <- a(names)
+            let (y, second) <- b(first)
             return (Product(x, y), second)
-        Meta(n) =>
-            let Names(table, used, k) = naming
+    define meta(n : Variable) : Lowering !{} =
+        return at
+    where
+        define at(names : Naming) : Lambda.Type * Naming !{} =
+            let Names(table, used, k) = names
             let known <- name_of(table, n)
             case known
                 D.Some(name) =>
-                    return (Var(name), naming)
+                    return (Var(name), names)
                 D.None =>
                     let (name, next) <- fresh(used, k)
                     return (Var(name), Names(D.Cons((n, name), table), D.Cons(name, used), next))
@@ -125,34 +168,66 @@ export define lower(t : Inferred, naming : Naming) : Lambda.Type * Naming !{} =
 `annotate(t, s, k, naming)` walks the term in the same preorder as `infer` and gives the $n$-th omitted binder, counting from $k$, the lowered type of `Binder(n)` under the solution `s`. It leaves a given annotation in place. It returns the annotated term, the count of omitted binders after the walk and the extended naming.
 
 ```qvr
+# A term as its annotation from the index of its first omitted binder and the
+# names chosen so far.
+family Annotating : Type = Int * Naming -> Lambda.Term * Int * Naming !{}
+
 #! The term with the n-th omitted binder annotated by the lowered type of
 #! `Binder(n)`, counting from `k`.
 export define annotate(t : Lambda.Term, s : Solution, k : Int, naming : Naming) : Lambda.Term * Int * Naming !{} =
-    case t
-        Lam(Given(a), body) =>
-            let (inner, n, named) <- annotate(body, s, k, naming)
-            return (Lam(Given(a), inner), n, named)
-        Lam(Omitted, body) =>
-            let solved <- resolve(s, Meta(Binder(k)))
-            let (a, first) <- lower(solved, naming)
-            let (inner, n, named) <- annotate(body, s, k + 1, first)
-            return (Lam(Given(a), inner), n, named)
-        App(f, x) =>
-            let (g, n, first) <- annotate(f, s, k, naming)
-            let (y, m, second) <- annotate(x, s, n, first)
-            return (App(g, y), m, second)
-        Pair(a, b) =>
-            let (x, n, first) <- annotate(a, s, k, naming)
-            let (y, m, second) <- annotate(b, s, n, first)
-            return (Pair(x, y), m, second)
-        Fst(p) =>
-            let (q, n, named) <- annotate(p, s, k, naming)
-            return (Fst(q), n, named)
-        Snd(p) =>
-            let (q, n, named) <- annotate(p, s, k, naming)
-            return (Snd(q), n, named)
-        _ =>
-            return (t, k, naming)
+    let step <- Lambda.Term.fold[Annotating](constant, abstraction, application, pair, project_first, project_second, star, variable, t)
+    step(k, naming)
+where
+    define leaf(u : Lambda.Term) : Annotating !{} =
+        return at
+    where
+        define at(n : Int, names : Naming) : Lambda.Term * Int * Naming !{} =
+            return (u, n, names)
+    define constant(name : String) : Annotating !{} =
+        leaf(Const(name))
+    define star() : Annotating !{} =
+        leaf(Star)
+    define variable(i : Int) : Annotating !{} =
+        leaf(Lambda.Term.var(i))
+    define abstraction(a : Lambda.Annotation, body : Annotating) : Annotating !{} =
+        return at
+    where
+        define at(n : Int, names : Naming) : Lambda.Term * Int * Naming !{} =
+            case a
+                Given(ty) =>
+                    let (inner, m, named) <- body(n, names)
+                    return (Lam(Given(ty), inner), m, named)
+                Omitted =>
+                    let solved <- resolve(s, Meta(Binder(n)))
+                    let (ty, first) <- lower(solved, names)
+                    let (inner, m, named) <- body(n + 1, first)
+                    return (Lam(Given(ty), inner), m, named)
+    define application(f : Annotating, x : Annotating) : Annotating !{} =
+        return at
+    where
+        define at(n : Int, names : Naming) : Lambda.Term * Int * Naming !{} =
+            let (g, m, first) <- f(n, names)
+            let (y, l, second) <- x(m, first)
+            return (App(g, y), l, second)
+    define pair(x : Annotating, y : Annotating) : Annotating !{} =
+        return at
+    where
+        define at(n : Int, names : Naming) : Lambda.Term * Int * Naming !{} =
+            let (a, m, first) <- x(n, names)
+            let (b, l, second) <- y(m, first)
+            return (Pair(a, b), l, second)
+    define project_first(p : Annotating) : Annotating !{} =
+        return at
+    where
+        define at(n : Int, names : Naming) : Lambda.Term * Int * Naming !{} =
+            let (q, m, named) <- p(n, names)
+            return (Fst(q), m, named)
+    define project_second(p : Annotating) : Annotating !{} =
+        return at
+    where
+        define at(n : Int, names : Naming) : Lambda.Term * Int * Naming !{} =
+            let (q, m, named) <- p(n, names)
+            return (Snd(q), m, named)
 ```
 
 ## Tests

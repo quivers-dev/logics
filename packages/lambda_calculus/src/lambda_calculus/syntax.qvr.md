@@ -64,6 +64,9 @@ export syntax Lambda
         first : Fst(Pair(P, Q)) ~> P
         second : Snd(Pair(P, Q)) ~> Q
         assume terminating
+
+deriving (Fold) for Lambda.Type
+deriving (Fold) for Lambda.Term
 ```
 
 ## Constants
@@ -83,62 +86,49 @@ export module NoConstants : Constants
 
 ## Annotations
 
-`erase` replaces every annotation with `Omitted` and changes nothing else. `annotated` holds of a term when every binder is `Given`, and `plain` holds when every binder is `Omitted`. A term with no binder thus satisfies both, and a term with binders of both kinds satisfies neither. All three are structural recursions on the term, and the two predicates share the unexported `binders`.
+`erase` replaces every annotation with `Omitted` and changes nothing else. `annotated` holds of a term when every binder is `Given`, and `plain` holds when every binder is `Omitted`. A term with no binder thus satisfies both, and a term with binders of both kinds satisfies neither. All three are derived folds of the term, and the two predicates share the unexported `binders`.
 
 ```qvr
 #! Remove every binder annotation.
 export define erase(t : Lambda.Term) : Lambda.Term !{} =
-    case t
-        Lambda.Term.var(_) =>
-            return t
-        Const(_) =>
-            return t
-        Star =>
-            return t
-        App(f, a) =>
-            let g <- erase(f)
-            let b <- erase(a)
-            return App(g, b)
-        Pair(a, b) =>
-            let x <- erase(a)
-            let y <- erase(b)
-            return Pair(x, y)
-        Fst(p) =>
-            let q <- erase(p)
-            return Fst(q)
-        Snd(p) =>
-            let q <- erase(p)
-            return Snd(q)
-        Lam(_, body) =>
-            let inner <- erase(body)
-            return Lam(Omitted, inner)
+    Lambda.Term.fold[Lambda.Term](constant, abstraction, application, pair, first, second, star, variable, t)
+where
+    define constant(name : String) : Lambda.Term !{} =
+        return Const(name)
+    define abstraction(a : Lambda.Annotation, body : Lambda.Term) : Lambda.Term !{} =
+        return Lam(Omitted, body)
+    define application(f : Lambda.Term, x : Lambda.Term) : Lambda.Term !{} =
+        return App(f, x)
+    define pair(x : Lambda.Term, y : Lambda.Term) : Lambda.Term !{} =
+        return Pair(x, y)
+    define first(p : Lambda.Term) : Lambda.Term !{} =
+        return Fst(p)
+    define second(p : Lambda.Term) : Lambda.Term !{} =
+        return Snd(p)
+    define star() : Lambda.Term !{} =
+        return Star
+    define variable(i : Int) : Lambda.Term !{} =
+        return Lambda.Term.var(i)
 
 define binders(t : Lambda.Term, given : Bool) : Bool !{} =
-    case t
-        Lambda.Term.var(_) =>
-            return true
-        Const(_) =>
-            return true
-        Star =>
-            return true
-        App(f, a) =>
-            let left <- binders(f, given)
-            let right <- binders(a, given)
-            return left && right
-        Pair(a, b) =>
-            let left <- binders(a, given)
-            let right <- binders(b, given)
-            return left && right
-        Fst(p) =>
-            binders(p, given)
-        Snd(p) =>
-            binders(p, given)
-        Lam(Given(_), body) =>
-            let inner <- binders(body, given)
-            return given && inner
-        Lam(Omitted, body) =>
-            let inner <- binders(body, given)
-            return (not given) && inner
+    Lambda.Term.fold[Bool](leaf, abstraction, both, both, one, one, none, variable, t)
+where
+    define leaf(name : String) : Bool !{} =
+        return true
+    define none() : Bool !{} =
+        return true
+    define variable(i : Int) : Bool !{} =
+        return true
+    define one(x : Bool) : Bool !{} =
+        return x
+    define both(x : Bool, y : Bool) : Bool !{} =
+        return x && y
+    define abstraction(a : Lambda.Annotation, inner : Bool) : Bool !{} =
+        case a
+            Given(_) =>
+                return given && inner
+            Omitted =>
+                return (not given) && inner
 
 #! Whether every binder of `t` is annotated.
 export define annotated(t : Lambda.Term) : Bool !{} =

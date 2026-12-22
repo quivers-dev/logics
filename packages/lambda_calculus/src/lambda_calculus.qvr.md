@@ -19,7 +19,7 @@ The calculus is built in eight modules, which this one re-exports under the name
 4. [`lambda_calculus.generalization`](lambda_calculus/generalization.qvr.md) names undetermined inference variables and annotates omitted binders.
 5. [`lambda_calculus.reduction`](lambda_calculus/reduction.qvr.md) gives leftmost outermost reduction under a bound.
 6. [`lambda_calculus.typing`](lambda_calculus/typing.qvr.md) infers principal types, elaborates Curry terms into Church terms, and normalizes typable terms.
-7. [`lambda_calculus.inhabitation`](lambda_calculus/inhabitation.qvr.md) decides inhabitation by uniform proof search.
+7. [`lambda_calculus.inhabitation`](lambda_calculus/inhabitation.qvr.md) decides inhabitation with a contraction-free sequent calculus.
 8. [`lambda_calculus.models`](lambda_calculus/models.qvr.md) gives set models and satisfaction.
 
 This module reads the calculus as two logics, `Church` and `Curry`, and gives erasure and elaboration as translations of proofs between them. The imports below re-export the eight modules and open them.
@@ -47,7 +47,7 @@ open SetModels
 
 ## Two logics
 
-`Logic(P)` is the calculus read as a logic, with the proofs and the checker of a discipline `P`. Formulas are types, contexts are lists of types, a verdict is the outcome of inhabitation search, and the models are set models, whose value for a type is its size when the model gives it one. Search decides inhabitation, so a verdict either holds or is refuted, and it is refuted exactly when search finds nothing. The witness of a verdict that holds is the term found, which `proof_of` converts to a proof of the discipline. The context operations `single`, `weakenings` and `cuts` are those of `L.ListContexts`.
+`Logic(P)` is the calculus read as a logic, with the proofs and the checker of a discipline `P`. Formulas are types, contexts are lists of types, a verdict is the outcome of inhabitation search, and the models are set models, whose value for a type is its size when the model gives it one. Search decides inhabitation, so a verdict holds or is refuted unless search stops at its limits, and it is refuted exactly when search finds nothing. The witness of a verdict that holds is the term found, which `proof_of` converts to a proof of the discipline. The context operations `single`, `weakenings` and `cuts` are those of `L.ListContexts`.
 
 A `Discipline` supplies `check` and `proof_of`. `ChurchDiscipline` takes annotated terms as proofs, checks them with `PureChecking.checks` and returns a found term unchanged. `CurryDiscipline` takes bare terms as proofs: its `check` refuses a term with any annotation and otherwise calls `Pure.has_type`, and its `proof_of` erases the found term. `Church` and `Curry` are `Logic` applied to these two disciplines, and both are stated without constants. The checker of each discipline shares no code with search, so the agreement between them that the tests examine is not built in.
 
@@ -80,13 +80,17 @@ export module Logic(P : Discipline)
         Lambda.Type.eq(a, b)
 
     export define entails(premises : D.List[Lambda.Type], conclusion : Lambda.Type) : Search !{} =
-        inhabit(premises, conclusion, D.Nil)
+        inhabit(premises, conclusion)
 
     export define holds(v : Search) : Bool !{} =
         case v
             Found(_) =>
                 return true
             Empty =>
+                return false
+            Undecided(_) =>
+                return false
+            Unread(_) =>
                 return false
 
     export define refuted(v : Search) : Bool !{} =
@@ -95,6 +99,10 @@ export module Logic(P : Discipline)
                 return false
             Empty =>
                 return true
+            Undecided(_) =>
+                return false
+            Unread(_) =>
+                return false
 
     export define witness(v : Search) : D.Option[Lambda.Term] !{} =
         case v
@@ -102,6 +110,10 @@ export module Logic(P : Discipline)
                 let p <- P.proof_of(t)
                 return D.Some(p)
             Empty =>
+                return D.None
+            Undecided(_) =>
+                return D.None
+            Unread(_) =>
                 return D.None
 
     export define check(premises : D.List[Lambda.Type], proof : Lambda.Term, conclusion : Lambda.Type) : Bool !{} =
@@ -453,7 +465,7 @@ test "self-application is refused by elaboration" =
 
 - Church, A. (1940). A formulation of the simple theory of types. *Journal of Symbolic Logic*, 5(2), 56–68. [doi:10.2307/2266170](https://doi.org/10.2307/2266170)
   Cited in [`lambda_calculus`](lambda_calculus.qvr.md).
-- Miller, D., Nadathur, G., Pfenning, F., & Scedrov, A. (1991). Uniform proofs as a foundation for logic programming. *Annals of Pure and Applied Logic*, 51(1–2), 125–157. [doi:10.1016/0168-0072(91)90068-W](https://doi.org/10.1016/0168-0072(91)90068-W)
+- Dyckhoff, R. (1992). Contraction-free sequent calculi for intuitionistic logic. *Journal of Symbolic Logic*, 57(3), 795–807. [doi:10.2307/2275431](https://doi.org/10.2307/2275431)
   Cited in [`lambda_calculus.inhabitation`](lambda_calculus/inhabitation.qvr.md).
 - Robinson, J. A. (1965). A machine-oriented logic based on the resolution principle. *Journal of the ACM*, 12(1), 23–41. [doi:10.1145/321250.321253](https://doi.org/10.1145/321250.321253)
   Cited in [`lambda_calculus.unification`](lambda_calculus/unification.qvr.md).

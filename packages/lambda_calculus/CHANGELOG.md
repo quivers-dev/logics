@@ -10,5 +10,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Add a structural checker for annotated terms (`lambda_calculus.checking`).
 - Add type inference with inference variables distinct from type variables (`lambda_calculus.unification`), principal types, and elaboration that names undetermined binder types apart (`lambda_calculus.generalization`, `lambda_calculus.typing`).
 - Add bounded and typed normalization from the reduction rules stated as oriented equations (`lambda_calculus.reduction`).
-- Add inhabitation by uniform proof search (`lambda_calculus.inhabitation`) and set models (`lambda_calculus.models`).
+- Add inhabitation decided by the contraction-free sequent calculus G4ip as a deduction over multiset contexts, with Church terms read from its certificates (`lambda_calculus.inhabitation`), and set models (`lambda_calculus.models`).
 - Add the logics `Church` and `Curry`, with erasure and elaboration as proof translations between them.

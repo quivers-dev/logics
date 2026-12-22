@@ -20,7 +20,7 @@ An assignment `Assigned(entries)` is a list of pairs of a variable and an entity
 ```qvr
 import std.data as D
 
-export family Formula : Type
+export family Formula : Type deriving (Eq, Fold)
     constructor Pred : String * D.List[String] -> Formula
     constructor Not : Formula -> Formula
     constructor And : Formula * Formula -> Formula
@@ -51,37 +51,12 @@ export family Problem : Type deriving (Eq, Show)
     constructor Unassigned : String -> Problem
 ```
 
-`formula_eq(a, b)` is syntactic equality of formulas: it returns true when the two formulas have the same constructors, predicate names, argument lists and bound variable names in the same positions, so it distinguishes formulas that differ only in the name of a bound variable. Structural equality is not derived for a family with list fields, and so the definition is written by cases, comparing argument lists with `List.eq` from the standard library.
+`formula_eq(a, b)` is syntactic equality of formulas: it returns true when the two formulas have the same constructors, predicate names, argument lists and bound variable names in the same positions, so it distinguishes formulas that differ only in the name of a bound variable. It is the structural equality that `Formula` derives.
 
 ```qvr
 #! Syntactic equality of formulas.
 export define formula_eq(a : Formula, b : Formula) : Bool !{} =
-    case (a, b)
-        (Pred(p, xs), Pred(q, ys)) =>
-            let args <- D.List.eq[String](D.eq_string, xs, ys)
-            return p == q && args
-        (Not(x), Not(y)) =>
-            formula_eq(x, y)
-        (And(x, y), And(z, w)) =>
-            let l <- formula_eq(x, z)
-            let r <- formula_eq(y, w)
-            return l && r
-        (Or(x, y), Or(z, w)) =>
-            let l <- formula_eq(x, z)
-            let r <- formula_eq(y, w)
-            return l && r
-        (Implies(x, y), Implies(z, w)) =>
-            let l <- formula_eq(x, z)
-            let r <- formula_eq(y, w)
-            return l && r
-        (Exists(v, x), Exists(u, y)) =>
-            let body <- formula_eq(x, y)
-            return v == u && body
-        (Forall(v, x), Forall(u, y)) =>
-            let body <- formula_eq(x, y)
-            return v == u && body
-        _ =>
-            return false
+    Formula.eq(a, b)
 ```
 
 `interpreted(m, a)` returns `D.None` when `m` interprets every predicate of `a` at the arity `a` uses. Otherwise it returns the first problem in left-to-right order: `Uninterpreted(P)` when `m` does not list $P$, `WrongArity(P, n)` when `a` applies $P$ to $n$ arguments and some tuple listed for $P$ does not have length $n$, and, after the arity check, `OutsideDomain(P, d)` for the first entity $d$ in a tuple listed for $P$ that does not belong to the domain. A predicate listed with no tuples passes the check at every arity. `all_interpreted(m, xs)` returns the first problem among the formulas `xs`, in list order.
@@ -95,57 +70,45 @@ define extension(preds : D.List[String * D.List[D.List[Int]]], name : String) : 
 #! The first predicate of `a` that `m` does not interpret at its arity, or
 #! that it lists with a tuple outside its domain.
 export define interpreted(m : Structure, a : Formula) : D.Option[Problem] !{} =
-    let Domain(_, preds) = m
-    case a
-        Pred(name, args) =>
-            let found <- extension(preds, name)
-            let n <- D.length[String](args)
-            case found
-                D.None =>
-                    return D.Some(Uninterpreted(name))
-                D.Some(ts) =>
-                    let fits <- D.all[D.List[Int]](of_length, ts)
-                    if fits then
-                        let entities <- D.concat[Int](ts)
-                        let stray <- D.find[Int](outside, entities)
-                        case stray
-                            D.Some(e) =>
-                                return D.Some(OutsideDomain(name, e))
-                            D.None =>
-                                return D.None
-                    else
-                        return D.Some(WrongArity(name, n))
-        Not(x) =>
-            interpreted(m, x)
-        And(x, y) =>
-            both(x, y)
-        Or(x, y) =>
-            both(x, y)
-        Implies(x, y) =>
-            both(x, y)
-        Exists(_, x) =>
-            interpreted(m, x)
-        Forall(_, x) =>
-            interpreted(m, x)
+    Formula.fold[D.Option[Problem]](predicate, same, either, either, either, bound, bound, a)
 where
-    define of_length(t : D.List[Int]) : Bool !{} =
-        let k <- D.length[Int](t)
-        case a
-            Pred(_, args) =>
-                let n <- D.length[String](args)
-                return k == n
-            _ =>
-                return false
-    define outside(e : Int) : Bool !{} =
-        let Domain(size, _) = m
-        return e < 0 || e >= size
-    define both(x : Formula, y : Formula) : D.Option[Problem] !{} =
-        let left <- interpreted(m, x)
-        case left
-            D.Some(_) =>
-                return left
+    define predicate(name : String, args : D.List[String]) : D.Option[Problem] !{} =
+        let Domain(_, preds) = m
+        let found <- extension(preds, name)
+        let n <- D.length[String](args)
+        case found
             D.None =>
-                interpreted(m, y)
+                return D.Some(Uninterpreted(name))
+            D.Some(ts) =>
+                let fits <- D.all[D.List[Int]](of_length, ts)
+                if fits then
+                    let entities <- D.concat[Int](ts)
+                    let stray <- D.find[Int](outside, entities)
+                    case stray
+                        D.Some(e) =>
+                            return D.Some(OutsideDomain(name, e))
+                        D.None =>
+                            return D.None
+                else
+                    return D.Some(WrongArity(name, n))
+    where
+        define of_length(t : D.List[Int]) : Bool !{} =
+            let k <- D.length[Int](t)
+            let n <- D.length[String](args)
+            return k == n
+        define outside(e : Int) : Bool !{} =
+            let Domain(size, _) = m
+            return e < 0 || e >= size
+    define same(x : D.Option[Problem]) : D.Option[Problem] !{} =
+        return x
+    define either(x : D.Option[Problem], y : D.Option[Problem]) : D.Option[Problem] !{} =
+        case x
+            D.Some(_) =>
+                return x
+            D.None =>
+                return y
+    define bound(v : String, x : D.Option[Problem]) : D.Option[Problem] !{} =
+        return x
 
 #! The first predicate of the formulas that `m` does not interpret.
 export define all_interpreted(m : Structure, xs : D.List[Formula]) : D.Option[Problem] !{} =
@@ -178,7 +141,7 @@ $$
 
 where $;$ is relational composition. Conjunction and the existential quantifier pass on their outputs. The other five forms are *tests* in the terminology of Groenendijk and Stokhof (1991): they relate an input only to itself.
 
-`outputs(m, a, g)` returns, inside `D.Ok`, the list of the $h$ with $(g, h) \in [\![A]\!]$. An output appears once for each way of reaching it, so the list may contain repetitions. `continue_all(m, a, inputs)` concatenates the outputs of `a` from each input in order, and `every_continues(m, a, inputs)` is true when `a` has at least one output from every input. The private function `run` computes the relation by recursion on the formula, with `map`, `concat` and `all` from the standard library. The variables and the domain are runtime data of a judgment and a model, and so the relation is computed from a given input and is not declared as a QVR relation over a fixed carrier.
+`outputs(m, a, g)` returns, inside `D.Ok`, the list of the $h$ with $(g, h) \in [\![A]\!]$. An output appears once for each way of reaching it, so the list may contain repetitions. `continue_all(m, a, inputs)` concatenates the outputs of `a` from each input in order, and `every_continues(m, a, inputs)` is true when `a` has at least one output from every input. The private function `run` computes the relation as the derived fold of the formula, with one clause for each line of the display, using `map`, `concat` and `all` from the standard library. The variables and the domain are runtime data of a judgment and a model, and so the relation is computed from a given input and is not declared as a QVR relation over a fixed carrier.
 
 The displayed semantics presupposes three conditions, and the three operations check them before they run. First, `m` must interpret `a`, in the sense that `interpreted(m, a)` is `D.None`. Second, every entity that an input assigns must belong to the domain. Third, an input must assign every variable that `a` reads before binding it. Without these checks, an atomic formula with an unlisted predicate or an unassigned argument would have no outputs, and its negation would thus have one. When a condition fails, each operation returns `D.Err` with the first problem: the problem that `interpreted` reports, `UnknownEntity(x, d)` for an input that assigns the entity $d$ outside the domain to $x$, or `Unassigned(x)`. The existential and universal cases extend an assignment that has no entry for the bound variable.
 
@@ -242,44 +205,78 @@ define holds_of(m : Structure, name : String, args : D.List[String], g : Assignm
         _ =>
             return false
 
-# The outputs of `a` from `g`, for a formula `m` interprets and an input that
-# assigns every variable `a` reads before binding it.
+#! A relation between assignments, as the outputs it relates an input to.
+family Relation : Type = Assignment -> D.List[Assignment] !{}
+
+# The relation that `a` denotes in `m`, for a formula `m` interprets, read
+# from an input that assigns every variable `a` reads before binding it: one
+# clause of the semantics for each connective.
 define run(m : Structure, a : Formula, g : Assignment) : D.List[Assignment] !{} =
-    let Domain(size, _) = m
-    case a
-        Pred(name, args) =>
-            let ok <- holds_of(m, name, args, g)
-            test_only(ok, g)
-        Not(x) =>
-            let hs <- run(m, x, g)
-            let none <- is_empty(hs)
-            test_only(none, g)
-        And(x, y) =>
-            let hs <- run(m, x, g)
-            run_all(m, y, hs)
-        Or(x, y) =>
-            let hs <- run(m, x, g)
-            let ks <- run(m, y, g)
-            let left <- is_empty(hs)
-            let right <- is_empty(ks)
-            test_only(not (left && right), g)
-        Implies(x, y) =>
-            let hs <- run(m, x, g)
-            let ok <- run_every(m, y, hs)
-            test_only(ok, g)
-        Exists(v, x) =>
-            let ks <- resets(g, v, size)
-            run_all(m, x, ks)
-        Forall(v, x) =>
-            let ks <- resets(g, v, size)
-            let ok <- run_every(m, x, ks)
-            test_only(ok, g)
+    let r <- Formula.fold[Relation](atomic, negation, conjunction, disjunction, implication, existential, universal, a)
+    r(g)
 where
     define test_only(ok : Bool, h : Assignment) : D.List[Assignment] !{} =
         if ok then
             return D.Cons(h, D.Nil)
         else
             return D.Nil
+    define continues(r : Relation, h : Assignment) : Bool !{} =
+        let outs <- r(h)
+        let none <- is_empty(outs)
+        return not none
+    define atomic(name : String, args : D.List[String]) : Relation !{} =
+        return check
+    where
+        define check(h : Assignment) : D.List[Assignment] !{} =
+            let ok <- holds_of(m, name, args, h)
+            test_only(ok, h)
+    define negation(x : Relation) : Relation !{} =
+        return check
+    where
+        define check(h : Assignment) : D.List[Assignment] !{} =
+            let ok <- continues(x, h)
+            test_only(not ok, h)
+    define conjunction(x : Relation, y : Relation) : Relation !{} =
+        return compose
+    where
+        define compose(h : Assignment) : D.List[Assignment] !{} =
+            let middle <- x(h)
+            let each <- D.List.map[Assignment, D.List[Assignment]](y, middle)
+            D.concat[Assignment](each)
+    define disjunction(x : Relation, y : Relation) : Relation !{} =
+        return check
+    where
+        define check(h : Assignment) : D.List[Assignment] !{} =
+            let left <- continues(x, h)
+            let right <- continues(y, h)
+            test_only(left || right, h)
+    define implication(x : Relation, y : Relation) : Relation !{} =
+        return check
+    where
+        define check(h : Assignment) : D.List[Assignment] !{} =
+            let middle <- x(h)
+            let ok <- D.all[Assignment](goes_on, middle)
+            test_only(ok, h)
+        define goes_on(k : Assignment) : Bool !{} =
+            continues(y, k)
+    define existential(v : String, x : Relation) : Relation !{} =
+        return reset_then
+    where
+        define reset_then(h : Assignment) : D.List[Assignment] !{} =
+            let Domain(size, _) = m
+            let ks <- resets(h, v, size)
+            let each <- D.List.map[Assignment, D.List[Assignment]](x, ks)
+            D.concat[Assignment](each)
+    define universal(v : String, x : Relation) : Relation !{} =
+        return check
+    where
+        define check(h : Assignment) : D.List[Assignment] !{} =
+            let Domain(size, _) = m
+            let ks <- resets(h, v, size)
+            let ok <- D.all[Assignment](goes_on, ks)
+            test_only(ok, h)
+        define goes_on(k : Assignment) : Bool !{} =
+            continues(x, k)
 
 define run_all(m : Structure, a : Formula, inputs : D.List[Assignment]) : D.List[Assignment] !{} =
     let each <- D.List.map[Assignment, D.List[Assignment]](from, inputs)
@@ -296,48 +293,79 @@ where
         let none <- is_empty(here)
         return not none
 
+# What a formula reads before binding and what it binds, from the variables
+# bound already: the variables it reads, in the order `run` reads them, and
+# those bound after it.
+family Scope : Type = D.List[String] -> D.List[String] * D.List[String] !{}
+
+define scope(a : Formula) : Scope !{} =
+    Formula.fold[Scope](atomic, negation, conjunction, disjunction, conjunction_test, existential, universal, a)
+where
+    define atomic(name : String, args : D.List[String]) : Scope !{} =
+        return read
+    where
+        define read(bound : D.List[String]) : D.List[String] * D.List[String] !{} =
+            let free <- D.filter[String](unbound, args)
+            return (free, bound)
+        where
+            define unbound(x : String) : Bool !{} =
+                let present <- D.member[String](D.eq_string, x, bound)
+                return not present
+    define negation(x : Scope) : Scope !{} =
+        return read
+    where
+        define read(bound : D.List[String]) : D.List[String] * D.List[String] !{} =
+            let (inside, _) <- x(bound)
+            return (inside, bound)
+    define conjunction(x : Scope, y : Scope) : Scope !{} =
+        return read
+    where
+        define read(bound : D.List[String]) : D.List[String] * D.List[String] !{} =
+            let (first, after) <- x(bound)
+            let (second, last) <- y(after)
+            let both <- D.append[String](first, second)
+            return (both, last)
+    define disjunction(x : Scope, y : Scope) : Scope !{} =
+        return read
+    where
+        define read(bound : D.List[String]) : D.List[String] * D.List[String] !{} =
+            let (first, _) <- x(bound)
+            let (second, _) <- y(bound)
+            let both <- D.append[String](first, second)
+            return (both, bound)
+    define conjunction_test(x : Scope, y : Scope) : Scope !{} =
+        return read
+    where
+        define read(bound : D.List[String]) : D.List[String] * D.List[String] !{} =
+            let (first, after) <- x(bound)
+            let (second, _) <- y(after)
+            let both <- D.append[String](first, second)
+            return (both, bound)
+    define existential(v : String, x : Scope) : Scope !{} =
+        return read
+    where
+        define read(bound : D.List[String]) : D.List[String] * D.List[String] !{} =
+            x(D.Cons(v, bound))
+    define universal(v : String, x : Scope) : Scope !{} =
+        return read
+    where
+        define read(bound : D.List[String]) : D.List[String] * D.List[String] !{} =
+            let (inside, _) <- x(D.Cons(v, bound))
+            return (inside, bound)
+
 # The variables that `a` reads before binding them, given that the variables
 # in `bound` are bound already, in the order `run` reads them.
 define reads(a : Formula, bound : D.List[String]) : D.List[String] !{} =
-    case a
-        Pred(_, args) =>
-            D.filter[String](free, args)
-        Not(x) =>
-            reads(x, bound)
-        And(x, y) =>
-            let first <- reads(x, bound)
-            let after <- binding(x, bound)
-            let second <- reads(y, after)
-            D.append[String](first, second)
-        Or(x, y) =>
-            let first <- reads(x, bound)
-            let second <- reads(y, bound)
-            D.append[String](first, second)
-        Implies(x, y) =>
-            let first <- reads(x, bound)
-            let after <- binding(x, bound)
-            let second <- reads(y, after)
-            D.append[String](first, second)
-        Exists(v, x) =>
-            reads(x, D.Cons(v, bound))
-        Forall(v, x) =>
-            reads(x, D.Cons(v, bound))
-where
-    define free(x : String) : Bool !{} =
-        let present <- D.member[String](D.eq_string, x, bound)
-        return not present
+    let s <- scope(a)
+    let (read, _) <- s(bound)
+    return read
 
 # The variables of `bound` together with those that every output of `a`
 # assigns.
 define binding(a : Formula, bound : D.List[String]) : D.List[String] !{} =
-    case a
-        And(x, y) =>
-            let after <- binding(x, bound)
-            binding(y, after)
-        Exists(v, x) =>
-            binding(x, D.Cons(v, bound))
-        _ =>
-            return bound
+    let s <- scope(a)
+    let (_, after) <- s(bound)
+    return after
 
 # The variables a sequence of premises reads before binding them.
 define sequence_reads(premises : D.List[Formula]) : D.List[String] !{} =
@@ -448,28 +476,13 @@ A judgment is evaluated over every assignment to its variables. The following de
 `variables(a, acc)` adds to `acc` each variable of `a`, free or bound, that `acc` does not already contain, and `judgment_variables(premises, conclusion)` collects the variables of the conclusion and then those of each premise. `all_assignments(xs, size)` lists every assignment of the entities $0, \dots, \mathit{size} - 1$ to the variables `xs`, which gives $\mathit{size}^{k}$ assignments for $k$ distinct variables, with the first variable varying slowest. `sequence(premises, m, inputs)` processes the premises in order, each from the outputs of the one before it. It returns `D.Ok(inputs)` when there are no premises, and it returns `D.Err` under the same conditions as `outputs`, where a variable that an existential quantifier binds in an earlier premise counts as bound in the later ones.
 
 ```qvr
+# A formula as the step that adds its variables to those already collected.
+family Collect : Type = D.List[String] -> D.List[String] !{}
+
 #! The variables of `a` not in `acc`, added to it.
 export define variables(a : Formula, acc : D.List[String]) : D.List[String] !{} =
-    case a
-        Pred(_, args) =>
-            D.fold_left[String, D.List[String]](add, acc, args)
-        Not(x) =>
-            variables(x, acc)
-        And(x, y) =>
-            let l <- variables(x, acc)
-            variables(y, l)
-        Or(x, y) =>
-            let l <- variables(x, acc)
-            variables(y, l)
-        Implies(x, y) =>
-            let l <- variables(x, acc)
-            variables(y, l)
-        Exists(v, x) =>
-            let l <- add(acc, v)
-            variables(x, l)
-        Forall(v, x) =>
-            let l <- add(acc, v)
-            variables(x, l)
+    let collect <- Formula.fold[Collect](atomic, negation, both, both, both, binder, binder, a)
+    collect(acc)
 where
     define add(seen : D.List[String], x : String) : D.List[String] !{} =
         let present <- D.member[String](D.eq_string, x, seen)
@@ -477,6 +490,25 @@ where
             return seen
         else
             return D.Cons(x, seen)
+    define atomic(name : String, args : D.List[String]) : Collect !{} =
+        return collect
+    where
+        define collect(seen : D.List[String]) : D.List[String] !{} =
+            D.fold_left[String, D.List[String]](add, seen, args)
+    define negation(x : Collect) : Collect !{} =
+        return x
+    define both(x : Collect, y : Collect) : Collect !{} =
+        return collect
+    where
+        define collect(seen : D.List[String]) : D.List[String] !{} =
+            let left <- x(seen)
+            y(left)
+    define binder(v : String, x : Collect) : Collect !{} =
+        return collect
+    where
+        define collect(seen : D.List[String]) : D.List[String] !{} =
+            let with_v <- add(seen, v)
+            x(with_v)
 
 #! Every assignment of entities to the variables, the first variable varying
 #! slowest.

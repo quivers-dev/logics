@@ -16,31 +16,18 @@ A, B ::= p \mid A /_m B \mid B \backslash_m A \mid A \bullet_m B \mid \Diamond_m
 \mathbf{1} \mid A \wedge B \mid A \vee B
 $$
 
-In the block below, `Slash(d, m, a, b)` is $a /_m b$ when $d$ is `Rightward` and $b \backslash_m a$ when $d$ is `Leftward`. The result comes first and the argument second, as in the view. `LambekFormulas` implements `Formulas` with the derived structural equalities, so that two formulas are the same exactly when they are built alike, and its `canonical` accepts every formula unchanged. `Calc` is the module of sequent calculi over this language.
+The formulas are defined in [`substructural_logic.calculi`](calculi.qvr.md), which this module re-exports. `Slash(d, m, a, b)` is $a /_m b$ when $d$ is `Rightward` and $b \backslash_m a$ when $d$ is `Leftward`. The result comes first and the argument second, as in the view. `LambekFormulas` implements `Formulas` with the derived structural equalities, so that two formulas are the same exactly when they are built alike, and its `canonical` accepts every formula unchanged. `Calc` is the module of sequent calculi over this language.
 
 ```qvr
 import std.data as D
 import logic as L
 import substructural_logic as SL
 import substructural_logic.sequents as S
+import substructural_logic.algebra as A
+import std.semiring
+export import substructural_logic.calculi as Calculi (Mode, Plain, Named, Direction, Leftward, Rightward, Formula, Atom, Slash, Times, Diamond, Box, One, Meet, Join)
 
-export family Mode : Type deriving (Eq, Show)
-    constructor Plain : Mode
-    constructor Named : String -> Mode
-
-export family Direction : Type deriving (Eq, Show)
-    constructor Leftward : Direction
-    constructor Rightward : Direction
-
-export family Formula : Type deriving (Eq, Show)
-    constructor Atom : String -> Formula
-    constructor Slash : Direction * Mode * Formula * Formula -> Formula
-    constructor Times : Mode * Formula * Formula -> Formula
-    constructor Diamond : Mode * Formula -> Formula
-    constructor Box : Mode * Formula -> Formula
-    constructor One : Formula
-    constructor Meet : Formula * Formula -> Formula
-    constructor Join : Formula * Formula -> Formula
+object Domain : FinSet 1
 
 family LambekFormula : Type = Formula
 family LambekMode : Type = Mode
@@ -384,7 +371,7 @@ export module Lambek = Logic(LCalculus)
 
 ## Conformance
 
-Each test in this section states a contrast between a sequent that holds and one that does not, where the two differ in a premise, an order, a modality or a structural permission. The helpers below fix what the tests mean by each outcome. `proved` requires a certificate from search that `Calc.check` accepts, and so each use of it also tests search against the checker. `refuted` requires that search exhaust the alternatives, `invalid` that the sequent be outside the calculus, and `incomplete` that search stop for want of contraction budget.
+Each test in this section states a contrast between a sequent that holds and one that does not, where the two differ in a premise, an order, a modality or a structural permission. Each calculus of a test is a deduction of [`substructural_logic.calculi`](calculi.qvr.md) or one declared below from its signatures, with its modes as facts and its structural equations through views. The helpers below fix what the tests mean by each outcome through `verdict`. `proved` requires a certificate from search that the deduction's checker accepts, and so each use of it also tests search against the checker. `refuted` requires that the closure contain no proof, and `invalid` that the sequent be outside the calculus.
 
 ```qvr
 define a() : Formula !{} =
@@ -396,75 +383,40 @@ define b() : Formula !{} =
 define c() : Formula !{} =
     return Atom("c")
 
-define witnessed(calc : Calc.Calculus, s : Calc.Sequent, limit : Int) : Bool !{} =
-    let result <- Calc.search(calc, s, limit)
-    case result
-        Calc.Proved(proof) =>
-            Calc.check(calc, s, proof)
-        _ =>
-            return false
+define proved(module K : Deduction[W = std.semiring.Boolean] extends Calculi.Core, g : K.Item, goal : Formula) : Bool !{} =
+    let v <- Calculi.verdict(K, g, goal)
+    return v == Calculi.Proved
 
-define proved(calc : Calc.Calculus, s : Calc.Sequent) : Bool !{} =
-    witnessed(calc, s, 0)
+define refuted(module K : Deduction[W = std.semiring.Boolean] extends Calculi.Core, g : K.Item, goal : Formula) : Bool !{} =
+    let v <- Calculi.verdict(K, g, goal)
+    return v == Calculi.Refuted
 
-define refuted(calc : Calc.Calculus, s : Calc.Sequent) : Bool !{} =
-    let result <- Calc.prove(calc, s)
-    case result
-        Calc.Refuted =>
-            return true
-        _ =>
-            return false
-
-define invalid(calc : Calc.Calculus, s : Calc.Sequent) : Bool !{} =
-    let result <- Calc.prove(calc, s)
-    case result
-        Calc.Invalid =>
-            return true
-        _ =>
-            return false
-
-define incomplete(calc : Calc.Calculus, s : Calc.Sequent) : Bool !{} =
-    let result <- Calc.prove(calc, s)
-    case result
-        Calc.Incomplete =>
-            return true
-        _ =>
-            return false
+define invalid(module K : Deduction[W = std.semiring.Boolean] extends Calculi.Core, g : K.Item, goal : Formula) : Bool !{} =
+    let v <- Calculi.verdict(K, g, goal)
+    return v == Calculi.Invalid
 ```
 
-An atomic identity $a \vdash a$ has the identity as its only rule instance. The test below checks that `steps` lists exactly one instance for it, that `Calc.licensed` accepts that instance, and that search closes the sequent at once.
+An atomic identity $a \vdash a$ is an instance of the axiom alone. The test below checks that the certificate search returns for it ends in the axiom and that the checker accepts it.
 
 ```qvr
-define all_licensed(calc : Calc.Calculus, s : Calc.Sequent, steps : D.List[Calc.Step]) : Bool !{} =
-    case steps
-        D.Nil =>
-            return true
-        D.Cons(step, rest) =>
-            let ok <- Calc.licensed(calc, s, step)
-            if ok then
-                all_licensed(calc, s, rest)
-            else
-                return false
-
-define closed_at_once(result : Calc.Result) : Bool !{} =
-    case result
-        Calc.Proved(Calc.Close) =>
-            return true
+define closed_at_once() : Bool !{} =
+    let x <- a()
+    let g = Calculi.NL.hyp(x)
+    let facts = Calculi.NL.weighted_cons(Calculi.NL.need(g, x), true, Calculi.NL.weighted_nil)
+    let r <- Calculi.NL.Certificate.search(facts, Calculi.NL.done(g, x), 100, 10000)
+    case r
+        Calculi.NL.WitnessResult.Proved(proof) =>
+            let replayed <- Calculi.NL.Certificate.check(facts, Calculi.NL.done(g, x), proof)
+            case (proof, replayed)
+                (Calculi.NL.Certificate.rule.axiom(_, _, _), Calculi.NL.WitnessResult.Valid) =>
+                    return true
+                _ =>
+                    return false
         _ =>
             return false
 
-define initial() : Bool * Bool * Bool !{} =
-    let x <- a()
-    let s = Calc.Entails(Calc.Hyp(x), x)
-    let choices <- Calc.steps(Calc.NL, s)
-    let n <- D.length[Calc.Step](choices)
-    let only <- all_licensed(Calc.NL, s, choices)
-    let result <- Calc.prove(Calc.NL, s)
-    let closed <- closed_at_once(result)
-    return (n == 1, only, closed)
-
-test "the initial sequent is licensed" =
-    expect initial() == (true, true, true)
+test "the initial sequent is an instance of the axiom" =
+    expect closed_at_once()
 ```
 
 Application $a/b \circ b \vdash a$ requires $b$ on the right of $a/b$, and it fails when the constituents are reversed or the argument is replaced by $a$. Both liftings $a \vdash b/(a \backslash b)$ and $a \vdash (b/a) \backslash b$ hold in $\mathbf{NL}$, since they need a hypothetical argument and no association, while $a \vdash b/(b/a)$ is refuted. Composition $a/b \circ b/c \vdash a/c$ is refuted in $\mathbf{NL}$ and holds in $\mathbf{L}$, though only in that order. The three tests below check these eleven verdicts.
@@ -475,19 +427,19 @@ define application() : Bool * Bool * Bool * Bool * Bool !{} =
     let y <- b()
     let f = Slash(Rightward, Plain, x, y)
     let g = Slash(Leftward, Plain, x, y)
-    let one <- proved(Calc.NL, Calc.Entails(Calc.Combine(Plain, Calc.Hyp(f), Calc.Hyp(y)), x))
-    let two <- proved(Calc.NL, Calc.Entails(Calc.Combine(Plain, Calc.Hyp(y), Calc.Hyp(g)), x))
-    let three <- refuted(Calc.NL, Calc.Entails(Calc.Combine(Plain, Calc.Hyp(y), Calc.Hyp(f)), x))
-    let four <- refuted(Calc.NL, Calc.Entails(Calc.Combine(Plain, Calc.Hyp(g), Calc.Hyp(y)), x))
-    let five <- refuted(Calc.NL, Calc.Entails(Calc.Combine(Plain, Calc.Hyp(f), Calc.Hyp(x)), x))
+    let one <- proved(Calculi.NL, Calculi.NL.node(Plain, Calculi.NL.hyp(f), Calculi.NL.hyp(y)), x)
+    let two <- proved(Calculi.NL, Calculi.NL.node(Plain, Calculi.NL.hyp(y), Calculi.NL.hyp(g)), x)
+    let three <- refuted(Calculi.NL, Calculi.NL.node(Plain, Calculi.NL.hyp(y), Calculi.NL.hyp(f)), x)
+    let four <- refuted(Calculi.NL, Calculi.NL.node(Plain, Calculi.NL.hyp(g), Calculi.NL.hyp(y)), x)
+    let five <- refuted(Calculi.NL, Calculi.NL.node(Plain, Calculi.NL.hyp(f), Calculi.NL.hyp(x)), x)
     return (one, two, three, four, five)
 
 define liftings() : Bool * Bool * Bool !{} =
     let x <- a()
     let y <- b()
-    let one <- proved(Calc.NL, Calc.Entails(Calc.Hyp(x), Slash(Rightward, Plain, y, Slash(Leftward, Plain, y, x))))
-    let two <- proved(Calc.NL, Calc.Entails(Calc.Hyp(x), Slash(Leftward, Plain, y, Slash(Rightward, Plain, y, x))))
-    let three <- refuted(Calc.NL, Calc.Entails(Calc.Hyp(x), Slash(Rightward, Plain, y, Slash(Rightward, Plain, y, x))))
+    let one <- proved(Calculi.NL, Calculi.NL.hyp(x), Slash(Rightward, Plain, y, Slash(Leftward, Plain, y, x)))
+    let two <- proved(Calculi.NL, Calculi.NL.hyp(x), Slash(Leftward, Plain, y, Slash(Rightward, Plain, y, x)))
+    let three <- refuted(Calculi.NL, Calculi.NL.hyp(x), Slash(Rightward, Plain, y, Slash(Rightward, Plain, y, x)))
     return (one, two, three)
 
 define composition() : Bool * Bool * Bool !{} =
@@ -496,11 +448,10 @@ define composition() : Bool * Bool * Bool !{} =
     let z <- c()
     let f = Slash(Rightward, Plain, x, y)
     let g = Slash(Rightward, Plain, y, z)
-    let l <- Calc.associative()
-    let s = Calc.Entails(Calc.Combine(Plain, Calc.Hyp(f), Calc.Hyp(g)), Slash(Rightward, Plain, x, z))
-    let one <- refuted(Calc.NL, s)
-    let two <- proved(l, s)
-    let three <- refuted(l, Calc.Entails(Calc.Combine(Plain, Calc.Hyp(g), Calc.Hyp(f)), Slash(Rightward, Plain, x, z)))
+    let goal = Slash(Rightward, Plain, x, z)
+    let one <- refuted(Calculi.NL, Calculi.NL.node(Plain, Calculi.NL.hyp(f), Calculi.NL.hyp(g)), goal)
+    let two <- proved(Calculi.L, Calculi.L.node(Plain, Calculi.L.hyp(f), Calculi.L.hyp(g)), goal)
+    let three <- refuted(Calculi.L, Calculi.L.node(Plain, Calculi.L.hyp(g), Calculi.L.hyp(f)), goal)
     return (one, two, three)
 
 test "application checks direction and consumes exactly one argument" =
@@ -513,58 +464,63 @@ test "association licenses harmonic composition without changing order" =
     expect composition() == (true, true, true)
 ```
 
-The product separates association from exchange. $(a \bullet b) \bullet c \vdash a \bullet (b \bullet c)$ holds with association and is refuted both in $\mathbf{NL}$ and with exchange alone, and $a \bullet b \vdash b \bullet a$ holds with exchange and is refuted with association alone. In a product-free calculus a sequent that contains a product is invalid.
+The product separates association from exchange. $(a \bullet b) \bullet c \vdash a \bullet (b \bullet c)$ holds with association and is refuted both in $\mathbf{NL}$ and with exchange alone, and $a \bullet b \vdash b \bullet a$ holds with exchange and is refuted with association alone. In a product-free calculus, `L` without the signature `Products`, a sequent that contains a product is invalid.
 
 ```qvr
+#! L without the product.
+deduction ProductFreeL[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.associative_plain
+
 define products() : Bool * Bool * Bool * Bool * Bool * Bool !{} =
     let x <- a()
     let y <- b()
     let z <- c()
     let ab = Times(Plain, x, y)
-    let rebracket = Calc.Entails(Calc.Hyp(Times(Plain, ab, z)), Times(Plain, x, Times(Plain, y, z)))
-    let permute = Calc.Entails(Calc.Hyp(ab), Times(Plain, y, x))
-    let l <- Calc.associative()
-    let nlp = Calc.With(Calc.Exchange(Plain), Calc.NL)
-    let one <- refuted(Calc.NL, rebracket)
-    let two <- proved(l, rebracket)
-    let three <- refuted(l, permute)
-    let four <- proved(nlp, permute)
-    let five <- refuted(nlp, rebracket)
-    let six <- invalid(Calc.With(Calc.ProductFree, l), Calc.Entails(Calc.Hyp(ab), ab))
+    let left = Times(Plain, ab, z)
+    let right = Times(Plain, x, Times(Plain, y, z))
+    let swapped = Times(Plain, y, x)
+    let one <- refuted(Calculi.NL, Calculi.NL.hyp(left), right)
+    let two <- proved(Calculi.L, Calculi.L.hyp(left), right)
+    let three <- refuted(Calculi.L, Calculi.L.hyp(ab), swapped)
+    let four <- proved(Calculi.NLP, Calculi.NLP.hyp(ab), swapped)
+    let five <- refuted(Calculi.NLP, Calculi.NLP.hyp(left), right)
+    let six <- invalid(ProductFreeL, ProductFreeL.hyp(ab), ab)
     return (one, two, three, four, five, six)
 
 test "product respects association and permutation independently" =
     expect products() == (true, true, true, true, true, true)
 ```
 
-A word of category $(a \backslash a) \backslash b$ yields $b$ only if $a \backslash a$ follows from the empty antecedent. `AllowEmpty` admits empty antecedents, and `WithUnit` also makes the unit a formula. The tests below check that $\vdash a \backslash a$ is invalid in $\mathbf{L}$ and proved with `AllowEmpty`, that $\vdash \mathbf{1}$ is invalid with `AllowEmpty` alone and proved with `WithUnit`, and that $a \vdash \mathbf{1}$ stays refuted with the unit.
+A word of category $(a \backslash a) \backslash b$ yields $b$ only if $a \backslash a$ follows from the empty antecedent. The signature `Empty` admits the empty antecedent, and `Unit` also makes the unit a formula. The tests below check that $\vdash a \backslash a$ is invalid in $\mathbf{L}$ and proved with `Empty`, that $\vdash \mathbf{1}$ is invalid with `Empty` alone and proved with `Unit`, and that $a \vdash \mathbf{1}$ stays refuted with the unit.
 
 ```qvr
+#! L with the empty antecedent.
+deduction EmptyL[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, Calculi.Empty, Calculi.associative_plain
+
+#! L with the empty antecedent and the unit.
+deduction UnitL[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, Calculi.Unit, Calculi.associative_plain
+
 define empty_antecedents() : Bool * Bool * Bool * Bool * Bool !{} =
     let x <- a()
     let y <- b()
-    let l <- Calc.associative()
-    let star = Calc.With(Calc.AllowEmpty, l)
     let identity = Slash(Leftward, Plain, x, x)
-    let empty_goal = Calc.Entails(Calc.Empty, identity)
-    let nested = Calc.Entails(Calc.Hyp(Slash(Leftward, Plain, y, identity)), y)
-    let one <- invalid(l, empty_goal)
-    let two <- proved(star, empty_goal)
-    let three <- refuted(l, nested)
-    let four <- proved(star, nested)
-    let five <- proved(star, Calc.Entails(Calc.Hyp(x), Times(Plain, Slash(Rightward, Plain, y, y), x)))
+    let nested = Slash(Leftward, Plain, y, identity)
+    let one <- invalid(Calculi.L, Calculi.L.empty, identity)
+    let two <- proved(EmptyL, EmptyL.empty, identity)
+    let three <- refuted(Calculi.L, Calculi.L.hyp(nested), y)
+    let four <- proved(EmptyL, EmptyL.hyp(nested), y)
+    let five <- proved(EmptyL, EmptyL.hyp(x), Times(Plain, Slash(Rightward, Plain, y, y), x))
     return (one, two, three, four, five)
 
 define units() : Bool * Bool * Bool * Bool * Bool !{} =
     let x <- a()
-    let l <- Calc.associative()
-    let unital = Calc.With(Calc.WithUnit, l)
-    let sequent = Calc.Entails(Calc.Empty, One)
-    let one <- invalid(Calc.With(Calc.AllowEmpty, l), sequent)
-    let two <- proved(unital, sequent)
-    let three <- proved(unital, Calc.Entails(Calc.Hyp(Times(Plain, One, x)), x))
-    let four <- proved(unital, Calc.Entails(Calc.Hyp(x), Times(Plain, x, One)))
-    let five <- refuted(unital, Calc.Entails(Calc.Hyp(x), One))
+    let one <- invalid(EmptyL, EmptyL.empty, One)
+    let two <- proved(UnitL, UnitL.empty, One)
+    let three <- proved(UnitL, UnitL.hyp(Times(Plain, One, x)), x)
+    let four <- proved(UnitL, UnitL.hyp(x), Times(Plain, x, One))
+    let five <- refuted(UnitL, UnitL.hyp(x), One)
     return (one, two, three, four, five)
 
 test "ordinary L refuses empty hypotheses even inside a nonempty goal" =
@@ -576,24 +532,75 @@ test "the multiplicative unit and the empty antecedent are independent options" 
 
 The modalities give $\Diamond_m \Box^{\downarrow}_m a \vdash a$ and $a \vdash \Box^{\downarrow}_m \Diamond_m a$, and only when the two modalities have the same mode. The first test below refutes the converse $a \vdash \Diamond_m \Box^{\downarrow}_m a$ of the first law, and it refutes the converse $\Box^{\downarrow}_m \Diamond_m a \vdash a$ of the second in $\mathbf{L}$ with the same unary mode. It also checks that a bracket around an argument blocks application and that a bracket around the whole application gives a diamond.
 
-The second test concerns links. Linking mode $j$ to mode $i$ gives $a \bullet_j b \vdash a \bullet_i b$ and $a /_i b \vdash a /_j b$ and neither converse, and exchange in mode $j$ does not license exchange in mode $i$. The third test checks that with `marked_exchange` a bracketed constituent may cross its sister and an unbracketed one may not.
+The second test concerns links. Linking mode $j$ to mode $i$ gives $a \bullet_j b \vdash a \bullet_i b$ and $a /_i b \vdash a /_j b$ and neither converse, and exchange in mode $j$ does not license exchange in mode $i$. The third test checks that under the equation of the theory `MarkedExchange` a bracketed constituent may cross its sister and an unbracketed one may not.
 
 ```qvr
+#! The unary modes "island" and "quote".
+deduction signature IslandAndQuote
+    extends Calculi.Modal
+    rule island_mode : |- unary(Named("island"))
+    rule quote_mode : |- unary(Named("quote"))
+
+#! The unary mode "quote" alone.
+deduction signature QuoteOnly
+    extends Calculi.Modal
+    rule quote_mode : |- unary(Named("quote"))
+
+#! The binary modes "ordered" and "mobile".
+deduction signature OrderedAndMobile
+    extends Calculi.Core
+    rule ordered_mode : |- binary(Named("ordered"))
+    rule mobile_mode : |- binary(Named("mobile"))
+
+#! The link from "mobile" to "ordered".
+deduction signature MobileToOrdered
+    extends Calculi.Linking
+    rule mobile_link : |- link(Named("mobile"), Named("ordered"))
+
+#! The unary mode "move".
+deduction signature Move
+    extends Calculi.Modal
+    rule move_mode : |- unary(Named("move"))
+
+#! Exchange of the mode "mobile".
+view mobile_exchange : A.NLP -> Calculi.Core
+    Structure => Item
+    fork(x, y) => node(Named("mobile"), x, y)
+
+#! A bracket of mode "move" exchanges with its plain sister.
+view marked_move : A.MarkedExchange -> Calculi.Core
+    Structure => Item
+    fork(x, y) => node(Plain, x, y)
+    mark(x) => bracket(Named("move"), x)
+
+deduction Modes[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, IslandAndQuote, Calculi.associative_plain
+
+deduction Quoted[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, QuoteOnly
+
+deduction Mixed[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, OrderedAndMobile, mobile_exchange
+
+deduction Linked[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, OrderedAndMobile, mobile_exchange, MobileToOrdered
+
+deduction Controlled[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, Move, marked_move
+
 define modalities() : Bool * Bool * Bool * Bool * Bool * Bool * Bool !{} =
     let x <- a()
     let y <- b()
     let m = Named("island")
     let n = Named("quote")
-    let l <- Calc.associative()
-    let calc = Calc.With(Calc.UnaryMode(m), Calc.With(Calc.UnaryMode(n), l))
     let f = Slash(Rightward, Plain, x, y)
-    let one <- proved(calc, Calc.Entails(Calc.Hyp(Diamond(m, Box(m, x))), x))
-    let two <- proved(calc, Calc.Entails(Calc.Hyp(x), Box(m, Diamond(m, x))))
-    let three <- refuted(calc, Calc.Entails(Calc.Hyp(x), Diamond(m, Box(m, x))))
-    let four <- refuted(calc, Calc.Entails(Calc.Hyp(Diamond(m, Box(n, x))), x))
-    let five <- refuted(calc, Calc.Entails(Calc.Combine(Plain, Calc.Hyp(f), Calc.Bracket(m, Calc.Hyp(y))), x))
-    let six <- proved(calc, Calc.Entails(Calc.Bracket(m, Calc.Combine(Plain, Calc.Hyp(f), Calc.Hyp(y))), Diamond(m, x)))
-    let seven <- invalid(Calc.With(Calc.UnaryMode(n), Calc.NL), Calc.Entails(Calc.Hyp(Diamond(m, x)), Diamond(m, x)))
+    let one <- proved(Modes, Modes.hyp(Diamond(m, Box(m, x))), x)
+    let two <- proved(Modes, Modes.hyp(x), Box(m, Diamond(m, x)))
+    let three <- refuted(Modes, Modes.hyp(x), Diamond(m, Box(m, x)))
+    let four <- refuted(Modes, Modes.hyp(Diamond(m, Box(n, x))), x)
+    let five <- refuted(Modes, Modes.node(Plain, Modes.hyp(f), Modes.bracket(m, Modes.hyp(y))), x)
+    let six <- proved(Modes, Modes.bracket(m, Modes.node(Plain, Modes.hyp(f), Modes.hyp(y))), Diamond(m, x))
+    let seven <- invalid(Quoted, Quoted.hyp(Diamond(m, x)), Diamond(m, x))
     return (one, two, three, four, five, six, seven)
 
 define linkage() : Bool * Bool * Bool * Bool * Bool * Bool !{} =
@@ -601,35 +608,28 @@ define linkage() : Bool * Bool * Bool * Bool * Bool * Bool !{} =
     let y <- b()
     let i = Named("ordered")
     let j = Named("mobile")
-    let mixed = Calc.With(Calc.BinaryMode(i), Calc.With(Calc.BinaryMode(j), Calc.With(Calc.Exchange(j), Calc.NL)))
-    let linked = Calc.With(Calc.Link(j, i), mixed)
-    let product = Calc.Entails(Calc.Hyp(Times(j, x, y)), Times(i, x, y))
-    let lift = Calc.Entails(Calc.Hyp(Slash(Rightward, i, x, y)), Slash(Rightward, j, x, y))
-    let one <- refuted(mixed, product)
-    let two <- proved(linked, product)
-    let three <- proved(linked, lift)
-    let four <- refuted(linked, Calc.Entails(Calc.Hyp(Times(i, x, y)), Times(j, x, y)))
-    let five <- refuted(linked, Calc.Entails(Calc.Hyp(Slash(Rightward, j, x, y)), Slash(Rightward, i, x, y)))
-    let six <- refuted(mixed, Calc.Entails(Calc.Hyp(Times(i, x, y)), Times(i, y, x)))
+    let one <- refuted(Mixed, Mixed.hyp(Times(j, x, y)), Times(i, x, y))
+    let two <- proved(Linked, Linked.hyp(Times(j, x, y)), Times(i, x, y))
+    let three <- proved(Linked, Linked.hyp(Slash(Rightward, i, x, y)), Slash(Rightward, j, x, y))
+    let four <- refuted(Linked, Linked.hyp(Times(i, x, y)), Times(j, x, y))
+    let five <- refuted(Linked, Linked.hyp(Slash(Rightward, j, x, y)), Slash(Rightward, i, x, y))
+    let six <- refuted(Mixed, Mixed.hyp(Times(i, x, y)), Times(i, y, x))
     return (one, two, three, four, five, six)
 
 define controlled() : Bool * Bool * Bool !{} =
     let x <- a()
     let y <- b()
     let m = Named("move")
-    let calc <- Calc.marked_exchange(Plain, m, Calc.With(Calc.UnaryMode(m), Calc.NL))
     let f = Slash(Rightward, Plain, x, y)
-    let one <- proved(calc, Calc.Entails(Calc.Combine(Plain, Calc.Bracket(m, Calc.Hyp(Box(m, y))), Calc.Hyp(f)), x))
-    let two <- refuted(calc, Calc.Entails(Calc.Combine(Plain, Calc.Hyp(y), Calc.Hyp(f)), x))
-    let three <- refuted(calc, Calc.Entails(Calc.Combine(Plain, Calc.Bracket(m, Calc.Hyp(y)), Calc.Hyp(f)), x))
+    let one <- proved(Controlled, Controlled.node(Plain, Controlled.bracket(m, Controlled.hyp(Box(m, y))), Controlled.hyp(f)), x)
+    let two <- refuted(Controlled, Controlled.node(Plain, Controlled.hyp(y), Controlled.hyp(f)), x)
+    let three <- refuted(Controlled, Controlled.node(Plain, Controlled.bracket(m, Controlled.hyp(y)), Controlled.hyp(f)), x)
     return (one, two, three)
 
 define second_converse() : Bool !{} =
     let x <- a()
     let m = Named("island")
-    let l <- Calc.associative()
-    let calc = Calc.With(Calc.UnaryMode(m), l)
-    refuted(calc, Calc.Entails(Calc.Hyp(Box(m, Diamond(m, x))), x))
+    refuted(Modes, Modes.hyp(Box(m, Diamond(m, x))), x)
 
 test "brackets protect boundaries and distinguish diamond from its right adjoint" =
     expect modalities() == (true, true, true, true, true, true, true)
@@ -642,16 +642,22 @@ test "only marked structural subtrees may cross the controlled boundary" =
     expect controlled() == (true, true, true)
 ```
 
-A single directed postulate has narrower consequences than the pair that `marked_exchange` adds. The postulate below lets a marked constituent on the right of its sister be read on the left. With it, a leftward functor can take a marked argument that follows it, and a second functor can compose across the first. The test checks that both derivations are refuted without the postulate and that the second is refuted when the argument is unmarked.
+A single directed postulate has narrower consequences than the equation of `MarkedExchange`. The postulate below, a rule of the deduction, lets a marked constituent on the right of its sister be read on the left. With it, a leftward functor can take a marked argument that follows it, and a second functor can compose across the first. The test checks that both derivations are refuted without the postulate and that the second is refuted when the argument is unmarked.
 
 ```qvr
+#! A bracket of mode "move" on the right of its plain sister is read on its left.
+deduction signature MoveLeft
+    extends Move
+    rule move_left : sub(node(Plain, Y, bracket(Named("move"), X))) |- alt(node(Plain, Y, bracket(Named("move"), X)), node(Plain, bracket(Named("move"), X), Y))
+
+deduction Based[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, Move, Calculi.associative_plain
+
+deduction Mobile[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, MoveLeft, Calculi.associative_plain
+
 define control() : Bool * Bool * Bool * Bool * Bool * Bool !{} =
     let m = Named("move")
-    let l <- Calc.associative()
-    let base = Calc.With(Calc.UnaryMode(m), l)
-    let before = Calc.Fork(Plain, Calc.Mark(m, Calc.Slot(0)), Calc.Slot(1))
-    let after = Calc.Fork(Plain, Calc.Slot(1), Calc.Mark(m, Calc.Slot(0)))
-    let mobile = Calc.With(Calc.Postulate(after, before), base)
     let x = Atom("A")
     let y = Atom("B")
     let z = Atom("C")
@@ -660,39 +666,79 @@ define control() : Bool * Bool * Bool * Bool * Bool * Bool !{} =
     let left = Slash(Leftward, Plain, x, y)
     let hole = Diamond(m, Box(m, y))
     let target = Slash(Rightward, Plain, x, hole)
-    let combined = Calc.Combine(Plain, Calc.Hyp(f), Calc.Hyp(g))
     let crossing_goal = Slash(Rightward, Plain, z, hole)
-    let crossing = Calc.Entails(combined, crossing_goal)
     let plain_goal = Slash(Rightward, Plain, z, y)
-    let one <- proved(base, Calc.Entails(Calc.Hyp(f), target))
-    let two <- refuted(base, Calc.Entails(Calc.Hyp(left), target))
-    let three <- proved(mobile, Calc.Entails(Calc.Hyp(left), target))
-    let four <- refuted(base, crossing)
-    let five <- proved(mobile, crossing)
-    let six <- refuted(mobile, Calc.Entails(combined, plain_goal))
+    let one <- proved(Based, Based.hyp(f), target)
+    let two <- refuted(Based, Based.hyp(left), target)
+    let three <- proved(Mobile, Mobile.hyp(left), target)
+    let four <- refuted(Based, Based.node(Plain, Based.hyp(f), Based.hyp(g)), crossing_goal)
+    let five <- proved(Mobile, Mobile.node(Plain, Mobile.hyp(f), Mobile.hyp(g)), crossing_goal)
+    let six <- refuted(Mobile, Mobile.node(Plain, Mobile.hyp(f), Mobile.hyp(g)), plain_goal)
     return (one, two, three, four, five, six)
 
 test "the weighted control rules have distinct structural premises" =
     expect control() == (true, true, true, true, true, true)
 ```
 
-The additives share a context where the product splits it. One occurrence of $a$ proves both conjuncts of $a \wedge a$ and not both factors of $a \bullet a$, and a disjunction in the antecedent requires the goal from each disjunct. Among the resource laws, expansion identifies equal sisters, weakening discards a sister on its declared side, and contraction copies a resource. Search contracts only within its budget, and so the sequent $a \vdash a \bullet a$ is incomplete at budget zero and proved at budget one.
+The additives share a context where the product splits it. One occurrence of $a$ proves both conjuncts of $a \wedge a$ and not both factors of $a \bullet a$, and a disjunction in the antecedent requires the goal from each disjunct. Among the resource laws, expansion identifies equal sisters, weakening discards a sister on its declared side, and contraction copies a resource. A deduction cannot bound the number of times a rule is used, and so the calculus with contraction is the calculus `Calc` of [`sequents`](sequents.qvr.md), contracts only within a budget, and so the sequent $a \vdash a \bullet a$ is incomplete at budget zero and proved at budget one.
 
 ```qvr
+#! L with the additives.
+deduction AdditiveL[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, Calculi.Additives, Calculi.associative_plain
+
+#! Weakening of the plain mode on the right.
+deduction signature WeakRight
+    extends Calculi.Weakening
+    rule weak_right : |- weaken(Rightward, Plain)
+
+#! Weakening of the plain mode on the left.
+deduction signature WeakLeft
+    extends Calculi.Weakening
+    rule weak_left : |- weaken(Leftward, Plain)
+
+#! Expansion of the plain mode.
+deduction signature PlainExpansion
+    extends Calculi.Expansion
+    rule plain_expansion : |- expand(Plain)
+
+deduction RightWeakened[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, WeakRight
+
+deduction LeftWeakened[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, WeakLeft
+
+deduction Expanded[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, PlainExpansion
+
 define additives() : Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool !{} =
     let x <- a()
     let y <- b()
-    let l <- Calc.associative()
-    let calc = Calc.With(Calc.Additives, l)
-    let one <- proved(calc, Calc.Entails(Calc.Hyp(x), Meet(x, x)))
-    let two <- proved(calc, Calc.Entails(Calc.Hyp(Meet(x, y)), y))
-    let three <- proved(calc, Calc.Entails(Calc.Hyp(y), Join(x, y)))
-    let four <- proved(calc, Calc.Entails(Calc.Hyp(Join(x, y)), Join(y, x)))
-    let five <- refuted(calc, Calc.Entails(Calc.Hyp(Join(x, y)), x))
-    let six <- refuted(calc, Calc.Entails(Calc.Hyp(x), Meet(x, y)))
-    let seven <- refuted(calc, Calc.Entails(Calc.Hyp(x), Times(Plain, x, x)))
-    let eight <- invalid(Calc.NL, Calc.Entails(Calc.Hyp(x), Join(x, y)))
+    let one <- proved(AdditiveL, AdditiveL.hyp(x), Meet(x, x))
+    let two <- proved(AdditiveL, AdditiveL.hyp(Meet(x, y)), y)
+    let three <- proved(AdditiveL, AdditiveL.hyp(y), Join(x, y))
+    let four <- proved(AdditiveL, AdditiveL.hyp(Join(x, y)), Join(y, x))
+    let five <- refuted(AdditiveL, AdditiveL.hyp(Join(x, y)), x)
+    let six <- refuted(AdditiveL, AdditiveL.hyp(x), Meet(x, y))
+    let seven <- refuted(AdditiveL, AdditiveL.hyp(x), Times(Plain, x, x))
+    let eight <- invalid(Calculi.NL, Calculi.NL.hyp(x), Join(x, y))
     return (one, two, three, four, five, six, seven, eight)
+
+define witnessed(calc : Calc.Calculus, s : Calc.Sequent, limit : Int) : Bool !{} =
+    let result <- Calc.search(calc, s, limit)
+    case result
+        Calc.Proved(proof) =>
+            Calc.check(calc, s, proof)
+        _ =>
+            return false
+
+define incomplete(calc : Calc.Calculus, s : Calc.Sequent) : Bool !{} =
+    let result <- Calc.prove(calc, s)
+    case result
+        Calc.Incomplete =>
+            return true
+        _ =>
+            return false
 
 define is_invalid(result : Calc.Result) : Bool !{} =
     case result
@@ -704,15 +750,14 @@ define is_invalid(result : Calc.Result) : Bool !{} =
 define resources() : Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool !{} =
     let x <- a()
     let y <- b()
-    let sequent = Calc.Entails(Calc.Combine(Plain, Calc.Hyp(x), Calc.Hyp(y)), x)
-    let repeat = Calc.Entails(Calc.Combine(Plain, Calc.Hyp(x), Calc.Hyp(x)), x)
+    let pair = Calculi.NL.node(Plain, Calculi.NL.hyp(x), Calculi.NL.hyp(y))
     let copy = Calc.Entails(Calc.Hyp(x), Times(Plain, x, x))
     let contraction = Calc.With(Calc.Contract(Plain), Calc.NL)
-    let one <- refuted(Calc.NL, sequent)
-    let two <- proved(Calc.With(Calc.Weaken(Rightward, Plain), Calc.NL), sequent)
-    let three <- refuted(Calc.With(Calc.Weaken(Leftward, Plain), Calc.NL), sequent)
-    let four <- refuted(Calc.With(Calc.Expand(Plain), Calc.NL), sequent)
-    let five <- proved(Calc.With(Calc.Expand(Plain), Calc.NL), repeat)
+    let one <- refuted(Calculi.NL, pair, x)
+    let two <- proved(RightWeakened, RightWeakened.node(Plain, RightWeakened.hyp(x), RightWeakened.hyp(y)), x)
+    let three <- refuted(LeftWeakened, LeftWeakened.node(Plain, LeftWeakened.hyp(x), LeftWeakened.hyp(y)), x)
+    let four <- refuted(Expanded, Expanded.node(Plain, Expanded.hyp(x), Expanded.hyp(y)), x)
+    let five <- proved(Expanded, Expanded.node(Plain, Expanded.hyp(x), Expanded.hyp(x)), x)
     let six <- incomplete(contraction, copy)
     let seven <- witnessed(contraction, copy, 1)
     let found <- Calc.search(contraction, copy, -1)

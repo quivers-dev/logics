@@ -25,7 +25,8 @@ import substructural_logic as SL
 import substructural_logic.sequents as S
 import substructural_logic.algebra as A
 import std.semiring
-export import substructural_logic.calculi as Calculi (Mode, Plain, Named, Direction, Leftward, Rightward, Formula, Atom, Slash, Times, Diamond, Box, One, Meet, Join)
+export import substructural_logic.calculi (Mode, Plain, Named, Direction, Leftward, Rightward, Formula, Atom, Slash, Times, Diamond, Box, One, Meet, Join)
+import substructural_logic.calculi as Calculi
 
 object Domain : FinSet 1
 
@@ -852,11 +853,11 @@ define emptied() : Bool * Bool * Bool !{} =
     let calc <- with_label()
     let inner = Calc.Combine(n, Calc.Empty, Calc.Hyp(y))
     let dropped = Calc.Entails(Calc.Combine(Plain, inner, Calc.Hyp(x)), x)
-    let one <- proved(Calc.With(Calc.Weaken(Rightward, n), calc), dropped)
+    let one <- witnessed(Calc.With(Calc.Weaken(Rightward, n), calc), dropped, 0)
     let twins = Calc.Entails(Calc.Combine(Plain, Calc.Combine(n, Calc.Empty, Calc.Empty), Calc.Hyp(x)), x)
-    let two <- proved(Calc.With(Calc.Expand(n), calc), twins)
+    let two <- witnessed(Calc.With(Calc.Expand(n), calc), twins, 0)
     let loosen = Calc.Postulate(Calc.Fork(n, Calc.Slot(0), Calc.Slot(1)), Calc.Fork(Plain, Calc.Slot(0), Calc.Slot(1)))
-    let three <- proved(Calc.With(loosen, calc), Calc.Entails(inner, y))
+    let three <- witnessed(Calc.With(loosen, calc), Calc.Entails(inner, y), 0)
     return (one, two, three)
 
 test "a structural step that leaves an empty structure beside a plain sister is checked" =

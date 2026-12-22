@@ -433,7 +433,7 @@ export interpret meaning : G4ip -> Meaning
 
 ## Search
 
-`inhabit(ctx, goal)` takes a context, innermost first, so that the variable $i$ of a term has the type at position $i$, and a goal. It asks `G4ip` for the sequent and returns `Found(t)` with a term whose every binder is annotated, or `Empty` when the closure has no proof. `Undecided` reports that search stopped at its item or work limit, which the finite closure of a small query does not reach, and `Unread` passes on a certificate the interpretation could not read.
+`inhabit(ctx, goal)` takes a context, innermost first, so that the variable $i$ of a term has the type at position $i$, and a goal. It asks `G4ip` for the sequent and returns `Found(t)` with a term whose every binder is annotated, or `Empty` when the closure has no proof. `Incomplete` reports that search stopped at its item or work limit, which the finite closure of a small query does not reach, and `Unread` passes on a certificate the interpretation could not read.
 
 The proof found may prove the sequent with its hypotheses in another order, since the laws relate the two, and so the variables of its term index the leaves of its `Shape` in that order. `reorder` moves each variable to the position of its type in the query, taking for each position the first unused hypothesis of that type. Two hypotheses of one type may thus trade variables, which leaves the term's type unchanged.
 
@@ -442,7 +442,7 @@ The proof found may prove the sequent with its hypotheses in another order, sinc
 export family Search : Type
     constructor Found : Lambda.Term -> Search
     constructor Empty : Search
-    constructor Undecided : String -> Search
+    constructor Incomplete : String -> Search
     constructor Unread : String -> Search
 
 #! The context with the given hypotheses, innermost first.
@@ -513,7 +513,7 @@ export define inhabit(ctx : D.List[Lambda.Type], goal : Lambda.Type) : Search !{
         G4ip.WitnessResult.Refuted =>
             return Empty
         G4ip.WitnessResult.Incomplete(why) =>
-            return Undecided(why)
+            return Incomplete(why)
         G4ip.WitnessResult.Invalid_query(why) =>
             return Unread(why)
         G4ip.WitnessResult.Valid =>

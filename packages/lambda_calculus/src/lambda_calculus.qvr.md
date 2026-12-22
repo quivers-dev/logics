@@ -88,7 +88,7 @@ export module Logic(P : Discipline)
                 return true
             Empty =>
                 return false
-            Undecided(_) =>
+            Incomplete(_) =>
                 return false
             Unread(_) =>
                 return false
@@ -99,7 +99,7 @@ export module Logic(P : Discipline)
                 return false
             Empty =>
                 return true
-            Undecided(_) =>
+            Incomplete(_) =>
                 return false
             Unread(_) =>
                 return false
@@ -111,7 +111,7 @@ export module Logic(P : Discipline)
                 return D.Some(p)
             Empty =>
                 return D.None
-            Undecided(_) =>
+            Incomplete(_) =>
                 return D.None
             Unread(_) =>
                 return D.None

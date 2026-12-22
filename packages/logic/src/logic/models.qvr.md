@@ -352,6 +352,7 @@ The tests of this block check three groups of observations.
 1. Agreement holds for `Positions` on $p, q \vdash p$, $q \vdash p$ and $\vdash p$, and it fails at $p, q \vdash p$ for `Shifted`, `Hinting` and `Unwitnessed`.
 2. Soundness fails for `Credulous` at $p \vdash q$, which is unsatisfied in the first row, and this failure outranks the earlier undecided instance $p \vdash p$. With no models, `Credulous` passes. For `Positions` over both rows, $p \vdash p$ is undecided and $q \vdash q$ passes.
 3. Completeness fails at $q \vdash p$ over the first row and with no models. Over both rows, $q \vdash p$ is undecided, since it has no value in the second row and its verdict does not hold. Over the second row alone, $p \vdash p$ passes, since it has no value there and its verdict holds. Over the first row, $\vdash p$ is undecided, since it is satisfied and its verdict neither holds nor is refuted, and $p \vdash q$ is no instance of the law, since it is unsatisfied.
+4. As properties checked at every assignment over the names $p$, $q$ and $r$: consequence over the two rows has no counterexample to monotonicity or transitivity and no verdict that both holds and is refuted, and `Positions` agrees with its checker and has no countermodel in the two rows. They are stated here, at the applications of `Laws`, `VerdictLaws` and `SearchLaws`, because a property in the body of a functor is not run.
 
 ```qvr
 family Lookup : Type
@@ -638,4 +639,57 @@ test "completeness finds a refuted judgment satisfied in every model, and with n
     expect completeness_unvalued_holds()
     expect completeness_unsearched()
     expect completeness_unsatisfied()
+
+# The context of the names among p, q and r that the flags select.
+define context(p : Bool, q : Bool, r : Bool) : D.List[String] !{} =
+    let named = D.Cons((p, "p"), D.Cons((q, "q"), D.Cons((r, "r"), D.Nil)))
+    let chosen <- D.filter[Bool * String](selected, named)
+    D.List.map[Bool * String, String](name_of, chosen)
+where
+    define selected(x : Bool * String) : Bool !{} =
+        let (on, _) = x
+        return on
+    define name_of(x : Bool * String) : String !{} =
+        let (_, n) = x
+        return n
+
+define row_monotone_at(g : D.List[String], a : String, b : String) : Bool !{} =
+    let found <- RowLaws.monotonicity(D.Cons((g, a), D.Nil), D.Cons(b, D.Nil))
+    let bad <- Laws.failed[D.List[String] * String](found)
+    return not bad
+
+define row_transitive_at(outer : D.List[String], a : String, inner : D.List[String], b : String) : Bool !{} =
+    let found <- RowLaws.transitivity(D.Cons((outer, a, inner, b), D.Nil))
+    let bad <- Laws.failed[D.List[String] * String](found)
+    return not bad
+
+define row_exclusive_at(g : D.List[String], a : String) : Bool !{} =
+    let v <- RowConsequence.entails(g, a)
+    let found <- RowVerdicts.exclusive(D.Cons(v, D.Nil))
+    Laws.clean[Survey[D.List[String * Bool]]](found)
+
+define positions_agree_at(g : D.List[String], a : String) : Bool !{} =
+    let found <- PositionLaws.agreement(D.Cons((g, a), D.Nil))
+    clean_finding(found)
+
+define positions_sound_at(g : D.List[String], a : String) : Bool !{} =
+    let ms <- both_rows()
+    let found <- PositionLaws.soundness(D.Cons((g, a), D.Nil), ms)
+    let bad <- Laws.failed[D.List[String] * String](found)
+    return not bad
+
+property "consequence over the two rows has no counterexample to monotonicity" forall (p : Bool, q : Bool, r : Bool, a : String in ["p", "q", "r"], b : String in ["p", "q", "r"]) =
+    expect row_monotone_at(context(p, q, r), a, b)
+
+property "consequence over the two rows has no counterexample to transitivity" [limit=1000] forall (p : Bool, q : Bool, r : Bool, p2 : Bool, q2 : Bool, r2 : Bool, a : String in ["p", "q", "r"], b : String in ["p", "q", "r"]) =
+    expect row_transitive_at(context(p, q, r), a, context(p2, q2, r2), b)
+
+property "no verdict of consequence over the two rows both holds and is refuted" forall (p : Bool, q : Bool, r : Bool, a : String in ["p", "q", "r"]) =
+    expect row_exclusive_at(context(p, q, r), a)
+
+property "search by position agrees with its checker" forall (p : Bool, q : Bool, r : Bool, a : String in ["p", "q", "r"]) =
+    expect positions_agree_at(context(p, q, r), a)
+
+property "search by position has no countermodel in the two rows" forall (p : Bool, q : Bool, r : Bool, a : String in ["p", "q", "r"]) =
+    expect positions_sound_at(context(p, q, r), a)
 ```

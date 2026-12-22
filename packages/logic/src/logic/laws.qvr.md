@@ -483,6 +483,8 @@ test "a refuted premise makes a pair no instance of transitivity" =
 
 The last block applies `VerdictLaws.exclusive` to the three answers of these logics. It passes them under the reading that `Membership` gives, and it returns `Unknown` under a reading in which `Unknown` both holds and is refuted.
 
+The block ends with the four laws of the membership logic as properties, each checked at every assignment over the names $p$, $q$ and $r$: reflexivity on pairs of names, and the absence of a counterexample to monotonicity on every context and added name, to transitivity on every pair of contexts and names, and to the exclusivity of verdicts on every answer. The laws are stated here, at the application of `Laws` and `VerdictLaws` to `Membership`, because a property in the body of a functor is not run.
+
 ```qvr
 module Careless
     export family Verdict : Type = Answer
@@ -516,4 +518,48 @@ test "no verdict of the membership logic both holds and is refuted" =
 
 test "a verdict that both holds and is refuted is found" =
     expect inconsistent()
+
+# The context of the names among p, q and r that the flags select.
+define context(p : Bool, q : Bool, r : Bool) : D.List[String] !{} =
+    let named = D.Cons((p, "p"), D.Cons((q, "q"), D.Cons((r, "r"), D.Nil)))
+    let chosen <- D.filter[Bool * String](selected, named)
+    D.List.map[Bool * String, String](name_of, chosen)
+where
+    define selected(x : Bool * String) : Bool !{} =
+        let (on, _) = x
+        return on
+    define name_of(x : Bool * String) : String !{} =
+        let (_, n) = x
+        return n
+
+define reflexive_at(a : String, b : String) : Bool !{} =
+    let found <- MembershipLaws.reflexivity(D.Cons(a, D.Cons(b, D.Nil)))
+    clean[String](found)
+
+define exclusive_at(v : Answer) : Bool !{} =
+    let found <- MembershipVerdicts.exclusive(D.Cons(v, D.Nil))
+    clean[Answer](found)
+
+property "the membership logic is reflexive" forall (a : String in ["p", "q", "r"], b : String in ["p", "q", "r"]) =
+    expect reflexive_at(a, b)
+
+define monotone_at(p : Bool, q : Bool, r : Bool, a : String, b : String) : Bool !{} =
+    let g <- context(p, q, r)
+    let found <- MembershipLaws.monotonicity(D.Cons((g, a), D.Nil), D.Cons(b, D.Nil))
+    let bad <- failed[D.List[String] * String](found)
+    return not bad
+
+define transitive_at(outer : D.List[String], a : String, inner : D.List[String], b : String) : Bool !{} =
+    let found <- MembershipLaws.transitivity(D.Cons((outer, a, inner, b), D.Nil))
+    let bad <- failed[D.List[String] * String](found)
+    return not bad
+
+property "the membership logic has no counterexample to monotonicity" forall (p : Bool, q : Bool, r : Bool, a : String in ["p", "q", "r"], b : String in ["p", "q", "r"]) =
+    expect monotone_at(p, q, r, a, b)
+
+property "the membership logic has no counterexample to transitivity" [limit=1000] forall (p : Bool, q : Bool, r : Bool, p2 : Bool, q2 : Bool, r2 : Bool, a : String in ["p", "q", "r"], b : String in ["p", "q", "r"]) =
+    expect transitive_at(context(p, q, r), a, context(p2, q2, r2), b)
+
+property "no answer of the membership logic both holds and is refuted" forall (v : Answer) =
+    expect exclusive_at(v)
 ```

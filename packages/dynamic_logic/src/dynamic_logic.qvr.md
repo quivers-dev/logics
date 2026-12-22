@@ -145,10 +145,10 @@ module DPLLaws = L.Laws(Entails, DPL)
 module DPLVerdicts = L.VerdictLaws(Entails)
 
 define px() : Formula !{} =
-    return Pred("P", D.Cons("x", D.Nil))
+    return Pred("P", More("x", NoVars))
 
 define py() : Formula !{} =
-    return Pred("P", D.Cons("y", D.Nil))
+    return Pred("P", More("y", NoVars))
 
 define unstable() : Formula !{} =
     let p <- px()
@@ -200,7 +200,7 @@ define transitivity_fails() : Bool !{} =
 
 define static_fragment_monotone() : Bool !{} =
     let p <- px()
-    let q = Pred("Q", D.Cons("x", D.Nil))
+    let q = Pred("Q", More("x", NoVars))
     let base = D.Cons((D.Cons(And(p, q), D.Nil), p), D.Nil)
     let found <- DPLLaws.monotonicity(base, D.Cons(q, D.Nil))
     L.clean[D.List[Formula] * Formula](found)
@@ -216,7 +216,7 @@ define relation_size() : Int !{} =
             return -1
 
 define uninterpreted() : Bool !{} =
-    let r = Pred("R", D.Cons("x", D.Nil))
+    let r = Pred("R", More("x", NoVars))
     let found <- DPLLaws.reflexivity(D.Cons(r, D.Nil))
     let m <- mixed()
     let v <- DPL.value(m, r)
@@ -229,7 +229,7 @@ define uninterpreted() : Bool !{} =
 
 define wrong_arity() : Bool !{} =
     let m <- mixed()
-    let v <- DPL.value(m, Pred("P", D.Cons("x", D.Cons("y", D.Nil))))
+    let v <- DPL.value(m, Pred("P", More("x", More("y", NoVars))))
     case v
         D.Err(WrongArity("P", 2)) =>
             return true
@@ -250,7 +250,7 @@ define stray_tuple() : Bool !{} =
 define verdicts_exclusive() : Bool !{} =
     let p <- px()
     let a <- unstable()
-    let r = Pred("R", D.Cons("x", D.Nil))
+    let r = Pred("R", More("x", NoVars))
     let v <- Entails.entails(D.Cons(Exists("x", p), D.Nil), p)
     let w <- Entails.entails(D.Cons(a, D.Nil), a)
     let u <- Entails.entails(D.Cons(r, D.Nil), r)

@@ -1,6 +1,6 @@
 ---
 title: Falsehood and undefinedness
-description: The strong and weak Kleene tables disagree on whether falsehood settles a conjunction with an undefined conjunct.
+description: The strong and weak Kleene tables disagree on whether a false conjunct determines the value of a conjunction with an undefined conjunct.
 ---
 
 The strong and weak Kleene tables disagree on whether a false conjunct determines the value of a conjunction whose other conjunct is undefined. The following test applies both conjunctions to the values false and undefined, and it expects the strong conjunction to be false and the weak conjunction to be undefined.

@@ -3,9 +3,9 @@ title: "Kleene connectives on propositions over finite worlds"
 description: "Lifts the strong and weak Kleene operations world by world to partial propositions, stored as masks of definedness and truth."
 ---
 
-A formula of the [three-valued logics](../many_valued_logic.qvr.md) takes one value in a valuation. A sentence evaluated at several worlds denotes a *partial proposition*: a function from the worlds to the Kleene values, which is true at some worlds, false at others, and undefined at the rest.
+A formula of the [three-valued logics](../many_valued_logic.qvr.md) takes one value in a valuation, but a sentence evaluated at several worlds needs a value at each of them. Such a sentence denotes a *partial proposition*: a function from the worlds to the Kleene values, which is true at some worlds, false at others, and undefined at the rest.
 
-This module applies the strong and weak Kleene operations of the package to partial propositions over a finite set of $n$ worlds, world by world. It also relates the two levels, by reading a model over $n$ worlds as $n$ valuations of the logics built by `Mixed`. The number of worlds is a static dimension, and each operation is specialized at the dimension it uses.
+This module applies the strong and weak Kleene operations of the package to partial propositions over a finite set of $n$ worlds, world by world. It also relates partial propositions to the valuations of the logics built by `Mixed`, by reading a model over $n$ worlds as $n$ valuations. The number of worlds is a static dimension, and each operation is specialized at the dimension it uses.
 
 ## The encoding
 
@@ -19,7 +19,7 @@ $$
 
 so that each function from $W$ to $\{0, \tfrac12, 1\}$ has exactly one representation, and there are $3^n$ of them. The subsets are stored as Boolean vectors of length $n$.
 
-The type `Partial[n]` does not enforce $t \subseteq d$. The operations below read a world that is outside $d$ as undefined whatever the entry of $t$ at that world, and every partial proposition they return satisfies the condition. `normalize[n](x)` returns $(d, d \wedge t)$, which clears truth outside definedness. Two values of `Partial[n]` denote the same partial proposition exactly when their normalizations are equal, and so `==` is meaningful on normalized values.
+The type `Partial[n]` does not enforce $t \subseteq d$. The operations below read a world that is outside $d$ as undefined whatever the entry of $t$ at that world, and every partial proposition they return satisfies the condition. `normalize[n](x)` returns $(d, d \wedge t)$, which makes $t$ false at every world outside $d$. Two values of `Partial[n]` denote the same partial proposition exactly when their normalizations are equal, and so `==` on normalized values decides whether they denote the same partial proposition.
 
 Four exported operations move between values and pairs. `encode` and `decode` translate a Kleene value to its pair of Booleans and back, with `decode(false, true)` returning the undefined value. `value_at[n](x, w)` reads the value of a partial proposition at the world with index `w`, which the caller must keep within $0, \dots, n - 1$. `everywhere[n](v)` is the partial proposition with the value `v` at every world.
 
@@ -74,7 +74,7 @@ export define everywhere[n : Nat](v : M.Kleene) : Partial[n] !{} =
 ## Lifting an operation
 
 An operation $\circ$ on the three values lifts to partial propositions world by world, $(x \circ y)(w) = x(w) \circ
-y(w)$. Write $x_v$ for the worlds where $x$ takes the value $v$, so that $x_1 = t$, $x_0 = d \setminus t$ and
+y(w)$. We write $x_v$ for the worlds where $x$ takes the value $v$, so that $x_1 = t$, $x_0 = d \setminus t$ and
 $x_{1/2} = W \setminus d$ partition $W$. The lifted operation is then
 
 $$

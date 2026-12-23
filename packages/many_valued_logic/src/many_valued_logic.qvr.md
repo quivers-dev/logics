@@ -1,6 +1,6 @@
 ---
 title: "Many-valued propositional logics"
-description: "K3, LP, ST, TS, and Bochvar logic, each built from a truth-value algebra and premise and conclusion standards by one functor."
+description: "K3, LP, ST, TS, and Bochvar's logic, each built from a truth-value algebra and premise and conclusion standards by one functor."
 ---
 
 The three-valued logics in common use validate different arguments, and a client that compares them needs to know which of their parts accounts for each difference. A many-valued logic gives a formula one of several truth values, and its consequence relation says which values the premises and the conclusion of a valid judgment must take. Logics of this kind differ in two independent ways: (i) in the algebra of truth values that interprets the connectives; and (ii) in the *standards* that a premise and a conclusion must meet.
@@ -17,7 +17,7 @@ The package separates the formulas, the algebra and the standards, so that each 
    worlds.
 4. [`many_valued_logic.algebra`](many_valued_logic/algebra.qvr.md) states the algebras as theories with models.
 
-This module re-exports the first two under the name `many_valued_logic` and compares the five logics on particular judgments. The explanation of each re-exported declaration is in the module that defines it.
+This module re-exports the first two under the name `many_valued_logic` and compares the five logics on particular judgments.
 
 ```qvr
 import std.data as D

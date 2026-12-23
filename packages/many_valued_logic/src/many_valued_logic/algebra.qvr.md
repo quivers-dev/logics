@@ -3,11 +3,11 @@ title: "Lattice laws of the Kleene tables"
 description: "Checks the equations shared by strong and weak Kleene operations and the additional lattice and order laws of the strong tables."
 ---
 
-Some equations of the [strong Kleene tables](kleene.qvr.md) survive the change to the weak tables and some do not. Both conjunction and disjunction remain associative, commutative and idempotent, and negation remains an involution that interchanges the two operations. But the weak tables fail absorption. Thus the first two theories below can be interpreted on either set of tables, and the lattice theory only on the strong tables.
+The weak Kleene tables satisfy some of the equations of the [strong Kleene tables](kleene.qvr.md) and fail others. Both conjunction and disjunction remain associative, commutative and idempotent, and negation remains an involution that interchanges the two operations. But the weak tables fail absorption. Thus the first two theories below can be interpreted on either set of tables, and the lattice theory only on the strong tables.
 
 The module states each set of equations as a QVR theory and each interpretation as a model. A model declaration asserts that its operations satisfy every equation of its theory. Over the three Kleene values, the strict loader `quivers.dsl.load` checks each equation at every assignment of values to its variables, and the host checks of the package load this module with it. The command-line runner does not perform this check, and so `qvr test` alone does not establish the equations for a model.
 
-## What the tables share
+## Equations common to the strong and weak tables
 
 `Bisemilattice` has two operations, each associative, commutative and idempotent, with no law that relates them. `Involutive` adds a unary operation that is its own inverse and satisfies both De Morgan laws. The model `Weak` interprets `Involutive` by the weak Kleene operations.
 
@@ -95,7 +95,7 @@ model Strong of KleeneAlgebra
     neg = M.StrongKleene.neg
 ```
 
-The view `common` from `Involutive` to `KleeneAlgebra` gives the reduct `StrongCommon`, which reads the strong operations as a model of the common equations. Both sets of tables are thus models of `Involutive`, and only the strong tables are a model of `Lattice`.
+The view `common` from `Involutive` to `KleeneAlgebra` gives the reduct `StrongCommon`, which reads the strong operations as a model of the common equations.
 
 One pair of inputs suffices to distinguish the two models with respect to absorption. With $x$ false and $y$ undefined, the strong tables give $x$ for $x \wedge (x \vee y)$, while the weak tables give the value of $y$. The following test checks both values.
 

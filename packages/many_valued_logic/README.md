@@ -10,18 +10,18 @@ Two-valued consequence appears in the package only as an instance of the same fu
 
 ## Getting started
 
-Use Quivers >=0.95 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `many_valued_logic` dependency of your project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains your project's `qvr.toml`, which requires that the package be available from the registry.
+Use Quivers >=0.95 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `many_valued_logic` dependency of the project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains the project's `qvr.toml`, which requires that the package be available from the registry.
 
 ```sh
 python -m pip install 'quivers[layers]>=0.95'
 qvr add many_valued_logic
 ```
 
-Import `many_valued_logic` in a QVR module. The [first worked example](src/many_valued_logic/examples/kleene_conjunction.qvr.md) contains a runnable QVR test, and each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose tests `qvr test` runs.
+Import `many_valued_logic` in a QVR module. The [worked example](src/many_valued_logic/examples/kleene_conjunction.qvr.md) contains a runnable QVR test, and each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose tests `qvr test` runs.
 
 ## Interface
 
-A client that wants one of the five logics uses `K3`, `LP`, `ST`, `TS` or `Bochvar` directly, each of which exports `entails`, `satisfies` and `value` over the formulas of `KleeneFormulas`. A client that wants another logic supplies a value set, an algebra of operations on its values, and a premise and a conclusion standard to `Mixed`. The following table lists the public modules in manifest order, the declarations each exports and the mathematical content of each.
+A client that wants one of the five logics uses `K3`, `LP`, `ST`, `TS` or `Bochvar` directly, each of which exports `entails`, `satisfies` and `value` over the formulas of `KleeneFormulas`. A client that wants another logic supplies a value set, an algebra of operations on its values, and a premise and a conclusion standard to `Mixed`. The following table lists the public modules, the declarations each exports and the mathematical content of each.
 
 | Module | Provides | Mathematical content |
 |---|---|---|

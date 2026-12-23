@@ -3,11 +3,11 @@ title: "Truth-value algebras, standards and mixed consequence"
 description: "Signatures for finite value sets, truth-value algebras and standards, the propositional language over a value set, and the functor that builds a mixed consequence relation from them."
 ---
 
-A many-valued propositional logic is fixed by several choices that can vary independently. This module defines the parts from which [`many_valued_logic`](../many_valued_logic.qvr.md) builds its logics: value sets, the algebras that interpret the connectives, the standards that a premise and a conclusion must meet, the formulas over a value set, and the functor `Mixed` that combines them into a consequence relation.
+A many-valued propositional logic is fixed by a value set, an algebra that interprets the connectives, and a standard each for premises and conclusions, which can vary independently. This module defines these parts, from which [`many_valued_logic`](../many_valued_logic.qvr.md) builds its logics, together with the formulas over a value set and the functor `Mixed` that combines them into a consequence relation.
 
 ## Values and algebras
 
-Four signatures state what a client supplies. `ValueSet` gives a finite set of truth values as a list, with an equality on them. `TruthValues` gives the operations `neg`, `conj` and `disj` that interpret negation, conjunction and disjunction. `Standard` gives a predicate `designated` that picks out the values a premise or a conclusion must take.
+Three signatures state what a client supplies. `ValueSet` gives a finite set of truth values as a list, with an equality on them. `TruthValues` gives the operations `neg`, `conj` and `disj` that interpret negation, conjunction and disjunction. `Standard` gives a predicate `designated` that picks out the values a premise or a conclusion must take.
 
 `DeMorganValues` adds to `TruthValues` the constants `bottom` and `top` and eight laws of a bounded [De Morgan algebra](https://ncatlab.org/nlab/show/De+Morgan+algebra):
 
@@ -221,7 +221,7 @@ export module Propositional(V : ValueSet)
 
 ## Mixed consequence
 
-Fix an algebra, a premise standard $P$ and a conclusion standard $C$, and write $[\![A]\!]_M$ for the value of a formula $A$ in a valuation $M$, computed by recursion on $A$ with the operations of the algebra. A valuation $M$ satisfies $\Gamma \vdash A$ when, if every premise takes a value in $P$, the conclusion takes a value in $C$:
+We fix an algebra, a premise standard $P$ and a conclusion standard $C$, and we write $[\![A]\!]_M$ for the value of a formula $A$ in a valuation $M$, computed by recursion on $A$ with the operations of the algebra. A valuation $M$ satisfies $\Gamma \vdash A$ when, if every premise takes a value in $P$, the conclusion takes a value in $C$:
 
 $$
 M \vDash \Gamma \vdash A \iff \bigl(\forall B \in \Gamma.\ [\![B]\!]_M \in P\bigr) \Rightarrow [\![A]\!]_M \in C,

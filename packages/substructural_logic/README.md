@@ -1,10 +1,10 @@
 # Substructural logic
 
-In classical logic, premises can be reordered, reused or ignored. Substructural logics restrict these operations, and the Lambek calculi restrict them to model grammar. If words are premises and their categories are formulas, a sentence is well formed when its category can be proved from the categories of its words, each used once and in order.
+In classical logic, premises can be reordered, reused, or ignored. Substructural logics restrict these operations, and the Lambek calculi restrict them to model grammar. If words are premises and their categories are formulas, a sentence is well formed when its category can be proved from the categories of its words, each used once and in order.
 
-`substructural_logic` provides proof systems of this kind in [QVR](https://quivers.dev/reference/qvr/). The most restrictive one, the nonassociative Lambek calculus $\mathbf{NL}$, treats the premises as a binary tree. Reordering, regrouping, weakening, expansion and contraction can each be added for a chosen mode of combination, and a postulate can add a structural rule that applies only to marked premises. The package searches for proofs, checks a recorded proof without using search, and translates a proof to a typed lambda term. The proof systems apply to any language of formulas that has the connectives they need, and a language of multimodal Lambek formulas is included.
+`substructural_logic` provides proof systems of this kind in [QVR](https://quivers.dev/reference/qvr/). The most restrictive one, the nonassociative Lambek calculus $\mathbf{NL}$, treats the premises as a binary tree. Reordering, regrouping, weakening, expansion, and contraction can each be added for a chosen mode of combination, and a postulate can add a structural rule that applies only to marked premises. The package searches for proofs, checks a recorded proof without using search, and translates a proof to a typed lambda term. The proof systems apply to any language of formulas that has the connectives they need, and a language of multimodal Lambek formulas is included.
 
-The package has no cut rule and proves no metatheorem. Cut admissibility, soundness in the groupoid models, count invariance and the completeness of proof search are stated in the modules with their arguments or sources, and the tests check each of them on the sequents and models they list.
+The package has no cut rule and proves no metatheorem. Cut admissibility, soundness in the groupoid models, count invariance, and the completeness of proof search are stated in the modules with their arguments or sources, and the tests check each of them on the sequents and models they list.
 
 ## Getting started
 
@@ -19,7 +19,9 @@ Import `substructural_logic.lambek_logics` in a QVR module to use the Lambek for
 
 ## Interface
 
-A client chooses a language of formulas, a calculus and a sequent. A language of formulas is any implementation of the signature `Formulas`, and `LambekFormulas` is the one supplied. A calculus is `NL` extended by a list of laws with `With`. The following table lists the nine public modules, the principal declarations each exports and the mathematical object each computes.
+A client chooses a calculus and a sequent. The calculi are the deductions of `substructural_logic.calculi` over the multimodal Lambek formulas, and a client declares a further calculus as a deduction that extends their rule signatures. `substructural_logic.sequents` states the calculi a second time for any language of formulas that implements the signature `Formulas`. There a calculus is `NL` extended by a list of laws with `With`, and `LambekFormulas` is the language supplied.
+
+The following table lists the nine public modules, the principal declarations each exports, and the mathematical object each computes.
 
 | Module | Provides | Mathematical content |
 |---|---|---|
@@ -33,9 +35,11 @@ A client chooses a language of formulas, a calculus and a sequent. A language of
 | [`substructural_logic.curry_howard`](src/substructural_logic/curry_howard.qvr.md) | `CurryHoward(F, A)`: `type_of`, `term`, `meaning`, `ToChurch`, `ToCurry` | certificates as typed lambda terms, a proof translation into [`lambda_calculus`](https://github.com/quivers-dev/logics/tree/main/packages/lambda_calculus) |
 | [`substructural_logic.algebra`](src/substructural_logic/algebra.qvr.md) | `NL`, `NLP`, `L`, `LP`, `Unital`, `MarkedExchange`, `MeetOrder`, `Residuated`, `Modal` | structural equations and adjunctions checked in finite models, including the product of subsets of a two-element groupoid |
 
-Every operation is pure. `search` returns `Proved` with a certificate, `Refuted` when it has exhausted the alternatives, `Incomplete` when a contraction budget ran out, or `Invalid` for a sequent the calculus does not admit. `check` accepts or rejects a certificate, and `diagnose` returns the first node at which a rejected certificate fails, with the reason. The translation to lambda terms refuses a disjunction and an atom with no type, and the groupoid models give no value to a named mode, a modality or the unit.
+Every operation is pure. For a deduction of `calculi`, `verdict` returns `Proved` when search returns a certificate that the deduction's checker accepts, `Refuted` when the closure of the question contains no proof, `Invalid` for a sequent outside the language of the calculus, `Incomplete` when search stops at its limits, or `Rejected` when the checker refuses the certificate.
 
-Only $\mathbf{NL}$ and $\mathbf{L}$ are exported as logics. The names `NL`, `NLP`, `L` and `LP` in `substructural_logic.algebra` are equational theories of the structural operation, and the calculi with exchange are written with `With(Exchange(m), calc)`. The logics match the signatures of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package, which states the laws they are tested against.
+In `sequents`, `search` returns `Proved` with a certificate, `Refuted` when it has exhausted the alternatives, `Incomplete` when a contraction budget ran out, or `Invalid` for a sequent the calculus does not admit. `check` accepts or rejects a certificate, and `diagnose` returns the first node at which a rejected certificate fails, with the reason. The translation to lambda terms refuses a disjunction and an atom with no type, and the groupoid models give no value to a named mode, a modality, or the unit.
+
+Only $\mathbf{NL}$ and $\mathbf{L}$ are exported as logics, by `lambek_logics` over the deductions and by `sequent_logics` over the sequent calculi. The names `NL`, `NLP`, `L`, and `LP` are equational theories of the structural operation in `substructural_logic.algebra` and deductions in `substructural_logic.calculi`. In `sequents`, a calculus with exchange is written with `With(Exchange(m), calc)`. The logics match the signatures of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package, which states the laws they are tested against.
 
 ## Examples
 
@@ -43,7 +47,7 @@ Only $\mathbf{NL}$ and $\mathbf{L}$ are exported as logics. The names `NL`, `NLP
 
 ## Checks
 
-Run `qvr ci source --member substructural_logic` at the workspace root to stage dependencies and check this package. With a lockfile in this package, `qvr test --no-cache src` runs the literate tests. They check the stated verdicts, certificates, terms and model values for the sequents and finite models written in the modules, and they support no claim about other sequents.
+Run `qvr ci source --member substructural_logic` at the workspace root to stage dependencies and check this package. With a lockfile in this package, `qvr test --no-cache src` runs the literate tests. They check the stated verdicts, certificates, terms, and model values for the sequents and finite models written in the modules, and they support no claim about other sequents.
 
 Run `python -m pytest -q checks` in this package for the host checks. They load every module with the strict loader `quivers.dsl.load`, which checks the equations of each declared model at every assignment of its finite carrier, and they require the loader to refuse three false models: negated conjunction as a model of association, conjunction as the left residual of conjunction, and the model `Two` with its two divisions swapped.
 

@@ -186,25 +186,24 @@ export module Laws(E : J.Decided, C : J.Contexts with family Formula = E.Formula
                 return found
             else
                 let (inner, a, outer, b) = instance
-                let first <- judge(inner, a)
-                let second <- judge(outer, b)
-                case (first, second)
-                    (Holds, Holds) =>
-                        let options <- C.cuts(outer, a, inner)
-                        let here <- all_hold(options, b)
-                        keep[E.Context * E.Formula](found, here)
-                    (Fails(_), _) =>
+                let first <- E.entails(inner, a)
+                let second <- E.entails(outer, b)
+                let first_holds <- E.holds(first)
+                let second_holds <- E.holds(second)
+                let first_refuted <- E.refuted(first)
+                let second_refuted <- E.refuted(second)
+                if first_holds && second_holds then
+                    let options <- C.cuts(outer, a, inner)
+                    let here <- all_hold(options, b)
+                    keep[E.Context * E.Formula](found, here)
+                else
+                    if (first_refuted && not first_holds) || (second_refuted && not second_holds) then
                         return found
-                    (_, Fails(_)) =>
-                        return found
-                    (Undecided(x), _) =>
-                        keep[E.Context * E.Formula](found, Undecided(x))
-                    (_, Undecided(x)) =>
-                        keep[E.Context * E.Formula](found, Undecided(x))
-                    (Untranslated(x), _) =>
-                        keep[E.Context * E.Formula](found, Untranslated(x))
-                    (_, Untranslated(x)) =>
-                        keep[E.Context * E.Formula](found, Untranslated(x))
+                    else
+                        if first_holds then
+                            keep[E.Context * E.Formula](found, Undecided((outer, b)))
+                        else
+                            keep[E.Context * E.Formula](found, Undecided((inner, a)))
 ```
 
 ## A small logic for the laws

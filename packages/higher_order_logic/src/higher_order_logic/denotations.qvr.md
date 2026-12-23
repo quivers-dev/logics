@@ -372,6 +372,21 @@ define quantified() : Bool !{} =
         _ =>
             return false
 
+# A body false at every entity in the second world: the existential is false there,
+# and the universal is false in both worlds.
+define quantified_nowhere() : Bool !{} =
+    let m <- tiny()
+    let f = Graph(D.Cons((0, Proposition(D.Cons(true, D.Cons(false, D.Nil)))), D.Cons((1, Proposition(D.Cons(false, D.Cons(false, D.Nil)))), D.Nil)))
+    let every <- apply(m, Quantify(Universal), f)
+    let some <- apply(m, Quantify(Existential), f)
+    case (every, some)
+        (D.Ok(Proposition(xs)), D.Ok(Proposition(ys))) =>
+            let universal_matches <- D.List.eq[Bool](D.eq_bool, xs, D.Cons(false, D.Cons(false, D.Nil)))
+            let existential_matches <- D.List.eq[Bool](D.eq_bool, ys, D.Cons(true, D.Cons(false, D.Nil)))
+            return universal_matches && existential_matches
+        _ =>
+            return false
+
 define graphs_fit() : Bool !{} =
     let m <- tiny()
     let e = C.Base("e")
@@ -390,6 +405,9 @@ test "propositions of different lengths are not combined" =
 
 test "a quantifier combines the values at every entity" =
     expect quantified()
+
+test "an existential is false where its body is false at every entity" =
+    expect quantified_nowhere()
 
 test "a graph fits a function type only with a row for each entity" =
     expect graphs_fit()

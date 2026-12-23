@@ -1,9 +1,9 @@
 ---
 title: Comparing predicate applications
-description: Two applications can name the same predicate and differ in their arguments. Formula equality distinguishes the two.
+description: Two applications can use the same predicate name and differ in their arguments. Formula equality distinguishes the two.
 ---
 
-`formula_eq` should distinguish two applications of the same predicate name whose argument lists differ. The following test compares `p` applied to no arguments with `p` applied to the variable `x`, and it expects the comparison to return false.
+Two applications can use the same predicate name and differ in their arguments, and `formula_eq` should distinguish them. The following test compares `p` applied to no arguments with `p` applied to the variable `x`, and it expects the comparison to return false.
 
 ```qvr
 import dynamic_logic.semantics as M

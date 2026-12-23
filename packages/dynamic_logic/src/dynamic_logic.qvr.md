@@ -7,13 +7,13 @@ A pronoun in one sentence can depend on an indefinite in another, and an account
 
 This module defines satisfaction of a dynamic judgment in a finite model and packages it as `DPL`, which implements the satisfaction interface of the `logic` package. The package has no proof calculus and no decision procedure, so entailment is consequence over a finite class of models that the caller supplies to `logic.Consequence`. Dynamic entailment is not reflexive or transitive, and it is not monotone under premises added after the others, though a premise added in front preserves it ([Groenendijk and Stokhof, 1991, p. 70](https://doi.org/10.1007/BF00628304)). The tests below check one counterexample to each property.
 
-The system here is dynamic *predicate* logic. The propositional dynamic logic of programs, which has program iteration and tests as program constructors, is a different system that this package does not cover.
+The propositional dynamic logic of programs, which has program iteration and tests as program constructors, is a different system from dynamic predicate logic, and this package does not cover it.
 
 The formulas, models and relations are defined in [`dynamic_logic.semantics`](dynamic_logic/semantics.qvr.md), which this module re-exports under the name `dynamic_logic`.
 
 ## Entailment
 
-Write $[\![A]\!]$ for the relation between assignments that a formula $A$ denotes in a model $M$, and $;$ for relational composition. A sequence of premises is processed in order, each premise from the outputs of the one before it. A judgment $A_1, \dots, A_n \vdash B$ is satisfied in $M$ when every output of the sequence $A_1 ; \dots ; A_n$, from any assignment to the variables of the judgment, is an input from which $B$ has an output:
+We write $[\![A]\!]$ for the relation between assignments that a formula $A$ denotes in a model $M$, and $;$ for relational composition. A sequence of premises is processed in order, each premise from the outputs of the one before it. A judgment $A_1, \dots, A_n \vdash B$ is satisfied in $M$ when every output of the sequence $A_1 ; \dots ; A_n$, from any assignment to the variables of the judgment, is an input from which $B$ has an output:
 
 $$
 M \vDash A_1, \dots, A_n \vdash B \iff \forall g, h\, \bigl((g, h) \in [\![A_1]\!] \mathbin{;} \dots \mathbin{;} [\![A_n]\!] \Rightarrow \exists k\, (h, k) \in [\![B]\!]\bigr).
@@ -122,7 +122,7 @@ The tests use two models over the domain $\{0, 1\}$. In `mixed`, $P$ holds of $0
 3. $\exists y\, Py \vdash \exists x\, Px$ and $\exists x\, Px \vdash Px$ hold in both models, while $\exists y\, Py \vdash Px$ fails in `mixed`, and `DPLLaws.transitivity` reports this last judgment as a failure.
 4. A formula without quantifiers is a test in the sense of [`dynamic_logic.semantics`](dynamic_logic/semantics.qvr.md): it relates an input only to itself. The monotonicity checker finds no failure when $Qx$ is added to $Px \wedge Qx \vdash Px$, which illustrates weakening for one judgment in this fragment and does not prove it for the fragment.
 
-The remaining tests concern formulas without a value. A judgment with a predicate $R$ that neither model interprets is unvalued, so the reflexivity checker reports it as undecided, and it does not count as a counterexample. An application of $P$ to two variables has the value `WrongArity("P", 2)` in `mixed`. A judgment evaluated in a model that lists a tuple with an entity outside its domain likewise has no value. The last test checks, for three verdicts of `Entails`, that none both holds and is refuted.
+The remaining tests concern formulas without a value. A judgment with a predicate $R$ that neither model interprets has no value in either model, so the reflexivity checker reports it as undecided, and it does not count as a counterexample. An application of $P$ to two variables has the value `WrongArity("P", 2)` in `mixed`. A judgment evaluated in a model that lists a tuple with an entity outside its domain likewise has no value. The last test checks, for three verdicts of `Entails`, that none both holds and is refuted.
 
 ```qvr
 #! Domain {0, 1}; P holds of 0 only, Q of both.

@@ -8,14 +8,14 @@ The package does not implement the propositional dynamic logic of programs, with
 
 ## Getting started
 
-Use Quivers >=0.95 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `dynamic_logic` dependency of your project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains your project's `qvr.toml`, which requires that the package be available from the registry.
+Use Quivers >=0.95 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `dynamic_logic` dependency of the project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains the project's `qvr.toml`, which requires that the package be available from the registry.
 
 ```sh
 python -m pip install 'quivers[layers]>=0.95'
 qvr add dynamic_logic
 ```
 
-Import `dynamic_logic` in a QVR module. The [first worked example](src/dynamic_logic/examples/predicate_arity.qvr.md) contains a runnable QVR test, and each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose tests `qvr test` runs.
+Import `dynamic_logic` in a QVR module. The [worked example](src/dynamic_logic/examples/predicate_arity.qvr.md) contains a runnable QVR test, and each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose tests `qvr test` runs.
 
 ## Interface
 
@@ -36,7 +36,7 @@ A verdict that an entailment holds is relative to the chosen class. A model in t
 
 ## Checks
 
-Run `qvr ci source --member dynamic_logic` at the workspace root to stage dependencies and check this package. With a lockfile in this package, `qvr test --no-cache src` runs the literate tests. They check the stated verdicts for the formulas and the two-element models written in the modules, and they support no claim about other models.
+Run `qvr ci source --member dynamic_logic` at the workspace root to stage dependencies and check this package. With a lockfile in this package, `qvr test --no-cache src` runs the literate tests. They check the stated verdicts for the formulas and the two-element models written in the modules.
 
 ## Versions
 

@@ -420,6 +420,36 @@ test "the model gives the connectives and the quantifier their denotations" =
 test "a formula without a value says why" =
     expect refusals()
 
+# The quantifier is the one constant that applies a closure: it evaluates its argument at each of
+# the finitely many entities. A closure reaching it through a beta redex, a quantifier inside its
+# argument, and an argument whose body is not a proposition: the first two have values, the last
+# is refused by typing before evaluation.
+define quantified_closures() : Bool * Bool * Bool * Bool !{} =
+    let m <- model()
+    let x = C.Lambda.Term.var(0)
+    let y = C.Lambda.Term.var(1)
+    let ada_awake = C.App(C.Const("not"), C.App(C.Const("sleep"), C.Const("ada")))
+    let body = C.App(C.Const("not"), C.App(C.App(C.Const("and"), C.App(C.Const("sleep"), x)), ada_awake))
+    let direct = C.App(C.Const("every"), C.Lam(C.Omitted, body))
+    let through = C.App(C.Lam(C.Omitted, C.App(C.Const("every"), x)), C.Lam(C.Omitted, body))
+    let inner = C.App(C.Const("not"), C.App(C.App(C.Const("and"), C.App(C.Const("sleep"), y)), C.App(C.Const("not"), C.App(C.Const("sleep"), x))))
+    let nested = C.App(C.Const("every"), C.Lam(C.Omitted, C.App(C.Const("every"), C.Lam(C.Omitted, inner))))
+    let identity = C.App(C.Const("every"), C.Lam(C.Omitted, x))
+    let expected <- mask(true, false, true)
+    let nowhere <- mask(false, false, false)
+    let one <- value_is(direct, expected)
+    let two <- value_is(through, expected)
+    let three <- value_is(nested, nowhere)
+    let refused <- HOL.value(m, identity)
+    case refused
+        D.Err(IllTyped(_)) =>
+            return (one, two, three, true)
+        _ =>
+            return (one, two, three, false)
+
+test "the quantifier evaluates the closures it is given and typing refuses the rest" =
+    expect quantified_closures() == (true, true, true, true)
+
 test "a constant whose denotation does not fit its type gives no value" =
     expect each_refusal() == (true, true, true, true, true, true, true, true, true)
     expect mistyped_no_value()

@@ -424,3 +424,7 @@ define weak_conditional() : Partial[4] !{} =
 expect strong_conditional() == ([true, true, true, true], [true, false, true, true])
 expect weak_conditional() == ([true, true, false, false], [true, false, false, false])
 ```
+
+## References
+
+- Beaver, D., & Krahmer, E. (2001). A partial account of presupposition projection. *Journal of Logic, Language and Information*, 10(2), 147–182. [doi:10.1023/A:1008371413822](https://doi.org/10.1023/A:1008371413822)

@@ -3,7 +3,7 @@ title: "The Kleene values and five logics"
 description: "The three Kleene values with the strong and weak operations, the strict and tolerant standards, and K3, LP, ST, TS and Bochvar's logic as applications of one functor."
 ---
 
-K3, LP, ST, TS and Bochvar's logic can be compared directly once they are stated over the same three values. This module instantiates the parts of [`many_valued_logic.mixed`](mixed.qvr.md) at the three Kleene values, so that each logic is determined by a choice of operations and a choice of two standards. The sources for the five logics are cited in the [root module](../many_valued_logic.qvr.md).
+K3, LP, ST, TS and Bochvar's logic can be compared directly once they are stated over the same three values. This module instantiates the parts of [`many_valued_logic.mixed`](mixed.qvr.md) at the three Kleene values, so that each logic is determined by a choice of operations and a choice of two standards. The sources for the five logics are cited in the [root module](../many_valued_logic.qvr.md), which also says how the three-valued presentation of ST and TS relates to their definition over models with similarity relations.
 
 ## The Kleene values and five logics
 

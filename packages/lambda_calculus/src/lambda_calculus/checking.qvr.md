@@ -21,8 +21,9 @@ A `Rejection` identifies the premise that failed. `Unbound(i)` reports an index 
 These are the rules of a typing judgment, and QVR can state them as a `judgment` over the syntax. But a compiled judgment runs on the host, through `Program.judgments`, and cannot be called from a QVR computation. Since the logics of [`lambda_calculus`](../lambda_calculus.qvr.md) call their checker from QVR, the checker is the structural recursion below, with one case for the rule of each constructor.
 
 ```qvr
-# The checker is a structural recursion because each native statement of its rules is refused.
-# As a judgment over the syntax Lambda, it compiles to the host, and a computation cannot call a
+# The checker is the derived fold of Lambda.Term into a function from contexts, a computation
+# with one clause per constructor, because each statement of its rules as rules is refused. As a
+# judgment over the syntax Lambda, it compiles to the host, and a computation cannot call a
 # judgment. As a deduction over Church terms, an item slot cannot hold a Lambda.Term, since the
 # equations beta, first and second of Lambda act on that sort. As a deduction over a copy of the
 # term sort in a syntax without equations, the copy cannot annotate its binders with Lambda.Type,
@@ -40,65 +41,83 @@ export family Rejection : Type
     constructor NotFunction : Lambda.Type -> Rejection
     constructor NotProduct : Lambda.Type -> Rejection
 
+#! The type of a term as a function of its context, innermost binder first.
+family Typing : Type = D.List[Lambda.Type] -> D.Result[Rejection, Lambda.Type] !{}
+
 export module Checking(Sig : Constants)
     #! The type of a Church term in a context, innermost binder first.
     export define type_of(ctx : D.List[Lambda.Type], t : Lambda.Term) : D.Result[Rejection, Lambda.Type] !{} =
-        case t
-            Lambda.Term.var(i) =>
-                let found <- D.nth[Lambda.Type](ctx, i)
-                case found
-                    D.Some(a) =>
-                        return D.Ok(a)
-                    D.None =>
-                        return D.Err(Unbound(i))
-            Const(name) =>
+        let typing <- Lambda.Term.fold[Typing](constant, abstraction, application, pair, first, second, star, variable, t)
+        typing(ctx)
+    where
+        define constant(name : String) : Typing !{} =
+            return at
+        where
+            define at(g : D.List[Lambda.Type]) : D.Result[Rejection, Lambda.Type] !{} =
                 let found <- Sig.constant_type(name)
-                case found
-                    D.Some(a) =>
-                        return D.Ok(a)
-                    D.None =>
-                        return D.Err(Unlisted(name))
-            Star =>
+                D.option_to_result[Rejection, Lambda.Type](Unlisted(name), found)
+        define variable(i : Int) : Typing !{} =
+            return at
+        where
+            define at(g : D.List[Lambda.Type]) : D.Result[Rejection, Lambda.Type] !{} =
+                let found <- D.nth[Lambda.Type](g, i)
+                D.option_to_result[Rejection, Lambda.Type](Unbound(i), found)
+        define star() : Typing !{} =
+            return at
+        where
+            define at(g : D.List[Lambda.Type]) : D.Result[Rejection, Lambda.Type] !{} =
                 return D.Ok(Unit)
-            Lam(Given(a), body) =>
-                let inner <- type_of(D.Cons(a, ctx), body)
-                case inner
-                    D.Ok(b) =>
-                        return D.Ok(Arrow(a, b))
-                    D.Err(e) =>
-                        return D.Err(e)
-            Lam(Omitted, _) =>
-                return D.Err(Unannotated)
-            App(f, x) =>
-                let left <- type_of(ctx, f)
-                let right <- type_of(ctx, x)
+        define abstraction(a : Lambda.Annotation, body : Typing) : Typing !{} =
+            return at
+        where
+            define at(g : D.List[Lambda.Type]) : D.Result[Rejection, Lambda.Type] !{} =
+                case a
+                    Given(x) =>
+                        let inner <- body(D.Cons(x, g))
+                        case inner
+                            D.Ok(y) =>
+                                return D.Ok(Arrow(x, y))
+                            D.Err(e) =>
+                                return D.Err(e)
+                    Omitted =>
+                        return D.Err(Unannotated)
+        define application(f : Typing, x : Typing) : Typing !{} =
+            return at
+        where
+            define at(g : D.List[Lambda.Type]) : D.Result[Rejection, Lambda.Type] !{} =
+                let left <- f(g)
+                let right <- x(g)
                 case (left, right)
-                    (D.Ok(tf), D.Ok(tx)) =>
-                        case tf
-                            Arrow(a, b) =>
-                                let fits <- Lambda.Type.eq(a, tx)
-                                if fits then
-                                    return D.Ok(b)
-                                else
-                                    return D.Err(ArgumentMismatch(a, tx))
-                            _ =>
-                                return D.Err(NotFunction(tf))
+                    (D.Ok(Arrow(a, b)), D.Ok(tx)) =>
+                        let fits <- Lambda.Type.eq(a, tx)
+                        if fits then
+                            return D.Ok(b)
+                        else
+                            return D.Err(ArgumentMismatch(a, tx))
+                    (D.Ok(tf), D.Ok(_)) =>
+                        return D.Err(NotFunction(tf))
                     (D.Err(e), _) =>
                         return D.Err(e)
-                    (_, D.Err(e)) =>
+                    (D.Ok(_), D.Err(e)) =>
                         return D.Err(e)
-            Pair(a, b) =>
-                let left <- type_of(ctx, a)
-                let right <- type_of(ctx, b)
+        define pair(x : Typing, y : Typing) : Typing !{} =
+            return at
+        where
+            define at(g : D.List[Lambda.Type]) : D.Result[Rejection, Lambda.Type] !{} =
+                let left <- x(g)
+                let right <- y(g)
                 case (left, right)
-                    (D.Ok(x), D.Ok(y)) =>
-                        return D.Ok(Product(x, y))
+                    (D.Ok(a), D.Ok(b)) =>
+                        return D.Ok(Product(a, b))
                     (D.Err(e), _) =>
                         return D.Err(e)
-                    (_, D.Err(e)) =>
+                    (D.Ok(_), D.Err(e)) =>
                         return D.Err(e)
-            Fst(p) =>
-                let inner <- type_of(ctx, p)
+        define first(p : Typing) : Typing !{} =
+            return at
+        where
+            define at(g : D.List[Lambda.Type]) : D.Result[Rejection, Lambda.Type] !{} =
+                let inner <- p(g)
                 case inner
                     D.Ok(Product(a, _)) =>
                         return D.Ok(a)
@@ -106,8 +125,11 @@ export module Checking(Sig : Constants)
                         return D.Err(NotProduct(other))
                     D.Err(e) =>
                         return D.Err(e)
-            Snd(p) =>
-                let inner <- type_of(ctx, p)
+        define second(p : Typing) : Typing !{} =
+            return at
+        where
+            define at(g : D.List[Lambda.Type]) : D.Result[Rejection, Lambda.Type] !{} =
+                let inner <- p(g)
                 case inner
                     D.Ok(Product(_, b)) =>
                         return D.Ok(b)
@@ -157,6 +179,45 @@ define identity_checks() : Bool !{} =
     let ok <- PureChecking.checks(D.Nil, id, Arrow(e, e))
     let wrong <- PureChecking.checks(D.Nil, id, e)
     return ok && not wrong
+
+# The clause of each constructor at a value: an omitted annotation, a pair with the unit, both
+# projections, an index under two binders, the exact types in a mismatch and a non-product, and
+# the left rejection reported when both parts of an application or a pair are rejected.
+define clauses() : D.List[D.Result[Rejection, Lambda.Type]] !{} =
+    let x = Base("a")
+    let y = Base("b")
+    let ida = Lam(Given(x), Lambda.Term.var(0))
+    let idb = Lam(Given(y), Lambda.Term.var(0))
+    let both = D.Cons(Product(x, y), D.Nil)
+    let omitted <- PureChecking.type_of(D.Nil, Lam(Omitted, Lambda.Term.var(0)))
+    let paired <- PureChecking.type_of(D.Nil, Pair(ida, Star))
+    let left <- PureChecking.type_of(both, Fst(Lambda.Term.var(0)))
+    let right <- PureChecking.type_of(both, Snd(Lambda.Term.var(0)))
+    let outer <- PureChecking.type_of(D.Nil, Lam(Given(x), Lam(Given(y), Lambda.Term.var(1))))
+    let mismatch <- PureChecking.type_of(D.Nil, App(ida, idb))
+    let projection <- PureChecking.type_of(D.Nil, Fst(ida))
+    let application <- PureChecking.type_of(D.Nil, App(Lambda.Term.var(0), Const("c")))
+    let pair <- PureChecking.type_of(D.Nil, Pair(Const("c"), Lambda.Term.var(0)))
+    let late <- PureChecking.type_of(D.Nil, Pair(Star, Lambda.Term.var(0)))
+    return D.Cons(omitted, D.Cons(paired, D.Cons(left, D.Cons(right, D.Cons(outer, D.Cons(mismatch, D.Cons(projection, D.Cons(application, D.Cons(pair, D.Cons(late, D.Nil))))))))))
+
+define clauses_expected() : D.List[D.Result[Rejection, Lambda.Type]] !{} =
+    let x = Base("a")
+    let y = Base("b")
+    let omitted : D.Result[Rejection, Lambda.Type] = D.Err(Unannotated)
+    let paired : D.Result[Rejection, Lambda.Type] = D.Ok(Product(Arrow(x, x), Unit))
+    let left : D.Result[Rejection, Lambda.Type] = D.Ok(x)
+    let right : D.Result[Rejection, Lambda.Type] = D.Ok(y)
+    let outer : D.Result[Rejection, Lambda.Type] = D.Ok(Arrow(x, Arrow(y, x)))
+    let mismatch : D.Result[Rejection, Lambda.Type] = D.Err(ArgumentMismatch(x, Arrow(y, y)))
+    let projection : D.Result[Rejection, Lambda.Type] = D.Err(NotProduct(Arrow(x, x)))
+    let application : D.Result[Rejection, Lambda.Type] = D.Err(Unbound(0))
+    let pair : D.Result[Rejection, Lambda.Type] = D.Err(Unlisted("c"))
+    let late : D.Result[Rejection, Lambda.Type] = D.Err(Unbound(0))
+    return D.Cons(omitted, D.Cons(paired, D.Cons(left, D.Cons(right, D.Cons(outer, D.Cons(mismatch, D.Cons(projection, D.Cons(application, D.Cons(pair, D.Cons(late, D.Nil))))))))))
+
+test "each constructor's clause gives its type or its rejection" =
+    expect clauses() == clauses_expected()
 
 test "the Church checker says why a term has no type" =
     expect church_rejections()

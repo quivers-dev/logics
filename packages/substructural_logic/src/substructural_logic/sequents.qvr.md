@@ -46,6 +46,16 @@ which let a constituent bracketed in mode $k$ move past its sister in mode $m$, 
 The block below opens the module `Sequents(F)` and defines these types and constructors. `pattern_eq` and `law_eq` compare patterns and laws through the equalities of `F`. `enabled(calc, law)` holds when the law is in the calculus, where `NL` itself counts as containing `BinaryMode` of the plain mode, and `admits_empty(calc)` holds when the calculus has `AllowEmpty` or `WithUnit`.
 
 ```qvr
+# The calculi of this package are the deductions of substructural_logic.calculi, whose rules
+# substructural_logic.lambek tests. This module states sequent calculi a second time, as a search
+# and a checker written by hand over antecedent trees, for the modules that read its structures
+# and certificates: substructural_logic.curry_howard, the logics NL and Lambek of
+# substructural_logic.lambek_logics, and linear_logic.lambek. Stating those over the deductions
+# needs a functor applied to a deduction (quivers-dev/quivers#628) and an interpretation over a
+# deduction parameter, checked once at the functor and instantiated at each application (#631,
+# #632); the translation of linear_logic.lambek is also generic in the language of formulas, which
+# rules over an abstract formula sort cannot match (#568). Contraction with a budget is stated
+# only here, since a deduction cannot bound the uses of a rule per derivation (#576).
 import std.data as D
 import substructural_logic as SL
 

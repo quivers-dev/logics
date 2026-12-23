@@ -19,355 +19,19 @@ $$
 The formulas are defined in [`substructural_logic.calculi`](calculi.qvr.md), which this module re-exports. `Slash(d, m, a, b)` is $a /_m b$ when $d$ is `Rightward` and $b \backslash_m a$ when $d$ is `Leftward`. The result comes first and the argument second, as in the view. `LambekFormulas` implements `Formulas` with the derived structural equalities, so that two formulas are the same exactly when they are built alike, and its `canonical` accepts every formula unchanged. `Calc` is the module of sequent calculi over this language.
 
 ```qvr
+# This module tests the rules of the deductions of substructural_logic.calculi, and of deductions
+# declared here from their signatures, through generic code over a deduction bounded by
+# Calculi.Core. The one calculus it runs on the sequent calculi of substructural_logic.sequents,
+# through substructural_logic.lambek_logics, is contraction with a budget, since a deduction
+# cannot bound the uses of a rule per derivation (quivers-dev/quivers#576).
 import std.data as D
-import logic as L
-import substructural_logic as SL
-import substructural_logic.sequents as S
+import substructural_logic.lambek_logics as LL
 import substructural_logic.algebra as A
 import std.semiring
 export import substructural_logic.calculi (Mode, Plain, Named, Direction, Leftward, Rightward, Formula, Atom, Slash, Times, Diamond, Box, One, Meet, Join)
 import substructural_logic.calculi as Calculi
 
 object Domain : FinSet 1
-
-family LambekFormula : Type = Formula
-family LambekMode : Type = Mode
-family LambekDirection : Type = Direction
-
-#! The language of Lambek formulas.
-export module LambekFormulas : SL.Formulas
-    export family Formula : Type = LambekFormula
-    export family Mode : Type = LambekMode
-    export family Direction : Type = LambekDirection
-    export define same_formula(a : LambekFormula, b : LambekFormula) : Bool !{} =
-        return a == b
-    export define same_mode(a : LambekMode, b : LambekMode) : Bool !{} =
-        return a == b
-    export define same_direction(a : LambekDirection, b : LambekDirection) : Bool !{} =
-        return a == b
-    export define plain() : LambekMode !{} =
-        return Plain
-    export define leftward() : LambekDirection !{} =
-        return Leftward
-    export define rightward() : LambekDirection !{} =
-        return Rightward
-    export define canonical(a : LambekFormula) : D.Option[LambekFormula] !{} =
-        return D.Some(a)
-    export define view(a : LambekFormula) : SL.Shape[LambekFormula, LambekMode, LambekDirection] !{} =
-        case a
-            Atom(_) =>
-                return SL.Atomic
-            Slash(d, m, x, y) =>
-                return SL.Residual(d, m, x, y)
-            Times(m, x, y) =>
-                return SL.Product(m, x, y)
-            Diamond(m, x) =>
-                return SL.Diamond(m, x)
-            Box(m, x) =>
-                return SL.Box(m, x)
-            One =>
-                return SL.Unit
-            Meet(x, y) =>
-                return SL.Meet(x, y)
-            Join(x, y) =>
-                return SL.Join(x, y)
-
-#! The sequent calculi over Lambek formulas.
-export module Calc = S.Sequents(LambekFormulas)
-```
-
-## Groupoid models
-
-A groupoid is a set $G$ with a binary operation, written here by juxtaposition. In the powerset model over $G$, each atom denotes a subset of $G$ and the connectives of the plain mode denote as follows.
-
-$$
-[\![A / B]\!] = \{z : \forall y \in [\![B]\!].\ z y \in [\![A]\!]\}, \qquad
-[\![B \backslash A]\!] = \{z : \forall y \in [\![B]\!].\ y z \in [\![A]\!]\}, \qquad
-[\![A \bullet B]\!] = \{x y : x \in [\![A]\!], y \in [\![B]\!]\}
-$$
-
-The additives are intersection and union, $[\![A \wedge B]\!] = [\![A]\!] \cap [\![B]\!]$ and $[\![A \vee B]\!] = [\![A]\!] \cup [\![B]\!]$. A plain fork denotes the products of the points of its two sides, and $\Gamma \vdash A$ is satisfied when $[\![\Gamma]\!] \subseteq [\![A]\!]$. Every theorem of $\mathbf{NL}$ with the additives is satisfied in every such model, and every theorem of $\mathbf{L}$ in every model over an associative groupoid. The module does not prove this soundness result. The tests at the end check it for four judgments in three associative groupoids.
-
-A model `Table(n, table, atoms)` gives a size $n$, the operation as a table of $n^2$ entries read row by row (the product $x y$ is entry $x n + y$), and the points of each atom. Evaluation is partial, and `inside(m, a, z)` returns `None` when the formula has no value. A formula has no value in a model of negative size, in a model that does not list one of its atoms, or when evaluating it reads a table entry that is missing or lies outside $\{0, \dots, n - 1\}$, or when it uses a named mode, a modality or the unit, none of which a groupoid interprets. An antecedent with an empty structure, a bracket or a named fork likewise has no value under `inside_structure`.
-
-```qvr
-#! A finite groupoid, its table read row by row, and the points of each atom.
-export family Groupoid : Type
-    constructor Table : Int * D.List[Int] * D.List[String * D.List[Int]] -> Groupoid
-
-define times(m : Groupoid, x : Int, y : Int) : D.Option[Int] !{} =
-    let Table(n, table, _) = m
-    let found <- D.nth[Int](table, x * n + y)
-    case found
-        D.Some(z) =>
-            if z >= 0 && z < n then
-                return D.Some(z)
-            else
-                return D.None
-        D.None =>
-            return D.None
-
-define points(vals : D.List[String * D.List[Int]], name : String) : D.Option[D.List[Int]] !{} =
-    case vals
-        D.Nil =>
-            return D.None
-        D.Cons((p, xs), rest) =>
-            if p == name then
-                return D.Some(xs)
-            else
-                points(rest, name)
-
-# i divided by a positive n, rounded down, by repeated subtraction.
-define quotient(i : Int, n : Int) : Int !{} =
-    if i < n then
-        return 0
-    else
-        let rest <- quotient(i - n, n)
-        return rest + 1
-
-define both(x : D.Option[Bool], y : D.Option[Bool]) : D.Option[Bool] !{} =
-    case (x, y)
-        (D.Some(a), D.Some(b)) =>
-            return D.Some(a && b)
-        _ =>
-            return D.None
-
-define either(x : D.Option[Bool], y : D.Option[Bool]) : D.Option[Bool] !{} =
-    case (x, y)
-        (D.Some(a), D.Some(b)) =>
-            return D.Some(a || b)
-        _ =>
-            return D.None
-
-#! Whether the point z is in the denotation of a, if a has one.
-export define inside(m : Groupoid, a : Formula, z : Int) : D.Option[Bool] !{} =
-    let Table(n, _, vals) = m
-    if n < 0 then
-        return D.None
-    else
-        denotes(m, n, vals, a, z)
-
-define denotes(m : Groupoid, n : Int, vals : D.List[String * D.List[Int]], a : Formula, z : Int) : D.Option[Bool] !{} =
-    case a
-        Atom(p) =>
-            let found <- points(vals, p)
-            case found
-                D.Some(xs) =>
-                    let here <- D.member[Int](D.eq_int, z, xs)
-                    return D.Some(here)
-                D.None =>
-                    return D.None
-        Slash(d, Plain, x, y) =>
-            every_argument(m, d, x, y, z, 0, n)
-        Times(Plain, x, y) =>
-            some_split(m, x, y, z, 0, n)
-        Meet(x, y) =>
-            let l <- inside(m, x, z)
-            let r <- inside(m, y, z)
-            both(l, r)
-        Join(x, y) =>
-            let l <- inside(m, x, z)
-            let r <- inside(m, y, z)
-            either(l, r)
-        _ =>
-            return D.None
-
-# Every argument point i in y has its product with z, on the side the
-# direction gives, in x.
-define every_argument(m : Groupoid, d : Direction, x : Formula, y : Formula, z : Int, i : Int, n : Int) : D.Option[Bool] !{} =
-    if i >= n then
-        return D.Some(true)
-    else
-        let argument <- inside(m, y, i)
-        let product <- ordered_times(m, d, z, i)
-        case (argument, product)
-            (D.Some(false), _) =>
-                every_argument(m, d, x, y, z, i + 1, n)
-            (D.Some(true), D.Some(w)) =>
-                let result <- inside(m, x, w)
-                case result
-                    D.Some(true) =>
-                        every_argument(m, d, x, y, z, i + 1, n)
-                    D.Some(false) =>
-                        let rest <- every_argument(m, d, x, y, z, i + 1, n)
-                        both(D.Some(false), rest)
-                    D.None =>
-                        return D.None
-            _ =>
-                return D.None
-
-define ordered_times(m : Groupoid, d : Direction, z : Int, i : Int) : D.Option[Int] !{} =
-    case d
-        Rightward =>
-            times(m, z, i)
-        Leftward =>
-            times(m, i, z)
-
-# Some pair (p, q) with p q = z has p in x and q in y; pairs are numbered
-# i = p n + q.
-define some_split(m : Groupoid, x : Formula, y : Formula, z : Int, i : Int, n : Int) : D.Option[Bool] !{} =
-    if i >= n * n then
-        return D.Some(false)
-    else
-        let p <- quotient(i, n)
-        let q = i % n
-        let hit <- times(m, p, q)
-        let left <- inside(m, x, p)
-        let right <- inside(m, y, q)
-        let rest <- some_split(m, x, y, z, i + 1, n)
-        case (hit, left, right)
-            (D.Some(w), D.Some(a), D.Some(b)) =>
-                either(D.Some(w == z && a && b), rest)
-            _ =>
-                return D.None
-
-#! Whether the point z is in the denotation of an antecedent, if it has one.
-export define inside_structure(m : Groupoid, x : Calc.Structure, z : Int) : D.Option[Bool] !{} =
-    let Table(n, _, _) = m
-    case x
-        _ if n < 0 =>
-            return D.None
-        Calc.Hyp(a) =>
-            inside(m, a, z)
-        Calc.Combine(Plain, l, r) =>
-            split(m, l, r, z, 0, n)
-        _ =>
-            return D.None
-where
-    define split(g : Groupoid, l : Calc.Structure, r : Calc.Structure, w : Int, i : Int, size : Int) : D.Option[Bool] !{} =
-        if i >= size * size then
-            return D.Some(false)
-        else
-            let p <- quotient(i, size)
-            let q = i % size
-            let hit <- times(g, p, q)
-            let left <- inside_structure(g, l, p)
-            let right <- inside_structure(g, r, q)
-            let rest <- split(g, l, r, w, i + 1, size)
-            case (hit, left, right)
-                (D.Some(v), D.Some(a), D.Some(b)) =>
-                    either(D.Some(v == w && a && b), rest)
-                _ =>
-                    return D.None
-
-define all_points(m : Groupoid, a : Formula, z : Int, n : Int) : D.Option[D.List[Int]] !{} =
-    if z >= n then
-        return D.Some(D.Nil)
-    else
-        let here <- inside(m, a, z)
-        let rest <- all_points(m, a, z + 1, n)
-        case (here, rest)
-            (D.Some(true), D.Some(more)) =>
-                return D.Some(D.Cons(z, more))
-            (D.Some(false), D.Some(more)) =>
-                return D.Some(more)
-            _ =>
-                return D.None
-
-define included(m : Groupoid, x : Calc.Structure, a : Formula, z : Int, n : Int, violated : Bool) : L.Status !{} =
-    if z >= n then
-        if violated then
-            return L.Unsatisfied
-        else
-            return L.Satisfied
-    else
-        let premise <- inside_structure(m, x, z)
-        let conclusion <- inside(m, a, z)
-        case (premise, conclusion)
-            (D.Some(p), D.Some(c)) =>
-                included(m, x, a, z + 1, n, violated || (p && (not c)))
-            _ =>
-                return L.NoValue
-```
-
-## The logics
-
-`Logic(K)` presents the calculus `K.calculus()` as a logic in the sense of the `logic` package. Its contexts are antecedents, its verdict is the result of `Calc.prove`, and its proofs are certificates, which `Calc.check` checks. A verdict holds when search proves the sequent and is refuted when search exhausts the alternatives. Neither is the case for an ill-formed sequent or for one on which search exhausted its contraction budget, which is zero here. A weakening adds a hypothesis in the plain mode, and `value` and `satisfies` evaluate in a groupoid.
-
-The block below defines the functor and applies it twice. `NL` is the nonassociative Lambek calculus and `Lambek` is the associative one, $\mathbf{L}$.
-
-```qvr
-#! A calculus over Lambek formulas.
-export signature Calculus
-    define calculus() : Calc.Calculus !{}
-
-#! A calculus as a logic, with groupoid models.
-export module Logic(K : Calculus)
-    export family Formula : Type = LambekFormula
-    export family Context : Type = Calc.Structure
-    export family Verdict : Type = Calc.Result
-    export family Proof : Type = Calc.Proof
-    export family Model : Type = Groupoid
-    export family Value : Type = D.Option[D.List[Int]]
-
-    export define same_formula(a : LambekFormula, b : LambekFormula) : Bool !{} =
-        return a == b
-
-    export define entails(premises : Calc.Structure, conclusion : LambekFormula) : Calc.Result !{} =
-        let calc <- K.calculus()
-        Calc.prove(calc, Calc.Entails(premises, conclusion))
-
-    export define holds(v : Calc.Result) : Bool !{} =
-        case v
-            Calc.Proved(_) =>
-                return true
-            _ =>
-                return false
-
-    export define refuted(v : Calc.Result) : Bool !{} =
-        case v
-            Calc.Refuted =>
-                return true
-            _ =>
-                return false
-
-    export define witness(v : Calc.Result) : D.Option[Calc.Proof] !{} =
-        case v
-            Calc.Proved(p) =>
-                return D.Some(p)
-            _ =>
-                return D.None
-
-    export define check(premises : Calc.Structure, proof : Calc.Proof, conclusion : LambekFormula) : Bool !{} =
-        let calc <- K.calculus()
-        Calc.check(calc, Calc.Entails(premises, conclusion), proof)
-
-    export define single(a : LambekFormula) : Calc.Structure !{} =
-        return Calc.Hyp(a)
-
-    export define weakenings(g : Calc.Structure, a : LambekFormula) : D.List[Calc.Structure] !{} =
-        Calc.weakenings(Plain, g, a)
-
-    export define cuts(outer : Calc.Structure, a : LambekFormula, inner : Calc.Structure) : D.List[Calc.Structure] !{} =
-        Calc.cuts(outer, a, inner)
-
-    export define value(m : Groupoid, a : LambekFormula) : D.Option[D.List[Int]] !{} =
-        let Table(n, _, _) = m
-        if n < 0 then
-            return D.None
-        else
-            all_points(m, a, 0, n)
-
-    export define satisfies(m : Groupoid, premises : Calc.Structure, conclusion : LambekFormula) : L.Status !{} =
-        let Table(n, _, _) = m
-        if n < 0 then
-            return L.NoValue
-        else
-            included(m, premises, conclusion, 0, n, false)
-
-module NLCalculus : Calculus
-    export define calculus() : Calc.Calculus !{} =
-        return Calc.NL
-
-module LCalculus : Calculus
-    export define calculus() : Calc.Calculus !{} =
-        Calc.associative()
-
-#! The nonassociative Lambek calculus.
-export module NL = Logic(NLCalculus)
-
-#! The associative Lambek calculus.
-export module Lambek = Logic(LCalculus)
 ```
 
 ## Conformance
@@ -725,25 +389,25 @@ define additives() : Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool !{} =
     let eight <- invalid(Calculi.NL, Calculi.NL.hyp(x), Join(x, y))
     return (one, two, three, four, five, six, seven, eight)
 
-define witnessed(calc : Calc.Calculus, s : Calc.Sequent, limit : Int) : Bool !{} =
-    let result <- Calc.search(calc, s, limit)
+define witnessed(calc : LL.Calc.Calculus, s : LL.Calc.Sequent, limit : Int) : Bool !{} =
+    let result <- LL.Calc.search(calc, s, limit)
     case result
-        Calc.Proved(proof) =>
-            Calc.check(calc, s, proof)
+        LL.Calc.Proved(proof) =>
+            LL.Calc.check(calc, s, proof)
         _ =>
             return false
 
-define incomplete(calc : Calc.Calculus, s : Calc.Sequent) : Bool !{} =
-    let result <- Calc.prove(calc, s)
+define incomplete(calc : LL.Calc.Calculus, s : LL.Calc.Sequent) : Bool !{} =
+    let result <- LL.Calc.prove(calc, s)
     case result
-        Calc.Incomplete =>
+        LL.Calc.Incomplete =>
             return true
         _ =>
             return false
 
-define is_invalid(result : Calc.Result) : Bool !{} =
+define is_invalid(result : LL.Calc.Result) : Bool !{} =
     case result
-        Calc.Invalid =>
+        LL.Calc.Invalid =>
             return true
         _ =>
             return false
@@ -752,8 +416,8 @@ define resources() : Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool !{} =
     let x <- a()
     let y <- b()
     let pair = Calculi.NL.node(Plain, Calculi.NL.hyp(x), Calculi.NL.hyp(y))
-    let copy = Calc.Entails(Calc.Hyp(x), Times(Plain, x, x))
-    let contraction = Calc.With(Calc.Contract(Plain), Calc.NL)
+    let copy = LL.Calc.Entails(LL.Calc.Hyp(x), Times(Plain, x, x))
+    let contraction = LL.Calc.With(LL.Calc.Contract(Plain), LL.Calc.NL)
     let one <- refuted(Calculi.NL, pair, x)
     let two <- proved(RightWeakened, RightWeakened.node(Plain, RightWeakened.hyp(x), RightWeakened.hyp(y)), x)
     let three <- refuted(LeftWeakened, LeftWeakened.node(Plain, LeftWeakened.hyp(x), LeftWeakened.hyp(y)), x)
@@ -761,7 +425,7 @@ define resources() : Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool !{} =
     let five <- proved(Expanded, Expanded.node(Plain, Expanded.hyp(x), Expanded.hyp(x)), x)
     let six <- incomplete(contraction, copy)
     let seven <- witnessed(contraction, copy, 1)
-    let found <- Calc.search(contraction, copy, -1)
+    let found <- LL.Calc.search(contraction, copy, -1)
     let eight <- is_invalid(found)
     return (one, two, three, four, five, six, seven, eight)
 
@@ -779,85 +443,150 @@ The certificate below proves $a/b \circ b \vdash a$ by the left rule for divisio
 The remaining tests of the block concern structural steps. The first takes three sequents in which a structural step leaves an empty structure beside a plain sister, by weakening, by expansion and by a postulate that loosens a named fork, and checks that search proves each with a certificate that the checker accepts. The property after it states the same agreement exhaustively for the sequents $(x \circ_k y) \circ_m z \vdash a$, where each of the three pieces is empty, $a$, $b$ or $a/b$, each fork is plain or named, and the calculus has one of six structural extensions: whatever certificate search returns, `check` accepts. The last two tests call the exported `instantiate` and `relates` directly. `instantiate` permutes the hypotheses that a postulate moves and returns nothing when the structure does not match the pattern or when the result uses an unbound slot. `relates` holds of the pairs of structures that each law rewrites and fails on the sampled pairs that it does not.
 
 ```qvr
-define rule() : Calc.Step !{} =
-    let x <- a()
-    let y <- b()
-    return Calc.Premises(Calc.DivisionL(Rightward, Calc.Here), Calc.Entails(Calc.Hyp(y), y), Calc.Entails(Calc.Hyp(x), x))
+# The result of a certificate check: valid, invalid at the root, invalid at the first premise,
+# or another answer.
+family Replay : Type deriving (Eq, Show)
+    constructor Accepted : Replay
+    constructor AtRoot : Replay
+    constructor AtFirst : Replay
+    constructor Otherwise : Replay
 
-define reason(found : D.Option[Calc.Issue]) : String !{} =
-    case found
-        D.None =>
-            return "proves"
-        D.Some(Calc.At(_, _, Calc.IllFormedRoot)) =>
-            return "ill-formed root"
-        D.Some(Calc.At(_, _, Calc.CannotClose)) =>
-            return "cannot close"
-        D.Some(Calc.At(_, _, Calc.WrongArity(_, _))) =>
-            return "wrong arity"
-        D.Some(Calc.At(_, _, Calc.UnlicensedStep(_))) =>
-            return "unlicensed"
-
-define by_hand() : String * String * String * String * String !{} =
-    let x <- a()
-    let y <- b()
-    let f = Slash(Rightward, Plain, x, y)
-    let step <- rule()
-    let proof = Calc.Split(step, Calc.Close, Calc.Close)
-    let antecedent = Calc.Combine(Plain, Calc.Hyp(f), Calc.Hyp(y))
-    let good <- Calc.diagnose(Calc.NL, Calc.Entails(antecedent, x), proof)
-    let other_goal <- Calc.diagnose(Calc.NL, Calc.Entails(antecedent, y), proof)
-    let one_child <- Calc.diagnose(Calc.NL, Calc.Entails(antecedent, x), Calc.Apply(step, Calc.Close))
-    let swap = Calc.Premise(Calc.Structural(Calc.Exchange(Plain), Calc.Here, antecedent), Calc.Entails(Calc.Combine(Plain, Calc.Hyp(y), Calc.Hyp(f)), x))
-    let exchanged <- Calc.diagnose(Calc.NL, Calc.Entails(antecedent, x), Calc.Apply(swap, proof))
-    let outside <- Calc.diagnose(Calc.NL, Calc.Entails(Calc.Hyp(Join(x, y)), x), Calc.Close)
-    let r1 <- reason(good)
-    let r2 <- reason(other_goal)
-    let r3 <- reason(one_child)
-    let r4 <- reason(exchanged)
-    let r5 <- reason(outside)
-    return (r1, r2, r3, r4, r5)
-
-# The first subproof applies the right rule for division to b ⊢ b, whose goal
-# is atomic, so the certificate fails at the first child, path [0].
-define deeper() : Bool !{} =
-    let x <- a()
-    let y <- b()
-    let f = Slash(Rightward, Plain, x, y)
-    let application = Calc.Premises(Calc.DivisionL(Rightward, Calc.Here), Calc.Entails(Calc.Hyp(y), y), Calc.Entails(Calc.Hyp(x), x))
-    let proof = Calc.Split(application, Calc.Apply(Calc.Premise(Calc.DivisionR(Rightward), Calc.Entails(Calc.Hyp(y), y)), Calc.Close), Calc.Close)
-    let found <- Calc.diagnose(Calc.NL, Calc.Entails(Calc.Combine(Plain, Calc.Hyp(f), Calc.Hyp(y)), x), proof)
-    case found
-        D.Some(Calc.At(D.Cons(0, D.Nil), _, Calc.UnlicensedStep(_))) =>
-            return true
+define replay(module K : Deduction[W = std.semiring.Boolean] extends Calculi.Core, r : K.WitnessResult) : Replay !{} =
+    case r
+        K.WitnessResult.Valid =>
+            return Accepted
+        K.WitnessResult.Invalid_certificate(K.CertificatePath.root, _) =>
+            return AtRoot
+        K.WitnessResult.Invalid_certificate(K.CertificatePath.child(0, K.CertificatePath.root), _) =>
+            return AtFirst
         _ =>
-            return false
+            return Otherwise
+
+# A certificate written by hand for a/b ∘ b ⊢ a, checked in K: the elimination of the division at
+# the fork, from the axioms at its two hypotheses and the demand for the fork. Then the same
+# certificate for the goal b, the certificate with the axiom for b where the axiom for a/b
+# belongs, and the demand read from a fact the query does not have.
+define by_hand(module K : Deduction[W = std.semiring.Boolean] extends Calculi.Core) : Replay * Replay * Replay * Replay !{} =
+    let x <- a()
+    let y <- b()
+    let f = Slash(Rightward, Plain, x, y)
+    let left = K.hyp(f)
+    let right = K.hyp(y)
+    let g = K.node(Plain, left, right)
+    let facts = K.weighted_cons(K.need(g, x), true, K.weighted_nil)
+    let asked = K.Certificate.rule.demand(K.sub(g), g, x, K.Certificate.fact(K.need(g, x), 0))
+    let functor = K.Certificate.rule.axiom(K.done(left, f), f, K.Certificate.rule.left_part(K.sub(left), Plain, left, right, asked))
+    let argument = K.Certificate.rule.axiom(K.done(right, y), y, K.Certificate.rule.right_part(K.sub(right), Plain, left, right, asked))
+    let proof = K.Certificate.rule.over_elim(K.done(g, x), left, Plain, x, y, right, functor, argument, asked)
+    let swapped = K.Certificate.rule.over_elim(K.done(g, x), left, Plain, x, y, right, argument, argument, asked)
+    let unread = K.Certificate.rule.demand(K.sub(g), g, x, K.Certificate.fact(K.need(g, x), 1))
+    let good <- K.Certificate.check(facts, K.done(g, x), proof)
+    let other_goal <- K.Certificate.check(facts, K.done(g, y), proof)
+    let fabricated <- K.Certificate.check(facts, K.done(g, x), swapped)
+    let missing <- K.Certificate.check(facts, K.sub(g), unread)
+    let one <- replay(K, good)
+    let two <- replay(K, other_goal)
+    let three <- replay(K, fabricated)
+    let four <- replay(K, missing)
+    return (one, two, three, four)
+
+# The same certificates in L. A deduction read through a view with structural equations records
+# a conversion for the conclusion and for each premise of every rule, so a certificate of L has
+# fields that one written against Core lacks, and the generic definition above does not apply
+# to it. Here every conversion is empty.
+define by_hand_associative() : Replay * Replay * Replay * Replay !{} =
+    let x <- a()
+    let y <- b()
+    let f = Slash(Rightward, Plain, x, y)
+    let none = Calculi.L.StructuralConversion.end
+    let left = Calculi.L.hyp(f)
+    let right = Calculi.L.hyp(y)
+    let g = Calculi.L.node(Plain, left, right)
+    let facts = Calculi.L.weighted_cons(Calculi.L.need(g, x), true, Calculi.L.weighted_nil)
+    let asked = Calculi.L.Certificate.rule.demand(Calculi.L.sub(g), g, x, none, none, Calculi.L.Certificate.fact(Calculi.L.need(g, x), 0))
+    let functor_part = Calculi.L.Certificate.rule.left_part(Calculi.L.sub(left), Plain, left, right, none, none, asked)
+    let argument_part = Calculi.L.Certificate.rule.right_part(Calculi.L.sub(right), Plain, left, right, none, none, asked)
+    let functor = Calculi.L.Certificate.rule.axiom(Calculi.L.done(left, f), f, none, none, functor_part)
+    let argument = Calculi.L.Certificate.rule.axiom(Calculi.L.done(right, y), y, none, none, argument_part)
+    let proof = Calculi.L.Certificate.rule.over_elim(Calculi.L.done(g, x), left, Plain, x, y, right, none, none, none, none, functor, argument, asked)
+    let swapped = Calculi.L.Certificate.rule.over_elim(Calculi.L.done(g, x), left, Plain, x, y, right, none, none, none, none, argument, argument, asked)
+    let unread = Calculi.L.Certificate.rule.demand(Calculi.L.sub(g), g, x, none, none, Calculi.L.Certificate.fact(Calculi.L.need(g, x), 1))
+    let good <- Calculi.L.Certificate.check(facts, Calculi.L.done(g, x), proof)
+    let other_goal <- Calculi.L.Certificate.check(facts, Calculi.L.done(g, y), proof)
+    let fabricated <- Calculi.L.Certificate.check(facts, Calculi.L.done(g, x), swapped)
+    let missing <- Calculi.L.Certificate.check(facts, Calculi.L.sub(g), unread)
+    let one <- replay(Calculi.L, good)
+    let two <- replay(Calculi.L, other_goal)
+    let three <- replay(Calculi.L, fabricated)
+    let four <- replay(Calculi.L, missing)
+    return (one, two, three, four)
 
 test "a changed goal or a fabricated subproof fails the check" =
-    expect by_hand() == ("proves", "unlicensed", "wrong arity", "unlicensed", "ill-formed root")
-    expect deeper()
+    expect by_hand(Calculi.NL) == (Accepted, AtRoot, AtRoot, AtFirst)
+    expect by_hand_associative() == (Accepted, AtRoot, AtRoot, AtFirst)
 ```
 
 ```qvr
+# The binary mode "k" and the empty antecedent.
+deduction signature LabelledMode
+    extends Calculi.Empty
+    rule k_mode : |- binary(Named("k"))
+
+#! Weakening of the mode "k" on the right.
+deduction signature LabelledWeakRight
+    extends Calculi.Weakening
+    rule k_weak_right : |- weaken(Rightward, Named("k"))
+
+#! Weakening of the mode "k" on the left.
+deduction signature LabelledWeakLeft
+    extends Calculi.Weakening
+    rule k_weak_left : |- weaken(Leftward, Named("k"))
+
+#! Expansion of the mode "k".
+deduction signature LabelledExpansion
+    extends Calculi.Expansion
+    rule k_expansion : |- expand(Named("k"))
+
+#! A fork of mode "k" proves what the plain fork of its parts proves.
+deduction signature Loosening
+    extends Calculi.Linking
+    rule loosen : |- link(Named("k"), Plain)
+
+#! Exchange of the mode "k".
+view labelled_exchange : A.NLP -> Calculi.Core
+    Structure => Item
+    fork(x, y) => node(Named("k"), x, y)
+
+deduction DropRight[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, LabelledMode, LabelledWeakRight
+
+deduction DropLeft[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, LabelledMode, LabelledWeakLeft
+
+deduction Merge[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, LabelledMode, LabelledExpansion
+
+deduction Loosen[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, LabelledMode, Loosening
+
+deduction Swap[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, LabelledMode, labelled_exchange
+
+deduction Rebracket[W = std.semiring.Boolean] : Domain -> Domain
+    extends Calculi.Core, Calculi.Products, LabelledMode, Calculi.associative_plain
+
 define labelled() : Mode !{} =
     return Named("k")
 
-# NL with a named binary mode and empty antecedents.
-define with_label() : Calc.Calculus !{} =
-    let n <- labelled()
-    return Calc.With(Calc.BinaryMode(n), Calc.With(Calc.AllowEmpty, Calc.NL))
-
+# Three sequents in which a structural step leaves an empty antecedent beside a plain sister:
+# by weakening, by expansion, and by loosening a fork of mode "k" to a plain one.
 define emptied() : Bool * Bool * Bool !{} =
-    let n <- labelled()
+    let k <- labelled()
     let x <- a()
     let y <- b()
-    let calc <- with_label()
-    let inner = Calc.Combine(n, Calc.Empty, Calc.Hyp(y))
-    let dropped = Calc.Entails(Calc.Combine(Plain, inner, Calc.Hyp(x)), x)
-    let one <- witnessed(Calc.With(Calc.Weaken(Rightward, n), calc), dropped, 0)
-    let twins = Calc.Entails(Calc.Combine(Plain, Calc.Combine(n, Calc.Empty, Calc.Empty), Calc.Hyp(x)), x)
-    let two <- witnessed(Calc.With(Calc.Expand(n), calc), twins, 0)
-    let loosen = Calc.Postulate(Calc.Fork(n, Calc.Slot(0), Calc.Slot(1)), Calc.Fork(Plain, Calc.Slot(0), Calc.Slot(1)))
-    let three <- witnessed(Calc.With(loosen, calc), Calc.Entails(inner, y), 0)
+    let one <- proved(DropRight, DropRight.node(Plain, DropRight.node(k, DropRight.empty, DropRight.hyp(y)), DropRight.hyp(x)), x)
+    let two <- proved(Merge, Merge.node(Plain, Merge.node(k, Merge.empty, Merge.empty), Merge.hyp(x)), x)
+    let three <- proved(Loosen, Loosen.node(k, Loosen.empty, Loosen.hyp(y)), y)
     return (one, two, three)
 
 test "a structural step that leaves an empty structure beside a plain sister is checked" =
@@ -875,25 +604,25 @@ family Joint : Type deriving (Eq, Show)
     constructor Labelled : Joint
 
 family Extension : Type deriving (Eq, Show)
-    constructor DropRight : Extension
-    constructor DropLeft : Extension
-    constructor Merge : Extension
-    constructor Loosen : Extension
-    constructor Swap : Extension
-    constructor Rebracket : Extension
+    constructor DropRightK : Extension
+    constructor DropLeftK : Extension
+    constructor MergeK : Extension
+    constructor LoosenK : Extension
+    constructor SwapK : Extension
+    constructor RebracketPlain : Extension
 
-define piece(p : Piece) : Calc.Structure !{} =
+define piece(module K : Deduction[W = std.semiring.Boolean] extends LabelledMode, p : Piece) : K.Item !{} =
     let x <- a()
     let y <- b()
     case p
         Nothing =>
-            return Calc.Empty
+            return K.empty
         PieceA =>
-            return Calc.Hyp(x)
+            return K.hyp(x)
         PieceB =>
-            return Calc.Hyp(y)
+            return K.hyp(y)
         Functor =>
-            return Calc.Hyp(Slash(Rightward, Plain, x, y))
+            return K.hyp(Slash(Rightward, Plain, x, y))
 
 define joint(j : Joint) : Mode !{} =
     case j
@@ -902,348 +631,82 @@ define joint(j : Joint) : Mode !{} =
         Labelled =>
             labelled()
 
-define extension(e : Extension) : Calc.Calculus !{} =
-    let n <- labelled()
-    let calc <- with_label()
-    case e
-        DropRight =>
-            return Calc.With(Calc.Weaken(Rightward, n), calc)
-        DropLeft =>
-            return Calc.With(Calc.Weaken(Leftward, n), calc)
-        Merge =>
-            return Calc.With(Calc.Expand(n), calc)
-        Loosen =>
-            return Calc.With(Calc.Postulate(Calc.Fork(n, Calc.Slot(0), Calc.Slot(1)), Calc.Fork(Plain, Calc.Slot(0), Calc.Slot(1))), calc)
-        Swap =>
-            return Calc.With(Calc.Exchange(n), calc)
-        Rebracket =>
-            return Calc.With(Calc.Associate(Plain), calc)
-
-# Whether search on (x ∘k y) ∘m z ⊢ a returns only a certificate that the
-# checker accepts.
-define search_checked(outer : Joint, inner : Joint, x : Piece, y : Piece, z : Piece, e : Extension) : Bool !{} =
-    let calc <- extension(e)
+# Whether search in K on (x ∘k y) ∘m z ⊢ a returns only a certificate that the checker accepts.
+define search_checked(module K : Deduction[W = std.semiring.Boolean] extends LabelledMode, outer : Joint, inner : Joint, x : Piece, y : Piece, z : Piece) : Bool !{} =
     let m <- joint(outer)
     let k <- joint(inner)
-    let l <- piece(x)
-    let r <- piece(y)
-    let w <- piece(z)
+    let l <- piece(K, x)
+    let r <- piece(K, y)
+    let w <- piece(K, z)
     let goal <- a()
-    let s = Calc.Entails(Calc.Combine(m, Calc.Combine(k, l, r), w), goal)
-    let result <- Calc.prove(calc, s)
-    case result
-        Calc.Proved(p) =>
-            Calc.check(calc, s, p)
+    let g = K.node(m, K.node(k, l, r), w)
+    let facts = K.weighted_cons(K.need(g, goal), true, K.weighted_nil)
+    let found <- K.Certificate.search(facts, K.done(g, goal), 10000, 1000000)
+    case found
+        K.WitnessResult.Proved(proof) =>
+            let replayed <- K.Certificate.check(facts, K.done(g, goal), proof)
+            case replayed
+                K.WitnessResult.Valid =>
+                    return true
+                _ =>
+                    return false
         _ =>
             return true
 
-property "search returns only certificates that the checker accepts" forall (outer : Joint, inner : Joint, x : Piece, y : Piece, z : Piece, e : Extension) =
-    expect search_checked(outer, inner, x, y, z, e)
+define extended_search_checked(outer : Joint, inner : Joint, x : Piece, y : Piece, z : Piece, e : Extension) : Bool !{} =
+    case e
+        DropRightK =>
+            search_checked(DropRight, outer, inner, x, y, z)
+        DropLeftK =>
+            search_checked(DropLeft, outer, inner, x, y, z)
+        MergeK =>
+            search_checked(Merge, outer, inner, x, y, z)
+        LoosenK =>
+            search_checked(Loosen, outer, inner, x, y, z)
+        SwapK =>
+            search_checked(Swap, outer, inner, x, y, z)
+        RebracketPlain =>
+            search_checked(Rebracket, outer, inner, x, y, z)
 
-define same_structures(xs : D.List[Calc.Structure], ys : D.List[Calc.Structure]) : Bool !{} =
-    case (xs, ys)
-        (D.Nil, D.Nil) =>
-            return true
-        (D.Cons(x, more), D.Cons(y, rest)) =>
-            let same <- Calc.structure_eq(x, y)
-            if same then
-                same_structures(more, rest)
-            else
-                return false
-        _ =>
-            return false
+# The sequents (x ∘k b) ∘m ε ⊢ a, where a structural step may leave the empty structure ε beside
+# a sister, for every piece x, both joints and every extension.
+property "search returns only certificates that the checker accepts" forall (outer : Joint, inner : Joint, x : Piece, e : Extension) =
+    expect extended_search_checked(outer, inner, x, PieceB, Nothing, e)
 
-# The marked-exchange postulate moves a bracketed pair past its sister: the
-# hypotheses a, b, c at positions 0, 1, 2 come out in the order c, a, b.
-define instances() : Bool * Bool * Bool !{} =
+# Each structural law rewrites the structures it states and no others: exchange swaps two
+# sisters, association rebrackets in both directions, weakening drops the sister on its side,
+# expansion merges equal sisters, and loosening reads a fork of mode "k" as a plain fork and not
+# the converse.
+define laws_rewrite() : Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool !{} =
+    let k <- labelled()
     let x <- a()
     let y <- b()
     let z <- c()
-    let m = Named("move")
-    let before = Calc.Fork(Plain, Calc.Mark(m, Calc.Slot(0)), Calc.Slot(1))
-    let after = Calc.Fork(Plain, Calc.Slot(1), Calc.Mark(m, Calc.Slot(0)))
-    let pair = Calc.Bracket(m, Calc.Combine(Plain, Calc.Hyp(x), Calc.Hyp(y)))
-    let moved <- Calc.instantiate(before, after, Calc.Combine(Plain, pair, Calc.Hyp(z)))
-    let unmarked <- Calc.instantiate(before, after, Calc.Combine(Plain, Calc.Hyp(z), pair))
-    let unbound <- Calc.instantiate(before, Calc.Fork(Plain, Calc.Slot(2), Calc.Slot(1)), Calc.Combine(Plain, pair, Calc.Hyp(z)))
-    let one <- permuted(moved, Calc.Combine(Plain, Calc.Hyp(z), pair), D.Cons(2, D.Cons(0, D.Cons(1, D.Nil))))
-    let two <- absent(unmarked)
-    let three <- absent(unbound)
-    return (one, two, three)
-
-define permuted(found : D.Option[Calc.Structure * D.List[Int]], expected : Calc.Structure, order : D.List[Int]) : Bool !{} =
-    case found
-        D.Some((w, positions)) =>
-            let shape <- Calc.structure_eq(w, expected)
-            let same <- D.List.eq[Int](D.eq_int, positions, order)
-            return shape && same
-        D.None =>
-            return false
-
-define absent(found : D.Option[Calc.Structure * D.List[Int]]) : Bool !{} =
-    case found
-        D.None =>
-            return true
-        _ =>
-            return false
-
-define relations() : Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool !{} =
-    let x <- a()
-    let y <- b()
-    let z <- c()
-    let n <- labelled()
-    let p = Calc.Hyp(x)
-    let q = Calc.Hyp(y)
-    let r = Calc.Hyp(z)
-    let pq = Calc.Combine(Plain, p, q)
-    let qp = Calc.Combine(Plain, q, p)
-    let left = Calc.Combine(Plain, pq, r)
-    let right = Calc.Combine(Plain, p, Calc.Combine(Plain, q, r))
-    let loosen = Calc.Postulate(Calc.Fork(n, Calc.Slot(0), Calc.Slot(1)), Calc.Fork(Plain, Calc.Slot(0), Calc.Slot(1)))
-    let one <- Calc.relates(Calc.Exchange(Plain), pq, qp)
-    let two <- Calc.relates(Calc.Exchange(Plain), pq, pq)
-    let three <- Calc.relates(Calc.Associate(Plain), left, right)
-    let four <- Calc.relates(Calc.Associate(Plain), right, left)
-    let five <- Calc.relates(Calc.Weaken(Rightward, Plain), pq, p)
-    let six <- Calc.relates(Calc.Weaken(Rightward, Plain), pq, q)
-    let seven <- Calc.relates(Calc.Contract(Plain), p, Calc.Combine(Plain, p, p))
-    let eight <- Calc.relates(loosen, Calc.Combine(n, Calc.Empty, q), q)
-    return (one, not two, three, four, five, not six, seven, eight)
-
-test "a postulate instance permutes the hypotheses it moves" =
-    expect instances() == (true, true, true)
+    let one <- proved(Swap, Swap.node(k, Swap.hyp(x), Swap.hyp(y)), Times(k, y, x))
+    let two <- refuted(Swap, Swap.node(Plain, Swap.hyp(x), Swap.hyp(y)), Times(Plain, y, x))
+    let three <- proved(Rebracket, Rebracket.node(Plain, Rebracket.node(Plain, Rebracket.hyp(x), Rebracket.hyp(y)), Rebracket.hyp(z)), Times(Plain, x, Times(Plain, y, z)))
+    let four <- proved(Rebracket, Rebracket.node(Plain, Rebracket.hyp(x), Rebracket.node(Plain, Rebracket.hyp(y), Rebracket.hyp(z))), Times(Plain, Times(Plain, x, y), z))
+    let five <- proved(DropRight, DropRight.node(k, DropRight.hyp(x), DropRight.hyp(y)), x)
+    let six <- refuted(DropRight, DropRight.node(k, DropRight.hyp(x), DropRight.hyp(y)), y)
+    let seven <- proved(Merge, Merge.node(k, Merge.hyp(x), Merge.hyp(x)), x)
+    let eight <- refuted(Merge, Merge.node(k, Merge.hyp(x), Merge.hyp(y)), x)
+    let nine <- proved(Loosen, Loosen.node(k, Loosen.hyp(x), Loosen.hyp(y)), Times(Plain, x, y))
+    let ten <- refuted(Loosen, Loosen.node(Plain, Loosen.hyp(x), Loosen.hyp(y)), Times(k, x, y))
+    return (one, two, three, four, five, six, seven, eight, nine, ten)
 
 test "each structural law relates the structures it rewrites and no others" =
-    expect relations() == (true, true, true, true, true, true, true, true)
-```
+    expect laws_rewrite() == (true, true, true, true, true, true, true, true, true, true)
 
-## The logics against the laws and the models
-
-The last tests instantiate the law checkers of `logic` at the two logics. A clean report from a checker covers the instances listed in the test and no others.
-
-On four sample formulas $\mathbf{NL}$ and $\mathbf{L}$ are reflexive. $\mathbf{NL}$ is not monotone, since $a \vdash a$ holds and its weakening by $b$ is refuted, and it admits the one sampled cut, of $b \vdash (a/b) \backslash a$ into $a/b \circ (a/b) \backslash a \vdash a$. On four judgments, search in each logic agrees with the checker, and what it proves is satisfied in the three sample groupoids. The groupoid $\{0, 1, 2\}$ with $x y = y$ refutes the weakening $a \circ b \vdash a$. A judgment with a modality, an unlisted atom, a table that is too short or a bracket has no value, and neither does any formula, structure or judgment in a table of size $-1$. No verdict of $\mathbf{NL}$ on the four judgments both holds and is refuted.
-
-One test of the block concerns the exported traversals of `sequents` and not the models. `positions` lists each subtree of a structure with the frame around it, root first; `weakenings` adds a hypothesis at each position on either side; and `cuts` replaces each occurrence of a formula, erasing the occurrence when the replacement is empty. The test compares each result with the full expected list.
-
-```qvr
-module NLLaws = L.Laws(NL, NL)
-module LLaws = L.Laws(Lambek, Lambek)
-module NLSearch = L.SearchLaws(NL)
-module LSearch = L.SearchLaws(Lambek)
-module NLVerdicts = L.VerdictLaws(NL)
-
-define samples() : D.List[Formula] !{} =
+# A product in an antecedent is unpacked into a fork of its own mode: a/b of mode "k" applies to
+# b inside a product of mode "k", and a plain a/b does not.
+define unpacked_at_its_mode() : Bool * Bool !{} =
+    let k <- labelled()
     let x <- a()
     let y <- b()
-    let f = Slash(Rightward, Plain, x, y)
-    let g = Slash(Leftward, Plain, x, y)
-    return D.Cons(x, D.Cons(f, D.Cons(g, D.Cons(Times(Plain, x, y), D.Nil))))
+    let at_k <- proved(Swap, Swap.hyp(Times(k, Slash(Rightward, k, x, y), y)), x)
+    let plain <- refuted(Swap, Swap.hyp(Times(k, Slash(Rightward, Plain, x, y), y)), x)
+    return (at_k, plain)
 
-define judgments() : D.List[Calc.Structure * Formula] !{} =
-    let x <- a()
-    let y <- b()
-    let z <- c()
-    let f = Slash(Rightward, Plain, x, y)
-    let g = Slash(Rightward, Plain, y, z)
-    let app = Calc.Combine(Plain, Calc.Hyp(f), Calc.Hyp(y))
-    let comp = Calc.Combine(Plain, Calc.Hyp(f), Calc.Hyp(g))
-    let fz = Slash(Rightward, Plain, x, z)
-    let lift = Slash(Leftward, Plain, x, f)
-    return D.Cons((app, x), D.Cons((comp, fz), D.Cons((Calc.Hyp(y), lift), D.Cons((app, y), D.Nil))))
-
-define clean_judgments(found : L.Finding[Calc.Structure * Formula]) : Bool !{} =
-    L.clean[Calc.Structure * Formula](found)
-
-define failed(found : L.Finding[Calc.Structure * Formula]) : Bool !{} =
-    case found
-        L.Fails(_) =>
-            return true
-        _ =>
-            return false
-
-define laws() : Bool * Bool * Bool * Bool !{} =
-    let xs <- samples()
-    let reflexive <- NLLaws.reflexivity(xs)
-    let r <- L.clean[Formula](reflexive)
-    let x <- a()
-    let y <- b()
-    let monotone <- NLLaws.monotonicity(D.Cons((Calc.Hyp(x), x), D.Nil), D.Cons(y, D.Nil))
-    let m <- failed(monotone)
-    let f = Slash(Rightward, Plain, x, y)
-    let lifted = Slash(Leftward, Plain, x, f)
-    let cut = D.Cons((Calc.Hyp(y), lifted, Calc.Combine(Plain, Calc.Hyp(f), Calc.Hyp(lifted)), x), D.Nil)
-    let transitive <- NLLaws.transitivity(cut)
-    let t <- clean_judgments(transitive)
-    let l_reflexive <- LLaws.reflexivity(xs)
-    let lr <- L.clean[Formula](l_reflexive)
-    return (r, m, t, lr)
-
-# The groupoid {0, 1} with x y = 1 for all x, y; a = {1}, b = {0, 1}, c = {0}.
-define flat() : Groupoid !{} =
-    return Table(2, D.Cons(1, D.Cons(1, D.Cons(1, D.Cons(1, D.Nil)))), D.Cons(("a", D.Cons(1, D.Nil)), D.Cons(("b", D.Cons(0, D.Cons(1, D.Nil))), D.Cons(("c", D.Cons(0, D.Nil)), D.Nil))))
-
-# The groupoid {0, 1, 2} with x y = x; a = {0}, b = {1, 2}, c = {2}.
-define left_zero() : Groupoid !{} =
-    return Table(3, D.Cons(0, D.Cons(0, D.Cons(0, D.Cons(1, D.Cons(1, D.Cons(1, D.Cons(2, D.Cons(2, D.Cons(2, D.Nil))))))))), D.Cons(("a", D.Cons(0, D.Nil)), D.Cons(("b", D.Cons(1, D.Cons(2, D.Nil))), D.Cons(("c", D.Cons(2, D.Nil)), D.Nil))))
-
-# The groupoid {0, 1, 2} with x y = y; a = {0}, b = {1, 2}, c = {2}.
-define right_zero() : Groupoid !{} =
-    return Table(3, D.Cons(0, D.Cons(1, D.Cons(2, D.Cons(0, D.Cons(1, D.Cons(2, D.Cons(0, D.Cons(1, D.Cons(2, D.Nil))))))))), D.Cons(("a", D.Cons(0, D.Nil)), D.Cons(("b", D.Cons(1, D.Cons(2, D.Nil))), D.Cons(("c", D.Cons(2, D.Nil)), D.Nil))))
-
-define models() : D.List[Groupoid] !{} =
-    let m <- flat()
-    let n <- left_zero()
-    let k <- right_zero()
-    return D.Cons(m, D.Cons(n, D.Cons(k, D.Nil)))
-
-define search_and_models() : Bool * Bool * Bool * Bool !{} =
-    let js <- judgments()
-    let ms <- models()
-    let agree <- NLSearch.agreement(js)
-    let l_agree <- LSearch.agreement(js)
-    let sound <- NLSearch.soundness(js, ms)
-    let l_sound <- LSearch.soundness(js, ms)
-    let one <- clean_judgments(agree)
-    let two <- clean_judgments(l_agree)
-    let three <- clean_judgments(sound)
-    let four <- clean_judgments(l_sound)
-    return (one, two, three, four)
-
-define weakening_countermodel() : Bool !{} =
-    let m <- right_zero()
-    let x <- a()
-    let y <- b()
-    let status <- NL.satisfies(m, Calc.Combine(Plain, Calc.Hyp(x), Calc.Hyp(y)), x)
-    return status == L.Unsatisfied
-
-define no_value() : Bool * Bool * Bool * Bool !{} =
-    let m <- flat()
-    let x <- a()
-    let short = Table(2, D.Cons(1, D.Nil), D.Cons(("a", D.Cons(1, D.Nil)), D.Nil))
-    let modal <- NL.satisfies(m, Calc.Hyp(Diamond(Named("island"), x)), x)
-    let unlisted <- NL.satisfies(m, Calc.Hyp(Atom("d")), x)
-    let malformed <- NL.satisfies(short, Calc.Combine(Plain, Calc.Hyp(x), Calc.Hyp(x)), x)
-    let bracketed <- NL.satisfies(m, Calc.Bracket(Named("island"), Calc.Hyp(x)), x)
-    return (modal == L.NoValue, unlisted == L.NoValue, malformed == L.NoValue, bracketed == L.NoValue)
-
-define verdicts_exclusive() : Bool !{} =
-    let js <- judgments()
-    let vs <- collect(js)
-    let found <- NLVerdicts.exclusive(vs)
-    L.clean[Calc.Result](found)
-where
-    define collect(rest : D.List[Calc.Structure * Formula]) : D.List[Calc.Result] !{} =
-        case rest
-            D.Nil =>
-                return D.Nil
-            D.Cons((g, goal), more) =>
-                let v <- NL.entails(g, goal)
-                let tail <- collect(more)
-                return D.Cons(v, tail)
-
-test "NL is reflexive and transitive on its samples and not monotone" =
-    expect laws() == (true, true, true, true)
-
-test "search agrees with the checker and is sound in the sample groupoids" =
-    expect search_and_models() == (true, true, true, true)
-
-test "a groupoid refutes weakening" =
-    expect weakening_countermodel()
-
-test "a judgment the groupoid does not interpret has no value" =
-    expect no_value() == (true, true, true, true)
-
-define negative_size() : Bool * Bool * Bool * Bool !{} =
-    let x <- a()
-    let m = Table(-1, D.Nil, D.Cons(("a", D.Cons(0, D.Nil)), D.Nil))
-    let one <- inside(m, Times(Plain, x, x), 0)
-    let two <- inside_structure(m, Calc.Combine(Plain, Calc.Hyp(x), Calc.Hyp(x)), 0)
-    let three <- NL.value(m, x)
-    let four <- NL.satisfies(m, Calc.Hyp(x), x)
-    let first <- no_truth(one)
-    let second <- no_truth(two)
-    let third <- no_points(three)
-    return (first, second, third, four == L.NoValue)
-
-define no_truth(found : D.Option[Bool]) : Bool !{} =
-    case found
-        D.None =>
-            return true
-        D.Some(_) =>
-            return false
-
-define no_points(found : D.Option[D.List[Int]]) : Bool !{} =
-    case found
-        D.None =>
-            return true
-        D.Some(_) =>
-            return false
-
-test "a model of negative size gives no value" =
-    expect negative_size() == (true, true, true, true)
-
-define filled(found : D.List[Calc.Frame * Calc.Structure], marker : Calc.Structure) : D.List[Calc.Structure] !{} =
-    case found
-        D.Nil =>
-            return D.Nil
-        D.Cons((frame, _), rest) =>
-            let here <- Calc.plug(frame, marker)
-            let more <- filled(rest, marker)
-            return D.Cons(here, more)
-
-define subtrees(found : D.List[Calc.Frame * Calc.Structure]) : D.List[Calc.Structure] !{} =
-    case found
-        D.Nil =>
-            return D.Nil
-        D.Cons((_, y), rest) =>
-            let more <- subtrees(rest)
-            return D.Cons(y, more)
-
-# The positions of a ∘ ⟨b⟩ are the root, a, ⟨b⟩ and b, in that order.
-define located() : Bool * Bool !{} =
-    let x <- a()
-    let y <- b()
-    let z <- c()
-    let m = Named("island")
-    let p = Calc.Hyp(x)
-    let marker = Calc.Hyp(z)
-    let boxed = Calc.Bracket(m, Calc.Hyp(y))
-    let whole = Calc.Combine(Plain, p, boxed)
-    let found <- Calc.positions(whole, Calc.Here)
-    let holes <- filled(found, marker)
-    let parts <- subtrees(found)
-    let expected_holes = D.Cons(marker, D.Cons(Calc.Combine(Plain, marker, boxed), D.Cons(Calc.Combine(Plain, p, marker), D.Cons(Calc.Combine(Plain, p, Calc.Bracket(m, marker)), D.Nil))))
-    let expected_parts = D.Cons(whole, D.Cons(p, D.Cons(boxed, D.Cons(Calc.Hyp(y), D.Nil))))
-    let one <- same_structures(holes, expected_holes)
-    let two <- same_structures(parts, expected_parts)
-    return (one, two)
-
-# Weakening a ∘ a by b at each of its three positions, on either side; cutting
-# c ∘ c for each a in a ∘ (b ∘ a), and the empty structure for a in a ∘ b.
-define weakened_and_cut() : Bool * Bool !{} =
-    let x <- a()
-    let y <- b()
-    let z <- c()
-    let p = Calc.Hyp(x)
-    let q = Calc.Hyp(y)
-    let r = Calc.Hyp(z)
-    let pp = Calc.Combine(Plain, p, p)
-    let added <- Calc.weakenings(Plain, pp, y)
-    let expected_added = D.Cons(Calc.Combine(Plain, q, pp), D.Cons(Calc.Combine(Plain, pp, q), D.Cons(Calc.Combine(Plain, Calc.Combine(Plain, q, p), p), D.Cons(Calc.Combine(Plain, Calc.Combine(Plain, p, q), p), D.Cons(Calc.Combine(Plain, p, Calc.Combine(Plain, q, p)), D.Cons(Calc.Combine(Plain, p, Calc.Combine(Plain, p, q)), D.Nil))))))
-    let rr = Calc.Combine(Plain, r, r)
-    let outer = Calc.Combine(Plain, p, Calc.Combine(Plain, q, p))
-    let cut <- Calc.cuts(outer, x, rr)
-    let expected_cut = D.Cons(Calc.Combine(Plain, rr, Calc.Combine(Plain, q, p)), D.Cons(Calc.Combine(Plain, p, Calc.Combine(Plain, q, rr)), D.Nil))
-    let emptied <- Calc.cuts(Calc.Combine(Plain, p, q), x, Calc.Empty)
-    let one <- same_structures(added, expected_added)
-    let two <- same_structures(cut, expected_cut)
-    let three <- same_structures(emptied, D.Cons(q, D.Nil))
-    return (one, two && three)
-
-test "positions, weakenings and cuts visit every subtree, root first" =
-    expect located() == (true, true)
-    expect weakened_and_cut() == (true, true)
-
-test "no verdict both holds and is refuted" =
-    expect verdicts_exclusive()
+test "a product in an antecedent is unpacked into a fork of its own mode" =
+    expect unpacked_at_its_mode() == (true, true)
 ```

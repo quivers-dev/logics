@@ -6,7 +6,10 @@ description: The syntactic equality operation distinguishes the two divisions, s
 Equality of Lambek formulas should distinguish a category that seeks its argument on the left from one that seeks it on the right. The following test builds $b \backslash a$ and $a / b$ from the same atoms in the plain mode, and it expects `LambekFormulas.same_formula` to return false for the pair.
 
 ```qvr
-import substructural_logic.lambek as L
+# LambekFormulas is the language of formulas that the sequent calculi of
+# substructural_logic.sequents read; that module's head says why those calculi remain beside the
+# deductions of substructural_logic.calculi.
+import substructural_logic.lambek_logics as L
 
 test "left and right division are distinct" =
     let a = L.Atom("a")

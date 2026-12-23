@@ -164,7 +164,8 @@ export family Balance : Type deriving (Eq, Show)
     constructor Inapplicable : Obstacle -> Balance
     constructor IllFormed : Balance
 
-# Hand recursion: the items of a deduction have no fold.
+# Hand recursion: the fold of K.Item takes one clause per atom and constructor of the instance,
+# so code generic over every extension of Core cannot state one.
 #! The hypotheses of an antecedent from left to right.
 export define hypotheses(module K : Deduction[W = std.semiring.Boolean] extends Core, g : K.Item) : D.List[Formula] !{} =
     case g
@@ -522,6 +523,40 @@ define inapplicable() : String * String * String * String * Bool !{} =
 
 test "the screen names what keeps it from applying" =
     expect inapplicable() == ("not conserving", "unbalanced", "additive", "ill-formed", true)
+
+# A hypothesis of a generated sequent.
+family Sample : Type deriving (Eq, Show)
+    constructor SampleA : Sample
+    constructor SampleB : Sample
+    constructor SampleOver : Sample
+    constructor SampleUnder : Sample
+
+define sample(s : Sample) : Formula !{} =
+    let x = Atom("a")
+    let y = Atom("b")
+    case s
+        SampleA =>
+            return x
+        SampleB =>
+            return y
+        SampleOver =>
+            over(x, y)
+        SampleUnder =>
+            under(y, x)
+
+# Whether a sequent x ∘ y ⊢ z that K proves is balanced.
+define proved_is_balanced(module K : Deduction[W = std.semiring.Boolean] extends Core, x : Sample, y : Sample, z : Sample) : Bool !{} =
+    let l <- sample(x)
+    let r <- sample(y)
+    let c <- sample(z)
+    let g = K.node(Plain, K.hyp(l), K.hyp(r))
+    let v <- verdict(K, g, c)
+    let found <- balance(K, g, c)
+    return v != Proved || found == Balanced
+
+property "a sequent that NL or L proves is balanced" forall (x : Sample, y : Sample, z : Sample) =
+    expect proved_is_balanced(C.NL, x, y, z)
+    expect proved_is_balanced(C.L, x, y, z)
 ```
 
 ## References

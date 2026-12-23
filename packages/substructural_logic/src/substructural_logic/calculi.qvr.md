@@ -355,4 +355,6 @@ test "diamond and box of a declared mode are adjoint and nothing more" =
     expect verdict(NLDiamond, NLDiamond.hyp(a), Diamond(m, a)) == Refuted
     expect verdict(NLDiamond, NLDiamond.bracket(m, NLDiamond.hyp(a)), Diamond(m, a)) == Proved
     expect verdict(NLDiamond, NLDiamond.bracket(m, NLDiamond.hyp(Box(m, a))), a) == Proved
+    expect verdict(NLDiamond, NLDiamond.bracket(Named("n"), NLDiamond.hyp(a)), a) == Invalid
+    expect verdict(NL, NL.bracket(m, NL.hyp(a)), a) == Invalid
 ```

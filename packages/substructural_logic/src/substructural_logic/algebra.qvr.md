@@ -212,13 +212,15 @@ Since conjunction is commutative, the two divisions coincide in `Two`. To separa
 The block below writes the four subsets as the constructors of `Region` and declares `Projection`, the model of `Residuated` with these operations. The checker verifies the eight equations of `Residuated`, and with them the two adjunctions, at every assignment of the four subsets. `ProjectionProduct` is the corresponding model of `NL`, and `AssociativeOnly` declares the same product a model of `L`. The test evaluates the product at $\{l\}$ and $\{r\}$ in both orders, where the results differ, and evaluates each division once at these arguments.
 
 ```qvr
-family Region : Type deriving (Eq, Show)
+#! A subset of the two points l and r.
+export family Region : Type deriving (Eq, Show)
     constructor Empty : Region
     constructor Left : Region
     constructor Right : Region
     constructor Full : Region
 
-define intersect(a : Region, b : Region) : Region !{} =
+#! The intersection of two subsets.
+export define intersect(a : Region, b : Region) : Region !{} =
     if a == b then
         return a
     else
@@ -230,20 +232,23 @@ define intersect(a : Region, b : Region) : Region !{} =
             _ =>
                 return Empty
 
-define project(a : Region, b : Region) : Region !{} =
+#! The product of two subsets under left projection on points.
+export define project(a : Region, b : Region) : Region !{} =
     if b == Empty then
         return Empty
     else
         return a
 
-define left_division(a : Region, z : Region) : Region !{} =
+#! The left division of z by a: the points p with x p in z for every point x of a.
+export define left_division(a : Region, z : Region) : Region !{} =
     let common <- intersect(a, z)
     if common == a then
         return Full
     else
         return Empty
 
-define right_division(z : Region, b : Region) : Region !{} =
+#! The right division of z by b: the points p with p y in z for every point y of b.
+export define right_division(z : Region, b : Region) : Region !{} =
     if b == Empty then
         return Full
     else

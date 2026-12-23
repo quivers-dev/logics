@@ -20,13 +20,19 @@ A disjunction has no type, since the target calculus has no sums. The types of a
 The block below declares the signature `AtomTypes`, through which a client supplies $\tau_0$, and the family `Untyped`, which lists the reasons a formula or certificate has no term. It then opens the module `CurryHoward(F, A)`. `type_of(a)` returns $\tau(a)$, or `UntypedAtom` or `Disjunction` with the offending subformula. `leaves` lists the hypotheses of an antecedent and `context_types` their types, with the first refusal if any hypothesis has none.
 
 ```qvr
+# This module reads the certificates of substructural_logic.sequents, not those of the deductions
+# of substructural_logic.calculi, which state the same calculi. Reading a deduction's certificate
+# as a term once for every calculus that extends Calculi.Core is an interpretation over a
+# deduction parameter: it needs a functor applied to a deduction (quivers-dev/quivers#628) and
+# the interpretation checked once at the functor and instantiated at each application (#631,
+# #632). A copy of the interpretation at each calculus would state it seven times.
 import std.data as D
 import logic as L
 import logic.translation as T
 import lambda_calculus as Lc
 import substructural_logic as SL
 import substructural_logic.sequents as S
-import substructural_logic.lambek as K
+import substructural_logic.lambek_logics as K
 open Lc
 
 #! The type of each atom of a language of formulas.

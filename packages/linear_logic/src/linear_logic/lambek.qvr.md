@@ -211,7 +211,7 @@ export module Positions(F : SL.Formulas, P : AtomPredicates with family Formula 
 
 ## Translating both slashes and product
 
-The tests instantiate the translation at the Lambek formulas of `substructural_logic.lambek`, with each atom named by its own string. The first test checks one instance of each clause. A determiner $np/n$ spanning 4 to 5 becomes $\forall x.\ n(5, x) \multimap np(4, x)$, so that its argument must start at 5. A verb $np \backslash s$ spanning 6 to 7 becomes $\forall x.\ np(x, 6) \multimap s(x, 7)$ and takes a noun phrase that ends at 6. A product $n \bullet np$ spanning 4 to 6 becomes $\exists x.\ n(4, x) \otimes np(x, 6)$. The test also checks that a slash of a named mode is refused, and that an instance of `AtomPredicates` with no predicate for $n$ makes `place` and `goal_of` return `Unpredicated`.
+The tests instantiate the translation at the Lambek formulas of `substructural_logic.sequent_logics`, with each atom named by its own string. The first test checks one instance of each clause. A determiner $np/n$ spanning 4 to 5 becomes $\forall x.\ n(5, x) \multimap np(4, x)$, so that its argument must start at 5. A verb $np \backslash s$ spanning 6 to 7 becomes $\forall x.\ np(x, 6) \multimap s(x, 7)$ and takes a noun phrase that ends at 6. A product $n \bullet np$ spanning 4 to 6 becomes $\exists x.\ n(4, x) \otimes np(x, 6)$. The test also checks that a slash of a named mode is refused, and that an instance of `AtomPredicates` with no predicate for $n$ makes `place` and `goal_of` return `Unpredicated`.
 
 ```qvr
 family LambekAtom : Type = K.Formula

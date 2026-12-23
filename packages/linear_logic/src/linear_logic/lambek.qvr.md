@@ -24,12 +24,16 @@ A judgment $A_1 \circ \dots \circ A_n \vdash C$ becomes $\lVert A_1\rVert^{0,1},
 The block below declares the signature `AtomPredicates`, through which a client names the predicate of each atom, and the family `Unplaced` of refusals. It then opens the module `Positions(F, P)`. `place(a, l, r)` translates one formula between two terms, `context_of` translates an antecedent and `goal_of` a goal, and `ToMILL1` packages the last two as a translation in the sense of `logic.translation`. Each returns `Unpredicated` for an atom with no predicate, `Untranslatable` for a formula outside the fragment, or `OutsideStructure` for an antecedent with a bracket or a named fork.
 
 ```qvr
+# The translation reads antecedents of the sequent calculi of substructural_logic.sequents, not
+# items of the deductions of substructural_logic.calculi. Positions(F, P) is generic in the
+# language of formulas: over the deductions it would be a functor applied to a deduction
+# (quivers-dev/quivers#628) whose rules match an abstract formula sort (#568).
 import std.data as D
 import logic as L
 import logic.translation as T
 import substructural_logic as SL
 import substructural_logic.sequents as S
-import substructural_logic.lambek as K
+import substructural_logic.lambek_logics as K
 import linear_logic as M
 import linear_logic.first_order as FO
 

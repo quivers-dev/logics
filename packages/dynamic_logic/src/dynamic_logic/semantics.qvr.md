@@ -218,109 +218,182 @@ define is_empty(xs : D.List[Assignment]) : Bool !{} =
         _ =>
             return false
 
-# The predicate is interpreted and every argument is assigned: the checks of
-# the exported operations below ensure both.
-define holds_of(m : Structure, name : String, args : D.List[String], g : Assignment) : Bool !{} =
+# Whether the predicate `name` holds of the entities that `g` assigns to `args`: Unassigned for
+# the first argument `g` does not assign, Uninterpreted when `m` lists no extension for `name`.
+define holds_of(m : Structure, name : String, args : D.List[String], g : Assignment) : D.Result[Problem, Bool] !{} =
     let Domain(_, preds) = m
-    let Assigned(entries) = g
-    let values <- read_all(entries, args)
-    let found <- extension(preds, name)
-    case (values, found)
-        (D.Some(ds), D.Some(ts)) =>
-            D.member[D.List[Int]](same_ints, ds, ts)
-        _ =>
-            return false
+    let values <- D.fold_left[String, D.Result[Problem, D.List[Int]]](read, D.Ok(D.Nil), args)
+    case values
+        D.Err(p) =>
+            return D.Err(p)
+        D.Ok(ds) =>
+            let found <- extension(preds, name)
+            case found
+                D.Some(ts) =>
+                    let member <- D.member[D.List[Int]](same_ints, ds, ts)
+                    return D.Ok(member)
+                D.None =>
+                    return D.Err(Uninterpreted(name))
+where
+    define read(acc : D.Result[Problem, D.List[Int]], x : String) : D.Result[Problem, D.List[Int]] !{} =
+        case acc
+            D.Err(p) =>
+                return D.Err(p)
+            D.Ok(ds) =>
+                let Assigned(entries) = g
+                let found <- get(entries, x)
+                case found
+                    D.Some(d) =>
+                        let more <- D.append[Int](ds, D.Cons(d, D.Nil))
+                        return D.Ok(more)
+                    D.None =>
+                        return D.Err(Unassigned(x))
 
-#! A relation between assignments, as the outputs it relates an input to.
-family Relation : Type = Assignment -> D.List[Assignment] !{}
+#! A relation between assignments, as the outputs it relates an input to, or the problem that
+#! stops it.
+family Relation : Type = Assignment -> D.Result[Problem, D.List[Assignment]] !{}
 
-# The relation that `a` denotes in `m`, for a formula `m` interprets, read
-# from an input that assigns every variable `a` reads before binding it: one
-# clause of the semantics for each connective.
-define run(m : Structure, a : Formula, g : Assignment) : D.List[Assignment] !{} =
+# The outputs of `r` from each of `hs`, in order, or the first problem.
+define each_then(r : Relation, hs : D.List[Assignment]) : D.Result[Problem, D.List[Assignment]] !{} =
+    D.fold_left[Assignment, D.Result[Problem, D.List[Assignment]]](step, D.Ok(D.Nil), hs)
+where
+    define step(acc : D.Result[Problem, D.List[Assignment]], h : Assignment) : D.Result[Problem, D.List[Assignment]] !{} =
+        case acc
+            D.Err(p) =>
+                return D.Err(p)
+            D.Ok(done) =>
+                let more <- r(h)
+                case more
+                    D.Ok(ks) =>
+                        let joined <- D.append[Assignment](done, ks)
+                        return D.Ok(joined)
+                    D.Err(p) =>
+                        return D.Err(p)
+
+# Whether `r` has an output from `h`, or the problem that stops it.
+define continues(r : Relation, h : Assignment) : D.Result[Problem, Bool] !{} =
+    let outs <- r(h)
+    case outs
+        D.Ok(ks) =>
+            let none <- is_empty(ks)
+            return D.Ok(not none)
+        D.Err(p) =>
+            return D.Err(p)
+
+# Whether `r` has an output from every one of `hs`, or the first problem.
+define all_continue(r : Relation, hs : D.List[Assignment]) : D.Result[Problem, Bool] !{} =
+    D.fold_left[Assignment, D.Result[Problem, Bool]](step, D.Ok(true), hs)
+where
+    define step(acc : D.Result[Problem, Bool], h : Assignment) : D.Result[Problem, Bool] !{} =
+        case acc
+            D.Err(p) =>
+                return D.Err(p)
+            D.Ok(so_far) =>
+                let here <- continues(r, h)
+                case here
+                    D.Ok(ok) =>
+                        return D.Ok(so_far && ok)
+                    D.Err(p) =>
+                        return D.Err(p)
+
+# The relation that `a` denotes in `m`, as the derived fold of the formula with one clause of the
+# semantics for each connective. An atomic formula whose predicate `m` does not list, or whose
+# argument the input leaves unassigned, stops the relation with that problem.
+define run(m : Structure, a : Formula, g : Assignment) : D.Result[Problem, D.List[Assignment]] !{} =
     let r <- Dynamic.Formula.fold[Relation](atomic, negation, conjunction, disjunction, implication, existential, universal, a)
     r(g)
 where
-    define test_only(ok : Bool, h : Assignment) : D.List[Assignment] !{} =
-        if ok then
-            return D.Cons(h, D.Nil)
-        else
-            return D.Nil
-    define continues(r : Relation, h : Assignment) : Bool !{} =
-        let outs <- r(h)
-        let none <- is_empty(outs)
-        return not none
+    define test_only(ok : D.Result[Problem, Bool], h : Assignment) : D.Result[Problem, D.List[Assignment]] !{} =
+        case ok
+            D.Ok(yes) =>
+                if yes then
+                    return D.Ok(D.Cons(h, D.Nil))
+                else
+                    return D.Ok(D.Nil)
+            D.Err(p) =>
+                return D.Err(p)
     define atomic(name : String, vars : Vars) : Relation !{} =
         let args <- names(vars)
         atomic_listed(name, args)
     define atomic_listed(name : String, args : D.List[String]) : Relation !{} =
         return check
     where
-        define check(h : Assignment) : D.List[Assignment] !{} =
+        define check(h : Assignment) : D.Result[Problem, D.List[Assignment]] !{} =
             let ok <- holds_of(m, name, args, h)
             test_only(ok, h)
     define negation(x : Relation) : Relation !{} =
         return check
     where
-        define check(h : Assignment) : D.List[Assignment] !{} =
+        define check(h : Assignment) : D.Result[Problem, D.List[Assignment]] !{} =
             let ok <- continues(x, h)
-            test_only(not ok, h)
+            case ok
+                D.Ok(yes) =>
+                    test_only(D.Ok(not yes), h)
+                D.Err(p) =>
+                    return D.Err(p)
     define conjunction(x : Relation, y : Relation) : Relation !{} =
         return compose
     where
-        define compose(h : Assignment) : D.List[Assignment] !{} =
+        define compose(h : Assignment) : D.Result[Problem, D.List[Assignment]] !{} =
             let middle <- x(h)
-            let each <- D.List.map[Assignment, D.List[Assignment]](y, middle)
-            D.concat[Assignment](each)
+            case middle
+                D.Ok(ks) =>
+                    each_then(y, ks)
+                D.Err(p) =>
+                    return D.Err(p)
     define disjunction(x : Relation, y : Relation) : Relation !{} =
         return check
     where
-        define check(h : Assignment) : D.List[Assignment] !{} =
+        define check(h : Assignment) : D.Result[Problem, D.List[Assignment]] !{} =
             let left <- continues(x, h)
             let right <- continues(y, h)
-            test_only(left || right, h)
+            case (left, right)
+                (D.Ok(l), D.Ok(r)) =>
+                    test_only(D.Ok(l || r), h)
+                (D.Err(p), _) =>
+                    return D.Err(p)
+                (D.Ok(_), D.Err(p)) =>
+                    return D.Err(p)
     define implication(x : Relation, y : Relation) : Relation !{} =
         return check
     where
-        define check(h : Assignment) : D.List[Assignment] !{} =
+        define check(h : Assignment) : D.Result[Problem, D.List[Assignment]] !{} =
             let middle <- x(h)
-            let ok <- D.all[Assignment](goes_on, middle)
-            test_only(ok, h)
-        define goes_on(k : Assignment) : Bool !{} =
-            continues(y, k)
+            case middle
+                D.Ok(ks) =>
+                    let ok <- all_continue(y, ks)
+                    test_only(ok, h)
+                D.Err(p) =>
+                    return D.Err(p)
     define existential(v : String, x : Relation) : Relation !{} =
         return reset_then
     where
-        define reset_then(h : Assignment) : D.List[Assignment] !{} =
+        define reset_then(h : Assignment) : D.Result[Problem, D.List[Assignment]] !{} =
             let Domain(size, _) = m
             let ks <- resets(h, v, size)
-            let each <- D.List.map[Assignment, D.List[Assignment]](x, ks)
-            D.concat[Assignment](each)
+            each_then(x, ks)
     define universal(v : String, x : Relation) : Relation !{} =
         return check
     where
-        define check(h : Assignment) : D.List[Assignment] !{} =
+        define check(h : Assignment) : D.Result[Problem, D.List[Assignment]] !{} =
             let Domain(size, _) = m
             let ks <- resets(h, v, size)
-            let ok <- D.all[Assignment](goes_on, ks)
+            let ok <- all_continue(x, ks)
             test_only(ok, h)
-        define goes_on(k : Assignment) : Bool !{} =
-            continues(x, k)
 
-define run_all(m : Structure, a : Formula, inputs : D.List[Assignment]) : D.List[Assignment] !{} =
-    let each <- D.List.map[Assignment, D.List[Assignment]](from, inputs)
-    D.concat[Assignment](each)
+# The outputs of `a` from each of the inputs, in order, or the first problem.
+define run_all(m : Structure, a : Formula, inputs : D.List[Assignment]) : D.Result[Problem, D.List[Assignment]] !{} =
+    each_then(from, inputs)
 where
-    define from(h : Assignment) : D.List[Assignment] !{} =
+    define from(h : Assignment) : D.Result[Problem, D.List[Assignment]] !{} =
         run(m, a, h)
 
-define run_every(m : Structure, a : Formula, inputs : D.List[Assignment]) : Bool !{} =
-    D.all[Assignment](continues, inputs)
+# Whether `a` has an output from every input, or the first problem.
+define run_every(m : Structure, a : Formula, inputs : D.List[Assignment]) : D.Result[Problem, Bool] !{} =
+    all_continue(from, inputs)
 where
-    define continues(h : Assignment) : Bool !{} =
-        let here <- run(m, a, h)
-        let none <- is_empty(here)
-        return not none
+    define from(h : Assignment) : D.Result[Problem, D.List[Assignment]] !{} =
+        run(m, a, h)
 
 # What a formula reads before binding and what it binds, from the variables
 # bound already: the variables it reads, in the order `run` reads them, and
@@ -466,8 +539,7 @@ export define outputs(m : Structure, a : Formula, g : Assignment) : D.Result[Pro
         D.Some(p) =>
             return D.Err(p)
         D.None =>
-            let hs <- run(m, a, g)
-            return D.Ok(hs)
+            run(m, a, g)
 
 #! The outputs of `a` from each of the inputs, in order, or the first problem
 #! as for `outputs`.
@@ -477,8 +549,7 @@ export define continue_all(m : Structure, a : Formula, inputs : D.List[Assignmen
         D.Some(p) =>
             return D.Err(p)
         D.None =>
-            let hs <- run_all(m, a, inputs)
-            return D.Ok(hs)
+            run_all(m, a, inputs)
 
 #! Whether `a` has an output from every input, or the first problem as for
 #! `outputs`.
@@ -488,8 +559,7 @@ export define every_continues(m : Structure, a : Formula, inputs : D.List[Assign
         D.Some(p) =>
             return D.Err(p)
         D.None =>
-            let ok <- run_every(m, a, inputs)
-            return D.Ok(ok)
+            run_every(m, a, inputs)
 
 define resets(g : Assignment, v : String, size : Int) : D.List[Assignment] !{} =
     let entities <- D.range(0, size)
@@ -579,11 +649,14 @@ export define sequence(premises : D.List[Formula], m : Structure, inputs : D.Lis
                 D.Some(p) =>
                     return D.Err(p)
                 D.None =>
-                    let hs <- D.fold_left[Formula, D.List[Assignment]](next, inputs, premises)
-                    return D.Ok(hs)
+                    D.fold_left[Formula, D.Result[Problem, D.List[Assignment]]](next, D.Ok(inputs), premises)
 where
-    define next(hs : D.List[Assignment], a : Formula) : D.List[Assignment] !{} =
-        run_all(m, a, hs)
+    define next(acc : D.Result[Problem, D.List[Assignment]], a : Formula) : D.Result[Problem, D.List[Assignment]] !{} =
+        case acc
+            D.Ok(hs) =>
+                run_all(m, a, hs)
+            D.Err(p) =>
+                return D.Err(p)
 
 #! The variables of a judgment, the conclusion's first.
 export define judgment_variables(premises : D.List[Formula], conclusion : Formula) : D.List[String] !{} =
@@ -767,6 +840,39 @@ define stray_input() : Bool !{} =
 test "an unlisted predicate is a problem under negation" =
     expect unlisted_negated()
 
+# The relation itself, without the checks of the exported operations, stops at an atomic formula
+# with an unassigned argument or an unlisted predicate, under every connective that reaches it,
+# and an output of a formula with an unassigned argument is not read as a value.
+define run_problems() : Bool * Bool * Bool * Bool * Bool * Bool !{} =
+    let m <- one_place()
+    let p <- px()
+    let q = Pred("Q", More("x", NoVars))
+    let empty = Assigned(D.Nil)
+    let zero = Assigned(D.Cons(("x", 0), D.Nil))
+    let one <- run(m, p, empty)
+    let two <- run(m, q, zero)
+    let three <- run(m, Not(p), empty)
+    let four <- run(m, Exists("x", And(p, q)), empty)
+    let five <- run(m, Or(p, q), zero)
+    let six <- run(m, Implies(Exists("x", p), q), empty)
+    let a <- is_problem(one, Unassigned("x"))
+    let b <- is_problem(two, Uninterpreted("Q"))
+    let c <- is_problem(three, Unassigned("x"))
+    let d <- is_problem(four, Uninterpreted("Q"))
+    let e <- is_problem(five, Uninterpreted("Q"))
+    let f <- is_problem(six, Uninterpreted("Q"))
+    return (a, b, c, d, e, f)
+where
+    define is_problem(r : D.Result[Problem, D.List[Assignment]], expected : Problem) : Bool !{} =
+        case r
+            D.Err(found) =>
+                return found == expected
+            D.Ok(_) =>
+                return false
+
+test "the relation stops at an unassigned argument or an unlisted predicate" =
+    expect run_problems() == (true, true, true, true, true, true)
+
 test "an input must assign the variables a formula reads before binding them" =
     expect negated_unassigned()
     expect bound_then_read() == 1
@@ -871,26 +977,35 @@ define two_place(p : Extension, q : Extension) : Structure !{} =
     return Domain(2, D.Cons(("P", ps), D.Cons(("Q", qs), D.Nil)))
 
 # Whether two formulas denote the same relation on the assignments of x and y: from every
-# input, each output of one is an output of the other, read as the values of x and y.
+# input, each output of one is an output of the other, read as the values of x and y. A formula
+# with a problem from an input, or with an output that leaves x or y unassigned, denotes no such
+# relation, and the two are then not the same.
 define same_relation(m : Structure, a : Formula, b : Formula) : Bool !{} =
     let gs <- all_assignments(D.Cons("x", D.Cons("y", D.Nil)), 2)
     D.all[Assignment](same_from, gs)
 where
-    define key(h : Assignment) : D.List[Int] !{} =
-        let Assigned(entries) = h
-        let found <- read_all(entries, D.Cons("x", D.Cons("y", D.Nil)))
-        case found
-            D.Some(values) =>
-                return values
-            D.None =>
-                return D.Nil
+    # The values of x and y in each output, or None when an output leaves one unassigned or the
+    # formula has a problem from this input.
     define keys(r : D.Result[Problem, D.List[Assignment]]) : D.Option[D.List[D.List[Int]]] !{} =
         case r
             D.Ok(hs) =>
-                let ks <- D.List.map[Assignment, D.List[Int]](key, hs)
-                return D.Some(ks)
+                D.fold_left[Assignment, D.Option[D.List[D.List[Int]]]](add, D.Some(D.Nil), hs)
             D.Err(_) =>
                 return D.None
+    where
+        define add(acc : D.Option[D.List[D.List[Int]]], h : Assignment) : D.Option[D.List[D.List[Int]]] !{} =
+            case acc
+                D.None =>
+                    return D.None
+                D.Some(ks) =>
+                    let Assigned(entries) = h
+                    let found <- read_all(entries, D.Cons("x", D.Cons("y", D.Nil)))
+                    case found
+                        D.Some(values) =>
+                            let more <- D.append[D.List[Int]](ks, D.Cons(values, D.Nil))
+                            return D.Some(more)
+                        D.None =>
+                            return D.None
     define within(xs : D.List[D.List[Int]], ys : D.List[D.List[Int]]) : Bool !{} =
         D.all[D.List[Int]](found_in, xs)
     where
@@ -906,7 +1021,9 @@ where
                 let one <- within(xs, ys)
                 let two <- within(ys, xs)
                 return one && two
-            _ =>
+            (D.None, _) =>
+                return false
+            (D.Some(_), D.None) =>
                 return false
 
 define qx() : Formula !{} =

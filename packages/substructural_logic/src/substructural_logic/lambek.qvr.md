@@ -1,11 +1,11 @@
 ---
 title: "Lambek calculi"
-description: "NL and L over formulas with named modes, modalities, and additives, interpreted in powerset residuated groupoid models."
+description: "Tests of the rules of the multimodal Lambek calculi on contrasting sequents, with certificates written by hand and calculi declared from the rule signatures."
 ---
 
-The sequences of categories that derive a sentence differ according to whether order and bracketing both matter or only order does. This module gives a language of formulas with every connective of [`substructural_logic`](../substructural_logic.qvr.md), in any number of named modes, and the logics $\mathbf{NL}$ and $\mathbf{L}$ over it. Its models are the powerset residuated groupoids surveyed by [Došen (1992)](https://doi.org/10.1002/malq.19920380113), in which a formula denotes a set of points of a groupoid.
+The sequences of categories that derive a sentence differ according to whether order and bracketing both matter or only order does. A calculus that claims to separate these cases must prove the sequents that each structural permission licenses and refute their near neighbours. This module tests the deductions of [`substructural_logic.calculi`](calculi.qvr.md), and deductions declared here from their rule signatures, on such contrasting pairs of sequents. The formulas have every connective of [`substructural_logic`](../substructural_logic.qvr.md), in any number of named modes.
 
-Most of the module is tests. They run the [sequent calculi](sequents.qvr.md) on contrasting pairs of sequents, check certificates that search returns and certificates written by hand, and check the two logics against the laws and models of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package on small samples.
+Most of the module is tests. They check a verdict for each sequent of a pair, the certificates that search returns, and certificates written by hand. The logics $\mathbf{NL}$ and $\mathbf{L}$, with their models, are in [`substructural_logic.lambek_logics`](lambek_logics.qvr.md) and [`substructural_logic.sequent_logics`](sequent_logics.qvr.md).
 
 ## Formulas
 
@@ -16,7 +16,7 @@ A, B ::= p \mid A /_m B \mid B \backslash_m A \mid A \bullet_m B \mid \Diamond_m
 \mathbf{1} \mid A \wedge B \mid A \vee B
 $$
 
-The formulas are defined in [`substructural_logic.calculi`](calculi.qvr.md), which this module re-exports. `Slash(d, m, a, b)` is $a /_m b$ when $d$ is `Rightward` and $b \backslash_m a$ when $d$ is `Leftward`. The result comes first and the argument second, as in the view. `LambekFormulas` implements `Formulas` with the derived structural equalities, so that two formulas are the same exactly when they are built alike, and its `canonical` accepts every formula unchanged. `Calc` is the module of sequent calculi over this language.
+The formulas are defined in [`substructural_logic.calculi`](calculi.qvr.md), which this module re-exports. `Slash(d, m, a, b)` is $a /_m b$ when $d$ is `Rightward` and $b \backslash_m a$ when $d$ is `Leftward`. The result comes first and the argument second, as in the view. The block below also imports `substructural_logic.sequent_logics`, whose sequent calculi `Calc` the test of contraction uses.
 
 ```qvr
 # This module tests the rules of the deductions of substructural_logic.calculi, and of deductions
@@ -36,7 +36,7 @@ object Domain : FinSet 1
 
 ## Conformance
 
-Each test in this section states a contrast between a sequent that holds and one that does not, where the two differ in a premise, an order, a modality or a structural permission. Each calculus of a test is a deduction of [`substructural_logic.calculi`](calculi.qvr.md) or one declared below from its signatures, with its modes as facts and its structural equations through views. The helpers below fix what the tests mean by each outcome through `verdict`. `proved` requires a certificate from search that the deduction's checker accepts, and so each use of it also tests search against the checker. `refuted` requires that the closure contain no proof, and `invalid` that the sequent be outside the calculus.
+Each test in this section states a contrast between a sequent that holds and one that does not, where the two differ in a premise, an order, a modality, or a structural permission. Each calculus of a test is a deduction of [`substructural_logic.calculi`](calculi.qvr.md) or one declared below from its signatures, with its modes as facts and its structural equations through views. The helpers below fix what the tests mean by each outcome through `verdict`. `proved` requires a certificate from search that the deduction's checker accepts, and so each use of it also tests search against the checker. `refuted` requires that the closure contain no proof, and `invalid` that the sequent be outside the calculus.
 
 ```qvr
 define a() : Formula !{} =
@@ -345,7 +345,7 @@ test "the weighted control rules have distinct structural premises" =
     expect control() == (true, true, true, true, true, true)
 ```
 
-The additives share a context where the product splits it. One occurrence of $a$ proves both conjuncts of $a \wedge a$ and not both factors of $a \bullet a$, and a disjunction in the antecedent requires the goal from each disjunct. Among the resource laws, expansion identifies equal sisters, weakening discards a sister on its declared side, and contraction copies a resource. A deduction cannot bound the number of times a rule is used, and so the calculus with contraction is the calculus `Calc` of [`sequents`](sequents.qvr.md), contracts only within a budget, and so the sequent $a \vdash a \bullet a$ is incomplete at budget zero and proved at budget one.
+The additives share a context where the product splits it. One occurrence of $a$ proves both conjuncts of $a \wedge a$ and not both factors of $a \bullet a$, and a disjunction in the antecedent requires the goal from each disjunct. Among the resource laws, expansion identifies equal sisters, weakening discards a sister on its declared side, and contraction copies a resource. A deduction cannot bound the number of times a rule is used, and so the calculus with contraction is a calculus of `Calc`, the sequent calculi of [`sequents`](sequents.qvr.md), which contracts only within a budget. The sequent $a \vdash a \bullet a$ is thus incomplete at budget zero and proved at budget one, and a negative budget makes the query invalid.
 
 ```qvr
 #! L with the additives.
@@ -438,9 +438,15 @@ test "weakening, expansion and contraction act in their declared directions" =
 
 ## Certificates written by hand
 
-The certificate below proves $a/b \circ b \vdash a$ by the left rule for division, with $b \vdash b$ and $a \vdash a$ as premises. The test checks four ways of going wrong, each of which `diagnose` reports with the expected reason: the same certificate against the goal $b$ is unlicensed, one subproof where the rule has two is a wrong arity, an exchange step in $\mathbf{NL}$ is unlicensed, and a root with a disjunction is ill formed in $\mathbf{NL}$. A fifth case puts a right rule for division where the first premise $b \vdash b$ should be closed, and the test checks that the report names the first child, path $[0]$.
+The certificate in the first block below proves $a/b \circ b \vdash a$ in the deduction `NL`: the elimination of the division at the fork, from the axioms at its two hypotheses and the demand for the fork. The test expects the deduction's checker to accept it and to refuse three variants. The same certificate against the goal $b$ is refused at the root, as is the certificate with the axiom for $b$ in place of the axiom for $a/b$. A demand that reads a fact the query does not have is refused at its first premise.
 
-The remaining tests of the block concern structural steps. The first takes three sequents in which a structural step leaves an empty structure beside a plain sister, by weakening, by expansion and by a postulate that loosens a named fork, and checks that search proves each with a certificate that the checker accepts. The property after it states the same agreement exhaustively for the sequents $(x \circ_k y) \circ_m z \vdash a$, where each of the three pieces is empty, $a$, $b$ or $a/b$, each fork is plain or named, and the calculus has one of six structural extensions: whatever certificate search returns, `check` accepts. The last two tests call the exported `instantiate` and `relates` directly. `instantiate` permutes the hypotheses that a postulate moves and returns nothing when the structure does not match the pattern or when the result uses an unbound slot. `relates` holds of the pairs of structures that each law rewrites and fails on the sampled pairs that it does not.
+The test repeats the four checks in `L`. A deduction read through a view with structural equations records a conversion for the conclusion and for each premise of every rule, so a certificate of `L` has fields that a certificate of `NL` lacks, and it is written apart. Every conversion in it is empty.
+
+The tests of the second block concern structural steps, in six deductions that extend the core with a binary mode $k$ and one structural extension each: weakening on the right or on the left, expansion, a link that loosens a fork of mode $k$ to a plain fork, exchange in mode $k$, and association in the plain mode. The first test takes three sequents in which a structural step leaves an empty structure beside a plain sister, by weakening, by expansion, and by loosening, and it expects search to prove each with a certificate that the checker accepts.
+
+The property after it covers the 96 sequents $(x \circ_k b) \circ_m \varepsilon \vdash a$, where $x$ is empty, $a$, $b$, or $a/b$, each fork is plain or of mode $k$, and the deduction is one of the six. It expects search to finish on each, either refuting the sequent or returning a certificate that the checker accepts.
+
+The last two tests check verdicts. For each structural law, one sequent that the law licenses is proved and a neighbour that it does not license is refuted, with both directions of association proved. And a product in an antecedent is unpacked into a fork of its own mode: $a /_k b$ applies to $b$ inside a product of mode $k$, and the plain $a / b$ does not.
 
 ```qvr
 # The result of a certificate check: valid, invalid at the root, invalid at the first premise,

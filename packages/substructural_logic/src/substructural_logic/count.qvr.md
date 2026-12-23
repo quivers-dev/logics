@@ -157,12 +157,15 @@ export family Obstacle : Type deriving (Eq, Show)
     constructor AdditiveFormula : Formula -> Obstacle
 
 #! Unbalanced records an atom, its count in the antecedent and its count in the goal, in that
-#! order.
+#! order. Undecided records a question the screen asks search, whether the sequent is in the
+#! calculus's language or whether the calculus derives `conserves`, that search did not settle,
+#! with the reason search gave.
 export family Balance : Type deriving (Eq, Show)
     constructor Balanced : Balance
     constructor Unbalanced : Formula * Int * Int -> Balance
     constructor Inapplicable : Obstacle -> Balance
     constructor IllFormed : Balance
+    constructor Undecided : String -> Balance
 
 # Hand recursion: the fold of K.Item takes one clause per atom and constructor of the instance,
 # so code generic over every extension of Core cannot state one. For the same reason the last
@@ -217,23 +220,35 @@ where
     define none() : D.List[String] !{} =
         return D.Nil
 
-#! Whether the calculus derives `conserves`.
-export define conserving(module K : Deduction[W = std.semiring.Boolean] extends Core) : Bool !{} =
+#! Whether the calculus derives `conserves`, or the reason search does not settle it: a search
+#! stopped at its limits, a refused query, or an answer of the checker in place of one of search.
+export define conserving(module K : Deduction[W = std.semiring.Boolean] extends Core) : D.Result[String, Bool] !{} =
     let found <- K.Certificate.search(K.weighted_nil, K.conserves, 100, 10000)
-    case found
-        K.WitnessResult.Proved(_) =>
-            return true
-        _ =>
-            return false
+    settled(K, found)
 
-define in_language(module K : Deduction[W = std.semiring.Boolean] extends Core, g : K.Item, c : Formula) : Bool !{} =
+#! Whether the sequent from `g` to `c` is in the calculus's language, or the reason search does
+#! not settle it.
+define in_language(module K : Deduction[W = std.semiring.Boolean] extends Core, g : K.Item, c : Formula) : D.Result[String, Bool] !{} =
     let asked = K.weighted_cons(K.sequent(g, c), true, K.weighted_nil)
     let found <- K.Certificate.search(asked, K.valid(g, c), 10000, 1000000)
+    settled(K, found)
+
+# A search's answer to a yes-or-no question: Proved and Refuted settle it, and every other
+# answer gives its reason.
+define settled(module K : Deduction[W = std.semiring.Boolean] extends Core, found : K.WitnessResult) : D.Result[String, Bool] !{} =
     case found
         K.WitnessResult.Proved(_) =>
-            return true
-        _ =>
-            return false
+            return D.Ok(true)
+        K.WitnessResult.Refuted =>
+            return D.Ok(false)
+        K.WitnessResult.Incomplete(why) =>
+            return D.Err(why)
+        K.WitnessResult.Invalid_query(why) =>
+            return D.Err(why)
+        K.WitnessResult.Valid =>
+            return D.Err("search answered with a check result")
+        K.WitnessResult.Invalid_certificate(_, _) =>
+            return D.Err("search answered with a check result")
 
 #! Check the sequent, then report the first atom, in order of occurrence, whose counts on the
 #! two sides differ.
@@ -241,26 +256,28 @@ export define balance(module K : Deduction[W = std.semiring.Boolean] extends Cor
     let admitted <- in_language(K, g, c)
     let conserves <- conserving(K)
     let found <- hypotheses(K, g)
-    if not admitted then
-        return IllFormed
-    else
-        case found
-            D.None =>
-                return IllFormed
-            D.Some(xs) =>
-                if not conserves then
-                    return Inapplicable(NotConserving)
-                else
-                    let none <- no_formula()
-                    let left <- D.fold_left[Formula, D.Option[Formula]](first_additive, none, xs)
-                    let right <- additive(c)
-                    case (left, right)
-                        (D.Some(f), _) =>
-                            return Inapplicable(AdditiveFormula(f))
-                        (D.None, D.Some(f)) =>
-                            return Inapplicable(AdditiveFormula(f))
-                        (D.None, D.None) =>
-                            first_unbalanced(xs, c)
+    case (admitted, conserves, found)
+        (D.Err(why), _, _) =>
+            return Undecided(why)
+        (D.Ok(false), _, _) =>
+            return IllFormed
+        (D.Ok(true), _, D.None) =>
+            return IllFormed
+        (D.Ok(true), D.Err(why), D.Some(_)) =>
+            return Undecided(why)
+        (D.Ok(true), D.Ok(false), D.Some(_)) =>
+            return Inapplicable(NotConserving)
+        (D.Ok(true), D.Ok(true), D.Some(xs)) =>
+            let none <- no_formula()
+            let left <- D.fold_left[Formula, D.Option[Formula]](first_additive, none, xs)
+            let right <- additive(c)
+            case (left, right)
+                (D.Some(f), _) =>
+                    return Inapplicable(AdditiveFormula(f))
+                (D.None, D.Some(f)) =>
+                    return Inapplicable(AdditiveFormula(f))
+                (D.None, D.None) =>
+                    first_unbalanced(xs, c)
 where
     define first_additive(found : D.Option[Formula], a : Formula) : D.Option[Formula] !{} =
         case found
@@ -382,6 +399,8 @@ define name(v : Balance) : String !{} =
             return "additive"
         IllFormed =>
             return "ill-formed"
+        Undecided(_) =>
+            return "undecided"
 
 define over(x : Formula, y : Formula) : Formula !{} =
     return Slash(Rightward, Plain, x, y)
@@ -541,6 +560,24 @@ define inapplicable() : String * String * String * String * Bool !{} =
 
 test "the screen names what keeps it from applying" =
     expect inapplicable() == ("not conserving", "unbalanced", "additive", "ill-formed", true)
+
+# Search settles a yes-or-no question only by Proved or Refuted; a search stopped at its limits,
+# a refused query and an answer of the checker give their reason. The hypotheses of an
+# antecedent are listed, and an item of Core that is not an antecedent has none.
+test "only proof and refutation settle a question of the screen" =
+    let x = Atom("a")
+    let y = Atom("b")
+    let g = C.NL.node(Plain, C.NL.hyp(x), C.NL.bracket(Plain, C.NL.hyp(y)))
+    expect settled(C.NL, C.NL.WitnessResult.Refuted) == D.Ok(false)
+    expect settled(C.NL, C.NL.WitnessResult.Incomplete("limit")) == D.Err("limit")
+    expect settled(C.NL, C.NL.WitnessResult.Invalid_query("refused")) == D.Err("refused")
+    expect settled(C.NL, C.NL.WitnessResult.Valid) == D.Err("search answered with a check result")
+    expect conserving(C.NL) == D.Ok(true)
+    expect conserving(NLWeakening) == D.Ok(false)
+    expect hypotheses(C.NL, g) == D.Some(D.Cons(x, D.Cons(y, D.Nil)))
+    expect hypotheses(C.NL, C.NL.empty) == D.Some(D.Nil)
+    expect hypotheses(C.NL, C.NL.need(g, x)) == D.None
+    expect hypotheses(C.NL, C.NL.binary(Plain)) == D.None
 
 # A hypothesis of a generated sequent.
 family Sample : Type deriving (Eq, Show)

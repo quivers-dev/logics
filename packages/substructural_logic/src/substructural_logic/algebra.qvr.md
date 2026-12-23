@@ -13,7 +13,7 @@ The theory `NL` has one sort and one binary operation, `fork`, which satisfies n
 
 The converse does not hold, since a model of one summand need not expand to a model of the sum. For instance, the product $x \circ y = x$ on two elements is associative, but a model with this product cannot acquire exchange while keeping its operation. Neither inclusion of `NL` is declared conservative. The annotation `[search=2]` asks the checker to enumerate the models of `NL` with at most two elements and to record one that has no expansion, as the [reference for theories](https://quivers.dev/reference/qvr/theories/) describes. For the extension by exchange the checker can also use the model of subsets declared at the end of this module, and for association it finds a countermodel of size two by the bounded search.
 
-The Boolean operation $x \circ y = \neg(x \wedge y)$ separates the two laws in the other direction. It is commutative, and it fails associativity at $x = y = 1$ and $z = 0$, where $(x \circ y) \circ z = 1$ and $x \circ (y \circ z) = 0$. The declaration of `CommutativeOnly` below makes the checker verify exchange for this operation at every assignment, and the test evaluates the two bracketings at the assignment just given.
+The Boolean operation $x \circ y = \neg(x \wedge y)$ separates the two laws in the other direction. It is commutative, and it fails associativity at $x = y = 1$ and $z = 0$, where $(x \circ y) \circ z = 1$ and $x \circ (y \circ z) = 0$. The declaration of `CommutativeOnly` below states that this operation satisfies exchange. The strict loader `quivers.dsl.load`, which the host check `checks/test_strict_load.py` runs, verifies the equations of each declared model at every assignment, and `qvr test` alone does not. The test evaluates the two bracketings at the assignment just given.
 
 ```qvr
 #! A binary operation on the denotations of antecedents.
@@ -126,7 +126,7 @@ $$
 
 An equational theory cannot state these biconditionals directly, and so `Residuated` states inequalities that imply them. For fixed $x$, multiplication on the left by $x$ and $x \backslash {-}$ form an adjoint pair as soon as both are monotone and the unit and counit inequalities hold. For instance, if $x \circ y \leq z$, then $y \leq x \backslash (x \circ y) \leq x \backslash z$ by the unit and monotonicity. Conversely, if $y \leq x \backslash z$, then $x \circ y \leq x \circ (x \backslash z) \leq z$ by monotonicity and the counit. The pair for the other division follows in the same way with $y$ fixed.
 
-`MeetOrder` below is the theory of a meet semilattice, and `Residuated` adds the product, `under` for $x \backslash z$ and `over` for $z / y$. Each of its eight equations writes one inequality $s \leq t$ as $s \wedge t = s$. The model `Two` interprets the product as Boolean conjunction and the two divisions as implication, and the checker verifies the eight equations at every assignment of Booleans.
+`MeetOrder` below is the theory of a meet semilattice, and `Residuated` adds the product, `under` for $x \backslash z$ and `over` for $z / y$. Each of its eight equations writes one inequality $s \leq t$ as $s \wedge t = s$. The model `Two` interprets the product as Boolean conjunction and the two divisions as implication, and the strict loader verifies the eight equations at every assignment of Booleans.
 
 ```qvr
 #! The order induced by a meet operation.
@@ -209,7 +209,7 @@ model Combinations = reduct Two along structural
 
 Since conjunction is commutative, the two divisions coincide in `Two`. To separate them, consider the subsets of $\{l, r\}$ with the product induced by left projection on points. If $Y$ is empty then $X \circ Y$ is empty, and otherwise $X \circ Y = X$. Thus $X \backslash Z$ is the whole set if $X \subseteq Z$ and the empty set otherwise, while $Z/Y$ is the whole set if $Y$ is empty and $Z$ otherwise.
 
-The block below writes the four subsets as the constructors of `Region` and declares `Projection`, the model of `Residuated` with these operations. The checker verifies the eight equations of `Residuated`, and with them the two adjunctions, at every assignment of the four subsets. `ProjectionProduct` is the corresponding model of `NL`, and `AssociativeOnly` declares the same product a model of `L`. The test evaluates the product at $\{l\}$ and $\{r\}$ in both orders, where the results differ, and evaluates each division once at these arguments.
+The block below writes the four subsets as the constructors of `Region` and declares `Projection`, the model of `Residuated` with these operations. The strict loader verifies the eight equations of `Residuated`, and with them the two adjunctions, at every assignment of the four subsets. `Region` and its four operations are exported, and [`substructural_logic.lambek_logics`](lambek_logics.qvr.md) compares them with the groupoid semantics. `ProjectionProduct` is the corresponding model of `NL`, and `AssociativeOnly` declares the same product a model of `L`. The test evaluates the product at $\{l\}$ and $\{r\}$ in both orders, where the results differ, and evaluates each division once at these arguments.
 
 ```qvr
 #! A subset of the two points l and r.

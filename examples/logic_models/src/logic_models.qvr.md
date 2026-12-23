@@ -2,13 +2,13 @@
 
 Two languages whose models are of different kinds should be able to share one interface for classes of models. `logic.models.Consequence` takes an implementation of `Satisfaction` and a finite `ModelClass` over the same type of models, and it builds the consequence relation that holds when no member of the class is a countermodel. This client applies it to the two evaluators of `classical_logic`: [`classical_logic.propositional`](../../../packages/classical_logic/src/classical_logic/propositional.qvr.md), whose models are valuations, and [`classical_logic.first_order`](../../../packages/classical_logic/src/classical_logic/first_order.qvr.md), whose models are finite structures.
 
-The fence below sets up one class for each language and tests one judgment in each.
+The block below sets up two classes of valuations and one class of structures, and it tests the judgment of one formula over each.
 
-For the propositional case, the class `Unassigned` has a single member, the empty valuation, under which every letter is false. The judgment $\vDash p$ thus has a countermodel in the class, and the first test expects the verdict to be refuted.
+For the propositional case, the class `FalseLetter` has a single member, the valuation that makes $p$ false. The judgment $\vDash p$ thus has a countermodel in the class, and the first test expects the verdict to be refuted. The class `Unassigned` also has a single member, the empty valuation, which gives no letter a value. The second test expects the verdict `Unvalued(m)` for $\vDash p$ over that class, with `m` the empty valuation, so the class neither refutes nor establishes the judgment.
 
-For the first-order case, `Structures` implements `Structure` with a Boolean as the model. Each model has a one-element domain, on which identity holds trivially, no function symbols, and one unary predicate `p` that holds of the element exactly when the model is `true`. The class `TwoStructures` lists both models. The judgment $\vDash \forall x\, p(x)$ fails in the model `false`, and the second test expects the verdict `Countermodel(m)` with `m` equal to `false`.
+For the first-order case, `Structures` implements `Structure` with a Boolean as the model. Each model has a one-element domain, on which identity holds trivially, no function symbols, and one unary predicate `p` that holds of the element exactly when the model is `true`. The class `TwoStructures` lists both models. The judgment $\vDash \forall x\, p(x)$ fails in the model `false`, and the third test expects the verdict `Countermodel(m)` with `m` equal to `false`.
 
-Both verdicts are relative to the listed class. A countermodel in a class refutes the classical judgment, as it does in both tests. A verdict of `Valid` over either of these classes would not establish the judgment classically, since `Unassigned` omits the other valuations of the letters and `TwoStructures` omits every structure with a larger domain.
+Both verdicts are relative to the listed class. A countermodel in a class refutes the classical judgment, as it does in the first and third tests. A verdict of `Valid` over `FalseLetter` or `TwoStructures` would not establish the judgment classically, since `FalseLetter` omits the other valuations of the letters and `TwoStructures` omits every structure with a larger domain.
 
 ```qvr
 import classical_logic.propositional as P

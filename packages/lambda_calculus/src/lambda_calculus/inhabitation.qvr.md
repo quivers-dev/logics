@@ -46,7 +46,7 @@ export theory Contexts
         exchange : with(x, y) = with(y, x)
 
 #! The rules of G4ip for arrows, products and the unit, stated goal directed.
-export deduction signature Sequents
+export deduction signature Sequents deriving (Fold)
     atoms need, done, nil
     constructor f : S.Lambda.Type -> Item
     constructor with : Item * Item -> Item
@@ -154,23 +154,24 @@ define same_shape(s : Shape, u : Shape) : Bool !{} =
         _ =>
             return false
 
-# Recursion on an item of the deduction, whose item family derives no fold.
+# The shape of a context, as a fold of its item: questions and answers have none.
 define shape_of(item : G4ip.Item) : D.Option[Shape] !{} =
-    case item
-        G4ip.f(a) =>
-            return D.Some(Hyp(a))
-        G4ip.nil =>
-            return D.Some(Nothing)
-        G4ip.with(x, y) =>
-            let l <- shape_of(x)
-            let r <- shape_of(y)
-            case (l, r)
-                (D.Some(p), D.Some(q)) =>
-                    return D.Some(Join(p, q))
-                _ =>
-                    return D.None
-        _ =>
-            return D.None
+    G4ip.Item.fold[D.Option[Shape]](question, answer, empty, hypothesis, joined, item)
+where
+    define question(g : D.Option[Shape], c : S.Lambda.Type) : D.Option[Shape] !{} =
+        return D.None
+    define answer(g : D.Option[Shape], c : S.Lambda.Type) : D.Option[Shape] !{} =
+        return D.None
+    define empty() : D.Option[Shape] !{} =
+        return D.Some(Nothing)
+    define hypothesis(a : S.Lambda.Type) : D.Option[Shape] !{} =
+        return D.Some(Hyp(a))
+    define joined(l : D.Option[Shape], r : D.Option[Shape]) : D.Option[Shape] !{} =
+        case (l, r)
+            (D.Some(p), D.Some(q)) =>
+                return D.Some(Join(p, q))
+            _ =>
+                return D.None
 
 # Move variable i to position j > i; the variables between move down one.
 define move_up(t : Lambda.Term, i : Int, j : Int) : Lambda.Term !{} =

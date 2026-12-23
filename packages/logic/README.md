@@ -35,7 +35,7 @@ The table below lists each public module with its exports and the mathematical c
 | [`logic.translation.partial`](src/logic/translation/partial.qvr.md) | `Partial`, `then`, `map_result`, `Failure`, `Translation`, `ProofTranslation`, `Compose`, `ComposeProofs` | partial maps with diagnostics and their composites |
 | [`logic.translation.laws`](src/logic/translation/laws.qvr.md) | `EntailmentLaws`, `ProofLaws` | preservation and reflection of entailment; preservation of proofs |
 
-[`many_valued_logic`](https://github.com/quivers-dev/logics/tree/main/packages/many_valued_logic), [`dynamic_logic`](https://github.com/quivers-dev/logics/tree/main/packages/dynamic_logic), [`lambda_calculus`](https://github.com/quivers-dev/logics/tree/main/packages/lambda_calculus), [`higher_order_logic`](https://github.com/quivers-dev/logics/tree/main/packages/higher_order_logic), [`substructural_logic`](https://github.com/quivers-dev/logics/tree/main/packages/substructural_logic) and [`linear_logic`](https://github.com/quivers-dev/logics/tree/main/packages/linear_logic) are logics built on these signatures.
+[`many_valued_logic`](../many_valued_logic/), [`dynamic_logic`](../dynamic_logic/), [`lambda_calculus`](../lambda_calculus/), [`higher_order_logic`](../higher_order_logic/), [`substructural_logic`](../substructural_logic/) and [`linear_logic`](../linear_logic/) are logics built on these signatures.
 
 ## Examples
 

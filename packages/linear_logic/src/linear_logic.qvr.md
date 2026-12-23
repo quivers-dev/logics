@@ -3,7 +3,7 @@ title: "First-order linear logic: the language"
 description: "Terms and formulas of MILL1, where predicates take string positions as arguments, and a check that free variables are in scope."
 ---
 
-A logic of resources needs first-order terms in order to say where in a string a resource lies. In first-order multiplicative intuitionistic [linear logic](https://ncatlab.org/nlab/show/linear+logic) (MILL1) the connectives are the tensor, the linear implication and the two quantifiers, and each hypothesis of a proof is used exactly once. [Moot & Piazza (2001)](https://doi.org/10.1023/A:1008399708659) use it as a target for the Lambek calculus. A predicate takes as arguments the string positions that its constituent spans, and word order becomes a matter of unifying positions.
+A logic of resources needs first-order terms in order to say where in a string a resource lies. In first-order multiplicative intuitionistic [linear logic](https://ncatlab.org/nlab/show/linear+logic) (MILL1) the connectives are the tensor, the linear implication and the two quantifiers, and each hypothesis of a proof is used exactly once. [Moot and Piazza (2001)](https://doi.org/10.1023/A:1008399708659) use it as a target for the Lambek calculus. A predicate takes as arguments the string positions that its constituent spans, and word order becomes a matter of unifying positions.
 
 This module gives the terms and formulas. The [`first_order`](linear_logic/first_order.qvr.md) module checks natural deductions and searches for proofs, and the [`lambek`](linear_logic/lambek.qvr.md) module translates Lambek formulas. The language has no additive connectives, no exponentials, no units and no classical (multiple-conclusion) sequents.
 

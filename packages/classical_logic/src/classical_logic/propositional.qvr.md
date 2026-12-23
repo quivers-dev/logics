@@ -7,13 +7,13 @@ A client of propositional logic needs to know whether a conclusion follows class
 
 ## Truth-table search
 
-The fence below defines the syntax `Propositional`, whose `Formula` sort has the constants `Top` and `Bottom`, the letters `Atom(name)` and the connectives `Neg`, `Conj`, `Disj` and `Imp`, and whose `Proof` sort is used in the second half of the module. It then defines valuations, evaluation, the search and two adapters to the interfaces of `logic`. Every exported definition has the empty effect row `!{}`.
+The block below defines the syntax `Propositional`, whose `Formula` sort has the constants `Top` and `Bottom`, the letters `Atom(name)` and the connectives `Neg`, `Conj`, `Disj` and `Imp`, and whose `Proof` sort is used in the second half of the module. It then defines valuations, evaluation, the search and two adapters to the interfaces of `logic`. Every exported definition has the empty effect row `!{}`.
 
-A `Valuation` is a list of pairs of a letter and a truth value. `evaluate(v, formula)` computes the truth value of a formula with the operations of [`classical_logic.connectives`](connectives.qvr.md). It reads the first pair listed for a letter and takes an unlisted letter to be false, so a partial list is evaluated as its completion by falsity. `is_countervaluation(v, premises, conclusion)` is true exactly when every premise evaluates to true under `v` and the conclusion evaluates to false.
+A `Valuation` is a list of pairs of a letter and a truth value. `evaluate(v, formula)` computes the truth value of a formula with the operations of [`classical_logic.connectives`](connectives.qvr.md). It reads the first pair listed for a letter and returns `Some` of the value. A letter that the valuation does not list has no value, and the result for a formula with such a letter is `None`. `is_countervaluation(v, premises, conclusion)` is true exactly when every premise evaluates to true under `v` and the conclusion evaluates to false, so a formula without a value counts as neither.
 
 `search(premises, conclusion, budget)` collects the $n$ letters that occur in the premises and the conclusion and enumerates their $2^n$ valuations, trying false before true for each letter and stopping at the first countervaluation. The budget counts complete valuations. A negative budget gives `Err(InvalidBudget)`. Otherwise the result is `Ok` of one of three verdicts: `Countervaluation(v)`, where `v` assigns each of the $n$ letters exactly once; `Valid`, which is returned only after all $2^n$ valuations have been examined; and `Incomplete`, which is returned when the budget is spent before either outcome. A budget of $2^n$ thus always decides the judgment, and a budget of zero never does, since a judgment without letters still has one valuation to examine.
 
-`Classification` maps the three verdicts to the statuses `Entailed`, `Refuted` and `Undetermined` of `logic.judgments`, and `Verdicts` gives the corresponding readers `holds` and `refuted`. `BooleanModels` implements `logic.models.Satisfaction` with valuations as models: `satisfies` returns `Unsatisfied` exactly when the valuation is a countervaluation and `Satisfied` otherwise, and it never returns `NoValue`.
+`Classification` maps the three verdicts to the statuses `Entailed`, `Refuted` and `Undetermined` of `logic.judgments`, and `Verdicts` gives the corresponding readers `holds` and `refuted`. `BooleanModels` implements `logic.models.Satisfaction` with valuations as models: `satisfies` returns `NoValue` when the valuation leaves a premise or the conclusion without a value. Otherwise it returns `Unsatisfied` exactly when the valuation is a countervaluation, and `Satisfied` if it is not.
 
 ```qvr
 import classical_logic.connectives as TruthValues
@@ -250,7 +250,7 @@ export module BooleanModels : M.Satisfaction
                     return false
 ```
 
-Since `BooleanModels` implements the shared satisfaction signature, a caller can also pass it to `logic.models.Consequence` and evaluate a judgment over a class of valuations of its own choosing. A verdict of that kind concerns the listed valuations only, and it coincides with the verdict of `search` when the class contains every valuation of the letters in the judgment.
+Since `BooleanModels` implements the shared satisfaction signature, a caller can also pass it to `logic.models.Consequence` and evaluate a judgment over a class of valuations of its own choosing. A verdict of that kind concerns the listed valuations only, and it coincides with the verdict of `search` when the class contains every valuation of the letters in the judgment. A valuation in the class must list those letters, since the judgment otherwise has no value under it.
 
 ## Natural deduction
 
@@ -369,7 +369,9 @@ where
 
 ## Tests
 
-The first three tests below each run `search` on one judgment. First, $p, p \to q \vDash q$ has two letters, and a budget of four suffices to return `Valid`. Second, $q, p \to q \vDash p$ is refuted, and the test passes the returned valuation back to `is_countervaluation`. Third, $\vDash p \lor \neg p$ with a budget of one is left `Incomplete`, since one of its two valuations is unexamined, and the test checks that the verdict is classified as `Undetermined` and that neither reader accepts it.
+The first test below checks the treatment of unlisted letters. Under the empty valuation, $p \lor \neg p$ has no value and $\bot \to \top$ is true, and `satisfies` returns `NoValue` for $\vDash p$ under the empty valuation and `Unsatisfied` under the valuation that makes $p$ false.
+
+The next three tests each run `search` on one judgment. First, $p, p \to q \vDash q$ has two letters, and a budget of four suffices to return `Valid`. Second, $q, p \to q \vDash p$ is refuted, and the test passes the returned valuation back to `is_countervaluation`. Third, $\vDash p \lor \neg p$ with a budget of one is left `Incomplete`, since one of its two valuations is unexamined, and the test checks that the verdict is classified as `Undetermined` and that neither reader accepts it.
 
 The other six tests check `Derives` in the three ways that the section on natural deduction lists, and in three more. The fourteen accepted proofs and the fourteen misapplications are those of the rules in the order of the deduction, and the conclusions are those that each rule's usual reading assigns. The truth-table test also checks that a letter on its own is not valid and that a budget of one leaves excluded middle `Incomplete`, so a search that returned `Valid` regardless would fail it. The remaining tests infer excluded middle from a classical proof, reject an implication whose body names an assumption that no binder makes, and check that `derives` needs a premise for each assumption that a proof leaves open.
 

@@ -90,6 +90,8 @@ export module Logic(P : Discipline)
                 return false
             Incomplete(_) =>
                 return false
+            RefusedQuery(_) =>
+                return false
             Unread(_) =>
                 return false
 
@@ -100,6 +102,8 @@ export module Logic(P : Discipline)
             Empty =>
                 return true
             Incomplete(_) =>
+                return false
+            RefusedQuery(_) =>
                 return false
             Unread(_) =>
                 return false
@@ -112,6 +116,8 @@ export module Logic(P : Discipline)
             Empty =>
                 return D.None
             Incomplete(_) =>
+                return D.None
+            RefusedQuery(_) =>
                 return D.None
             Unread(_) =>
                 return D.None

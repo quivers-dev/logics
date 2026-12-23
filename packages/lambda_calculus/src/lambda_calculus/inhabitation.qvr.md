@@ -220,16 +220,27 @@ define swap_at(t : Lambda.Term, s : Shape, path : Path, o : Int) : Meaning !{} =
 # Recursion on a path and a shape at once.
 define associate_at(forward : Bool, s : Shape, path : Path) : D.Option[Shape] !{} =
     case (path, s)
-        (Here, Join(Join(x, y), z)) =>
+        (Here, Join(l, r)) =>
             if forward then
-                return D.Some(Join(x, Join(y, z)))
+                case l
+                    Join(x, y) =>
+                        return D.Some(Join(x, Join(y, r)))
+                    Hyp(_) =>
+                        return D.None
+                    Nothing =>
+                        return D.None
             else
-                return D.None
-        (Here, Join(x, Join(y, z))) =>
-            if forward then
-                return D.None
-            else
-                return D.Some(Join(Join(x, y), z))
+                case r
+                    Join(y, z) =>
+                        return D.Some(Join(Join(l, y), z))
+                    Hyp(_) =>
+                        return D.None
+                    Nothing =>
+                        return D.None
+        (Here, Hyp(_)) =>
+            return D.None
+        (Here, Nothing) =>
+            return D.None
         (Down(0, rest), Join(l, r)) =>
             let l2 <- associate_at(forward, l, rest)
             case l2
@@ -244,7 +255,11 @@ define associate_at(forward : Bool, s : Shape, path : Path) : D.Option[Shape] !{
                     return D.Some(Join(l, x))
                 D.None =>
                     return D.None
-        _ =>
+        (Down(_, _), Join(_, _)) =>
+            return D.None
+        (Down(_, _), Hyp(_)) =>
+            return D.None
+        (Down(_, _), Nothing) =>
             return D.None
 
 # Recursion on a position the deduction generates, which derives no fold.
@@ -267,19 +282,35 @@ define exchanged(v : Meaning, d : String, s : G4ip.StructuralSubstitution, p : G
         _ =>
             return v
 
+#! Whether a certificate's step runs its law forward, from a direction the certificate records
+#! as a string, or None for a string other than "forward" and "backward".
+define forward_step(d : String) : D.Option[Bool] !{} =
+    if d == "forward" then
+        return D.Some(true)
+    else
+        if d == "backward" then
+            return D.Some(false)
+        else
+            return D.None
+
 define associated(v : Meaning, d : String, s : G4ip.StructuralSubstitution, p : G4ip.StructuralPosition) : Meaning !{} =
     let path <- path_of(p)
-    case (v, path)
-        (Proof(t, shape), Down(0, Down(0, inner))) =>
-            let moved <- associate_at(d == "forward", shape, inner)
+    let direction <- forward_step(d)
+    case (v, path, direction)
+        (Proof(t, shape), Down(0, Down(0, inner)), D.Some(forward)) =>
+            let moved <- associate_at(forward, shape, inner)
             case moved
                 D.Some(u) =>
                     return Proof(t, u)
                 D.None =>
                     return Unread("associate")
-        (Proof(_, _), _) =>
+        (Proof(_, _), _, D.None) =>
             return Unread("associate")
-        _ =>
+        (Proof(_, _), _, D.Some(_)) =>
+            return Unread("associate")
+        (Asked, _, _) =>
+            return v
+        (Unread(_), _, _) =>
             return v
 
 define asked(v : Meaning) : Meaning !{} =
@@ -444,6 +475,7 @@ export family Search : Type
     constructor Found : Lambda.Term -> Search
     constructor Empty : Search
     constructor Incomplete : String -> Search
+    constructor RefusedQuery : String -> Search
     constructor Unread : String -> Search
 
 #! The context with the given hypotheses, innermost first.
@@ -455,44 +487,58 @@ where
     define add(a : Lambda.Type, rest : G4ip.Item) : G4ip.Item !{} =
         return G4ip.with(G4ip.f(a), rest)
 
-define position(xs : D.List[Lambda.Type], a : Lambda.Type, k : Int) : Int !{} =
+#! The first position at or after k of a hypothesis of type a, or None when there is none.
+define position(xs : D.List[Lambda.Type], a : Lambda.Type, k : Int) : D.Option[Int] !{} =
     let count <- D.length[Lambda.Type](xs)
     let numbers <- D.range(0, count)
     let indexed <- D.zip[Int, Lambda.Type](numbers, xs)
     let found <- D.find[Int * Lambda.Type](usable, indexed)
     case found
         D.Some((i, _)) =>
-            return i
+            return D.Some(i)
         D.None =>
-            return k
+            return D.None
 where
     define usable(entry : Int * Lambda.Type) : Bool !{} =
         let (i, x) = entry
         let same <- Lambda.Type.eq(x, a)
         return same && i >= k
 
-define reorder(t : Lambda.Term, found : D.List[Lambda.Type], wanted : D.List[Lambda.Type]) : Lambda.Term !{} =
+#! The term with its variables moved from the order of `found` to that of `wanted`, or None
+#! when `found` has no unused hypothesis of the type at some position of `wanted`.
+define reorder(t : Lambda.Term, found : D.List[Lambda.Type], wanted : D.List[Lambda.Type]) : D.Option[Lambda.Term] !{} =
     let count <- D.length[Lambda.Type](wanted)
     let numbers <- D.range(0, count)
     let indexed <- D.zip[Int, Lambda.Type](numbers, wanted)
-    let (u, _) <- D.fold_left[Int * Lambda.Type, Lambda.Term * D.List[Lambda.Type]](place, (t, found), indexed)
-    return u
+    let placed <- D.fold_left[Int * Lambda.Type, D.Option[Lambda.Term * D.List[Lambda.Type]]](place, D.Some((t, found)), indexed)
+    case placed
+        D.Some((u, _)) =>
+            return D.Some(u)
+        D.None =>
+            return D.None
 where
-    define place(acc : Lambda.Term * D.List[Lambda.Type], entry : Int * Lambda.Type) : Lambda.Term * D.List[Lambda.Type] !{} =
-        let (term, order) = acc
-        let (k, a) = entry
-        let p <- position(order, a, k)
-        if p > k then
-            let moved <- move_down(term, p, k)
-            let front <- D.take[Lambda.Type](k, order)
-            let after <- D.drop[Lambda.Type](k, order)
-            let middle <- D.take[Lambda.Type](p - k, after)
-            let back <- D.drop[Lambda.Type](p + 1, order)
-            let rest <- D.append[Lambda.Type](D.Cons(a, middle), back)
-            let all <- D.append[Lambda.Type](front, rest)
-            return (moved, all)
-        else
-            return (term, order)
+    define place(acc : D.Option[Lambda.Term * D.List[Lambda.Type]], entry : Int * Lambda.Type) : D.Option[Lambda.Term * D.List[Lambda.Type]] !{} =
+        case acc
+            D.None =>
+                return D.None
+            D.Some((term, order)) =>
+                let (k, a) = entry
+                let at <- position(order, a, k)
+                case at
+                    D.None =>
+                        return D.None
+                    D.Some(p) =>
+                        if p > k then
+                            let moved <- move_down(term, p, k)
+                            let front <- D.take[Lambda.Type](k, order)
+                            let after <- D.drop[Lambda.Type](k, order)
+                            let middle <- D.take[Lambda.Type](p - k, after)
+                            let back <- D.drop[Lambda.Type](p + 1, order)
+                            let rest <- D.append[Lambda.Type](D.Cons(a, middle), back)
+                            let all <- D.append[Lambda.Type](front, rest)
+                            return D.Some((moved, all))
+                        else
+                            return D.Some((term, order))
 
 #! Search for a Church term of type `goal` in `ctx`, innermost first.
 export define inhabit(ctx : D.List[Lambda.Type], goal : Lambda.Type) : Search !{} =
@@ -506,7 +552,11 @@ export define inhabit(ctx : D.List[Lambda.Type], goal : Lambda.Type) : Search !{
                 Proof(t, s) =>
                     let order <- leaves(s)
                     let u <- reorder(t, order, ctx)
-                    return Found(u)
+                    case u
+                        D.Some(v) =>
+                            return Found(v)
+                        D.None =>
+                            return Unread("reorder")
                 Asked =>
                     return Unread("question")
                 Unread(why) =>
@@ -516,11 +566,11 @@ export define inhabit(ctx : D.List[Lambda.Type], goal : Lambda.Type) : Search !{
         G4ip.WitnessResult.Incomplete(why) =>
             return Incomplete(why)
         G4ip.WitnessResult.Invalid_query(why) =>
-            return Unread(why)
+            return RefusedQuery(why)
         G4ip.WitnessResult.Valid =>
-            return Unread("valid")
+            return Unread("search answered with a check result")
         G4ip.WitnessResult.Invalid_certificate(_, _) =>
-            return Unread("certificate")
+            return Unread("search answered with a check result")
 ```
 
 ## Tests
@@ -605,4 +655,26 @@ test "every left rule and law gives a term of its sequent" =
     expect checked(D.Cons(Arrow(x, a), D.Cons(x, D.Nil)), a)
     expect checked(D.Nil, Unit)
     expect inhabit(D.Nil, Arrow(a, a)) == Found(Lam(Given(a), Lambda.Term.var(0)))
+
+# Association in either direction at a node both of whose children are joins, and inside a
+# subtree; a law that does not fit the shape at the path, an unknown direction, and a context
+# with no hypothesis of a wanted type have no result.
+test "association, step directions and reordering give exact results or none" =
+    let a = Hyp(Base("a"))
+    let b = Hyp(Base("b"))
+    let c = Hyp(Base("c"))
+    let d = Hyp(Base("d"))
+    let x = Base("a")
+    let y = Base("b")
+    let four = Join(Join(a, b), Join(c, d))
+    expect associate_at(true, four, Here) == D.Some(Join(a, Join(b, Join(c, d))))
+    expect associate_at(false, four, Here) == D.Some(Join(Join(Join(a, b), c), d))
+    expect associate_at(false, Join(a, Join(b, c)), Down(1, Here)) == D.None
+    expect associate_at(true, Join(d, Join(Join(a, b), c)), Down(1, Here)) == D.Some(Join(d, Join(a, Join(b, c))))
+    expect associate_at(true, Join(a, b), Here) == D.None
+    expect forward_step("forward") == D.Some(true)
+    expect forward_step("backward") == D.Some(false)
+    expect forward_step("sideways") == D.None
+    expect reorder(Lambda.Term.var(0), D.Cons(y, D.Cons(x, D.Nil)), D.Cons(x, D.Cons(y, D.Nil))) == D.Some(Lambda.Term.var(1))
+    expect reorder(Lambda.Term.var(0), D.Cons(x, D.Nil), D.Cons(y, D.Nil)) == D.None
 ```

@@ -70,9 +70,9 @@ The members depend only on one another, so the source checks stage no other work
    and use these commands.
 
    ```sh
-   git tag -a v0.1.0 -m "logics 0.1.0"
+   git tag -a v0.1.0 -m "Logics 0.1.0"
    git push origin v0.1.0
-   gh release create v0.1.0 --verify-tag --title "logics 0.1.0" --notes-file release-notes.md
+   gh release create v0.1.0 --verify-tag --title "Logics 0.1.0" --notes-file release-notes.md
    ```
 
 4. The verified-tag job writes a publication plan, and the publisher then

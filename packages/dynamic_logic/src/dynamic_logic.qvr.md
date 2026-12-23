@@ -9,7 +9,7 @@ This module defines satisfaction of a dynamic judgment in a finite model and pac
 
 The propositional dynamic logic of programs, which has program iteration and tests as program constructors, is a different system from dynamic predicate logic, and this package does not cover it.
 
-The formulas, models and relations are defined in [`dynamic_logic.semantics`](dynamic_logic/semantics.qvr.md), which this module re-exports under the name `dynamic_logic`.
+The formulas, models, and relations are defined in [`dynamic_logic.semantics`](dynamic_logic/semantics.qvr.md), which this module re-exports under the name `dynamic_logic`.
 
 ## Entailment
 
@@ -23,9 +23,9 @@ This is the dynamic entailment of [Groenendijk and Stokhof (1991, Definition 22)
 
 The module `DPL` below exports four families and six operations, all pure. `Formula` is the formula type of `dynamic_logic.semantics`, `Context` is a list of formulas read in order, `Model` is `Structure`, and `Value` is either a `Problem` or a list of pairs of assignments. `same_formula` is syntactic equality.
 
-`value(m, a)` returns the relation that `a` denotes in `m`, listed as pairs of assignments to the variables of `a` alone. A pair appears once for each way of reaching its output, so the list may repeat a pair, as when two nested quantifiers bind the same variable. If `m` does not interpret a predicate of `a` at the arity `a` uses, or lists a tuple for it with an entity outside the domain, `value` returns the corresponding `Problem`, which is `Uninterpreted`, `WrongArity` or `OutsideDomain`.
+`value(m, a)` returns the relation that `a` denotes in `m`, listed as pairs of assignments to the variables of `a` alone. A pair appears once for each way of reaching its output, so the list may repeat a pair, as when two nested quantifiers bind the same variable. If `m` does not interpret a predicate of `a` at the arity `a` uses, or lists a tuple for it with an entity outside the domain, `value` returns the corresponding `Problem`, which is `Uninterpreted`, `WrongArity`, or `OutsideDomain`.
 
-`satisfies(m, premises, conclusion)` returns `L.Satisfied` or `L.Unsatisfied` according to the displayed condition, quantifying over every assignment of entities of `m` to the variables of the whole judgment. It returns `L.NoValue` when `m` does not interpret some predicate of the judgment or lists a tuple with an entity outside its domain. `single`, `weakenings` and `cuts` are the list-context operations of `L.ListContexts`, which the law checkers of `logic` use to form the instances of a structural law.
+`satisfies(m, premises, conclusion)` returns `L.Satisfied` or `L.Unsatisfied` according to the displayed condition, quantifying over every assignment of entities of `m` to the variables of the whole judgment. It returns `L.NoValue` when `m` does not interpret some predicate of the judgment or lists a tuple with an entity outside its domain. `single`, `weakenings`, and `cuts` are the list-context operations of `L.ListContexts`, which the law checkers of `logic` use to form the instances of a structural law.
 
 ```qvr
 import std.data as D

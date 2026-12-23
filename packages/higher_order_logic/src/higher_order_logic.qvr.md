@@ -9,7 +9,7 @@ This module evaluates formulas in finite intensional models. A model has finitel
 
 The vocabulary fixes the constants and their types, and a model fixes their denotations. No definition here depends on the name of a constant, since a model determines which constant denotes negation, or the universal quantifier, by giving it that denotation.
 
-The vocabularies, models and denotations are defined in [`higher_order_logic.denotations`](higher_order_logic/denotations.qvr.md), which this module re-exports under the name `higher_order_logic`.
+The vocabularies, models, and denotations are defined in [`higher_order_logic.denotations`](higher_order_logic/denotations.qvr.md), which this module re-exports under the name `higher_order_logic`.
 
 ```qvr
 import std.data as D
@@ -19,7 +19,7 @@ export import higher_order_logic.denotations as Denotations
 open Denotations
 ```
 
-## Formulas, contexts and models
+## Formulas, contexts, and models
 
 We write $[\![A]\!]_M$ for the set of worlds of a model $M$ at which a formula $A$ is true. The functor `Logic(V)` is higher-order logic over the vocabulary `V`: its formulas are terms of `lambda_calculus`, its contexts are lists of formulas, and its models are the finite models of `higher_order_logic.denotations`. It implements the satisfaction interface of the `logic` package, and all of its operations are pure.
 
@@ -33,7 +33,7 @@ $$
 
 A judgment that contains a formula without a value has no satisfaction status, and `satisfies` returns `L.NoValue` for it. The intersection is computed by a fold over the premises that stops at the first premise without a value.
 
-`same_formula`, which `TermEquality` also exports, is the syntactic equality of `lambda_calculus` terms. Two formulas are equal when they differ at most in the names of bound variables, so a term with an annotated binder is distinct from the same term without the annotation, and equality does not reduce either side. `single`, `weakenings` and `cuts` are the list-context operations of `L.ListContexts`, which the law checkers of `logic` use.
+`same_formula`, which `TermEquality` also exports, is the syntactic equality of `lambda_calculus` terms. Two formulas are equal when they differ at most in the names of bound variables, so a term with an annotated binder is distinct from the same term without the annotation, and equality does not reduce either side. `single`, `weakenings`, and `cuts` are the list-context operations of `L.ListContexts`, which the law checkers of `logic` use.
 
 ```qvr
 family HigherFormula : Type = C.Lambda.Term
@@ -173,11 +173,11 @@ export module Logic(V : Vocabulary)
 
 ## A model of three worlds
 
-The tests use one vocabulary and one model. The vocabulary has the constants `ada`, `bo` and `cy` of type $e$, the predicate `sleep` of type $e \to t$, `not` of type $t \to t$, `and` of type $t \to t \to t$ and `every` of type $(e \to t) \to t$. It also declares `rain` of type $t$ and `vacuous` of type $(t \to t) \to t$, which only the tests of ill-fitting denotations use.
+The tests use one vocabulary and one model. The vocabulary has the constants `ada`, `bo`, and `cy` of type $e$, the predicate `sleep` of type $e \to t$, `not` of type $t \to t$, `and` of type $t \to t \to t$, and `every` of type $(e \to t) \to t$. It also declares `rain` of type $t$ and `vacuous` of type $(t \to t) \to t$, which only the tests of ill-fitting denotations use.
 
 The model has three worlds and two entities. Ada sleeps in the first and third worlds and Bo in the second, so `sleep ada` has the value $[1, 0, 1]$, and the model does not interpret `cy`. The tests check the following observations about this model.
 
-1. The values of `sleep ada`, of the redex $(\lambda x.\, \mathit{sleep}\, x)\, \mathit{ada}$, and of four formulas built with `not`, `and` and `every` are the lists computed by hand from the model. The redex test covers one instance of invariance under beta reduction.
+1. The values of `sleep ada`, of the redex $(\lambda x.\, \mathit{sleep}\, x)\, \mathit{ada}$, and of four formulas built with `not`, `and`, and `every` are the lists computed by hand from the model. The redex test covers one instance of invariance under beta reduction.
 2. Six formulas have no value, each for a different reason. Among them, typing refuses `sleep sleep` and the self-application $(\lambda x.\, x\, x)\, (\lambda x.\, x\, x)$, which has no normal form, before evaluation begins.
 3. Nine variants of the model give a constant a denotation that does not fit its declared type, and in each the formula that uses the constant has the value `Mistyped`. The variants include a closure whose evaluation would not terminate and a quantifier at the type $(t \to t) \to t$.
 4. Over the class that contains only this model, `sleep ada` entails itself and does not entail `sleep bo`. The third judgment, from the conjunction of `sleep ada` and `sleep bo` to `sleep bo`, holds in this model because the conjunction is true at no world, and so it does not test conjunction elimination. A further test thus uses premises that are true at some world. The conjunction of `sleep ada` and `not (sleep bo)` is true at the first and third worlds, and it entails `sleep ada` and does not entail `sleep bo`. The conjunction of `not (every sleep)` and `sleep ada` is true exactly where Ada sleeps, since its first conjunct is true at every world, and it entails `sleep ada`.

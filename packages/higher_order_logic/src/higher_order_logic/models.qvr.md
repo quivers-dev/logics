@@ -14,7 +14,7 @@ A model `Finite(n, k, entries)` has $n$ worlds, numbered $0, \dots, n - 1$, a do
 - `Entity(e)` is an entity, which must satisfy $0 \le e < k$.
 - `Proposition(xs)` is a proposition, given as the list of its truth values at the $n$ worlds.
 - `Graph(rows)` is a function on entities, given by its graph, which lists its value at each entity in its domain.
-- `Negate` is negation, `Connect(c)` is a binary connective (conjunction, disjunction or implication), `Connected(c, xs)` is a binary connective applied to its first argument, and `Quantify(q)` is a quantifier (universal or existential) over the entities.
+- `Negate` is negation, `Connect(c)` is a binary connective (conjunction, disjunction, or implication), `Connected(c, xs)` is a binary connective applied to its first argument, and `Quantify(q)` is a quantifier (universal or existential) over the entities.
 - `Couple(x, y)` is a pair, `Point` is the unit, and `Closure(env, body)` is the closure of a lambda term over the denotations of its free variables. Closures arise only in evaluation, and a model may not give one to a constant.
 
 We write $[\![p]\!]_w$ for the truth value of a proposition $p$ at a world $w$, with $1$ for truth and $0$ for falsity. The operations act world by world:
@@ -24,7 +24,7 @@ $$
 [\![\forall f]\!]_w = \min_{e < k} [\![f(e)]\!]_w,
 $$
 
-and likewise for disjunction, implication and the existential quantifier, with material implication and with $\max$ in place of $\min$ for disjunction and the existential. The quantifiers range over entities only, so a model cannot give a constant the meaning of quantification over propositions or functions. With no entities, the universal quantifier returns the proposition that is true at every world and the existential the one that is true at none.
+and likewise for disjunction, implication, and the existential quantifier, with material implication and with $\max$ in place of $\min$ for disjunction and the existential. The quantifiers range over entities only, so a model cannot give a constant the meaning of quantification over propositions or functions. With no entities, the universal quantifier returns the proposition that is true at every world and the existential the one that is true at none.
 
 `Problem` lists the reasons for which a term has no denotation or a formula no value. `IllTyped` wraps a typing problem of `lambda_calculus`, and the remaining constructors each record one mismatch between a denotation and the use made of it.
 

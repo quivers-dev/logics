@@ -3,7 +3,7 @@ title: Classical sequents
 description: Proofs and refutations of classical propositional sequents in the calculus G3c, with certificates.
 ---
 
-A client that needs a proof of a classical entailment, and not only the absence of a countervaluation, needs a calculus whose proof search terminates. This module states the sequent calculus G3c for the formulas of [`classical_logic.propositional`](propositional.qvr.md) as a deduction. In G3c every rule is invertible and every premise has fewer connectives than its conclusion, so the search for a proof of a sequent terminates with a proof or with a refutation, and no budget of valuations is needed to decide a sequent ([Troelstra and Schwichtenberg, 2000](https://doi.org/10.1017/CBO9781139168717)).
+A client that needs a proof of a classical entailment, and not only the absence of a countervaluation, needs a calculus whose proof search terminates. This module states the sequent calculus G3c of [Troelstra and Schwichtenberg (2000, Section 3.5)](https://doi.org/10.1017/CBO9781139168717) for the formulas of [`classical_logic.propositional`](propositional.qvr.md) as a deduction. It gives negation and `Top` primitive rules, where the book defines them from implication and `Bottom`. In G3c every rule is invertible and every premise has fewer connectives than its conclusion, so the search for a proof of a sequent terminates with a proof or with a refutation, and no budget of valuations is needed to decide a sequent ([Troelstra and Schwichtenberg, 2000](https://doi.org/10.1017/CBO9781139168717)).
 
 ## Sequents as items
 

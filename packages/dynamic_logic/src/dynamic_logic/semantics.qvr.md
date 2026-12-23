@@ -3,7 +3,7 @@ title: "Formulas and relations between assignments"
 description: "The formulas and finite models of dynamic predicate logic, the relation between assignments each formula denotes, and the processing of a sequence of premises."
 ---
 
-A formula of dynamic predicate logic relates an input assignment to the output assignments that it can produce. This module defines the formulas and models used by [`dynamic_logic`](../dynamic_logic.qvr.md) and computes, for a formula and an input, the list of outputs to which the formula relates that input. The semantics is that of [Groenendijk and Stokhof (1991)](https://doi.org/10.1007/BF00628304), restricted to finite domains.
+A formula of dynamic predicate logic relates an input assignment to the output assignments that it can produce. This module defines the formulas and models used by [`dynamic_logic`](../dynamic_logic.qvr.md) and computes, for a formula and an input, the list of outputs to which the formula relates that input. The semantics is that of [Groenendijk and Stokhof (1991)](https://doi.org/10.1007/BF00628304), restricted to finite domains and to the fragment without individual constants and identity.
 
 ## Formulas and models
 
@@ -13,7 +13,7 @@ $$
 A, B ::= P(x_1, \dots, x_n) \mid \neg A \mid A \wedge B \mid A \vee B \mid A \rightarrow B \mid \exists x\, A \mid \forall x\, A.
 $$
 
-A model `Domain(n, preds)` has the domain $\{0, \dots, n - 1\}$ and lists, for each predicate it interprets, the tuples of entities of which the predicate holds. Write $I(P)$ for the set of tuples listed for $P$. A formula that contains a predicate the model does not list, or a listed predicate one of whose tuples differs in length from the argument list, has no value in the model, and `Problem` records which of the two cases arose.
+A model `Domain(n, preds)` has the domain $\{0, \dots, n - 1\}$ and lists, for each predicate it interprets, the tuples of entities of which the predicate holds. We write $I(P)$ for the set of tuples listed for $P$. A formula that contains a predicate the model does not list, or a listed predicate one of whose tuples differs in length from the argument list, has no value in the model, and the constructors `Uninterpreted` and `WrongArity` of `Problem` record which of the two cases arose.
 
 The formulas are the syntax `Dynamic`, in which an argument list is a term of the sort `Vars`, built from `NoVars` and `More`, and `names` lists its variables in order. An assignment `Assigned(entries)` is a list of pairs of a variable and an entity. Lookup reads the first entry for a variable, and the operations below keep at most one entry for each variable.
 
@@ -74,7 +74,7 @@ export family Problem : Type deriving (Eq, Show)
     constructor Unassigned : String -> Problem
 ```
 
-`formula_eq(a, b)` is syntactic equality of formulas: it returns true when the two formulas have the same constructors, predicate names, argument lists and bound variable names in the same positions, so it distinguishes formulas that differ only in the name of a bound variable. It is the structural equality of the syntax `Dynamic`.
+`formula_eq(a, b)` is syntactic equality of formulas: it returns true when the two formulas have the same constructors, predicate names, argument lists, and bound variable names in the same positions, so it distinguishes formulas that differ only in the name of a bound variable. It is the structural equality of the syntax `Dynamic`.
 
 ```qvr
 #! Syntactic equality of formulas.
@@ -150,7 +150,7 @@ where
 
 ## Relations between assignments
 
-Write $g[x]h$ when $h$ differs from $g$ at most in the value of $x$. The relation $[\![A]\!]$ that a formula denotes is
+We write $g[x]h$ when $h$ differs from $g$ at most in the value of $x$. The relation $[\![A]\!]$ that a formula denotes is
 defined by recursion on $A$:
 
 $$
@@ -165,11 +165,13 @@ $$
 \end{aligned}
 $$
 
-where $;$ is relational composition. Conjunction and the existential quantifier pass on their outputs. The other five forms are *tests* in the terminology of Groenendijk and Stokhof (1991): they relate an input only to itself.
+where $;$ is relational composition. Conjunction and the existential quantifier pass on their outputs. The other five forms are *tests* in the terminology of [Groenendijk and Stokhof (1991)](https://doi.org/10.1007/BF00628304): they relate an input only to itself.
 
-`outputs(m, a, g)` returns, inside `D.Ok`, the list of the $h$ with $(g, h) \in [\![A]\!]$. An output appears once for each way of reaching it, so the list may contain repetitions. `continue_all(m, a, inputs)` concatenates the outputs of `a` from each input in order, and `every_continues(m, a, inputs)` is true when `a` has at least one output from every input. The private function `run` computes the relation as the derived fold of the formula, with one clause for each line of the display, using `map`, `concat` and `all` from the standard library. The variables and the domain are runtime data of a judgment and a model, and so the relation is computed from a given input and is not declared as a QVR relation over a fixed carrier.
+`outputs(m, a, g)` returns, inside `D.Ok`, the list of the $h$ with $(g, h) \in [\![A]\!]$. An output appears once for each way of reaching it, so the list may contain repetitions. `continue_all(m, a, inputs)` concatenates the outputs of `a` from each input in order, and `every_continues(m, a, inputs)` is true when `a` has at least one output from every input. The private function `run` computes the relation as the derived fold of the formula, with one clause for each line of the display, using `fold_left` and `append` from the standard library. It returns `D.Err` with `Unassigned(x)` or `Uninterpreted(P)` at an atomic formula whose argument the input does not assign or whose predicate the model does not list. The variables and the domain are runtime data of a judgment and a model, and so the relation is computed from a given input and is not declared as a QVR relation over a fixed carrier.
 
-The displayed semantics presupposes three conditions, and the three operations check them before they run. First, `m` must interpret `a`, in the sense that `interpreted(m, a)` is `D.None`. Second, every entity that an input assigns must belong to the domain. Third, an input must assign every variable that `a` reads before binding it. Without these checks, an atomic formula with an unlisted predicate or an unassigned argument would have no outputs, and its negation would thus have one. When a condition fails, each operation returns `D.Err` with the first problem: the problem that `interpreted` reports, `UnknownEntity(x, d)` for an input that assigns the entity $d$ outside the domain to $x$, or `Unassigned(x)`. The existential and universal cases extend an assignment that has no entry for the bound variable.
+The displayed semantics presupposes three conditions, and the three operations check them before they run. First, `m` must interpret `a`, in the sense that `interpreted(m, a)` is `D.None`. Second, every entity that an input assigns must belong to the domain. Third, an input must assign every variable that `a` reads before binding it.
+
+When a condition fails, each operation returns `D.Err` with the first problem: the problem that `interpreted` reports, `UnknownEntity(x, d)` for an input that assigns the entity $d$ outside the domain to $x$, or `Unassigned(x)`. Since `run` returns the problem of such an atomic formula, a negation above it returns that problem and not an output. The existential and universal cases extend an assignment that has no entry for the bound variable.
 
 ```qvr
 define get(entries : D.List[String * Int], x : String) : D.Option[Int] !{} =
@@ -571,7 +573,7 @@ where
         return Assigned(changed)
 ```
 
-## Variables, assignments and sequences
+## Variables, assignments, and sequences
 
 A judgment is evaluated over every assignment to its variables. The following definitions list those variables and assignments and process a sequence of premises.
 
@@ -673,11 +675,17 @@ The tests use a model over $\{0, 1\}$ in which $P$ holds of $0$ only. The first 
 
 The second test checks three counts. From the empty assignment, $\exists x\, Px$ resets $x$ to each entity and keeps the one output in which $x$ is $0$. The sequence $\exists x\, Px ; Px$ passes that output to $Px$ and so also has one output. And `all_assignments` returns four assignments for two variables over a domain of two entities.
 
-The third, fourth and fifth tests check the problems that the operations report. In the third test, $\neg R(x)$ from the empty assignment gives `Uninterpreted("R")`, since the model does not list $R$. In the fourth, $\neg Px$, $Px \rightarrow \exists x\, Px$ and the sequence $Px ; \exists x\, Px$ give `Unassigned("x")` from the empty assignment, as does `continue_all` of $\neg Px$ when the second of two inputs is empty. In contrast, $\exists x\, Px \wedge Px$ and $\exists x\, Px \rightarrow Px$ have one output each, since the quantifier binds $x$ before $Px$ reads it, and $\forall x\, Px$ from the empty input is `Ok(false)`. In the fifth test, a model that lists the tuple $(5)$ for $P$ over a domain of two entities gives `OutsideDomain("P", 5)` from both `interpreted` and `outputs`, and an input that assigns $2$ to $x$ gives `UnknownEntity("x", 2)`.
+Three tests check the problems that the exported operations report. In the test of an unlisted predicate, $\neg R(x)$ from the empty assignment gives `Uninterpreted("R")`, since the model does not list $R$. In the test of unassigned variables, $\neg Px$, $Px \rightarrow \exists x\, Px$, and the sequence $Px ; \exists x\, Px$ give `Unassigned("x")` from the empty assignment, as does `continue_all` of $\neg Px$ when the second of two inputs is empty. In contrast, $\exists x\, Px \wedge Px$ and $\exists x\, Px \rightarrow Px$ have one output each, since the quantifier binds $x$ before $Px$ reads it, and $\forall x\, Px$ from the empty input is `Ok(false)`.
 
-The third, fourth and fifth tests check the problems that the operations report. In the third test, $\neg R(x)$ from the empty assignment gives `Uninterpreted("R")`, since the model does not list $R$. In the fourth, $\neg Px$, $Px \rightarrow \exists x\, Px$ and the sequence $Px ; \exists x\, Px$ give `Unassigned("x")` from the empty assignment, as does `continue_all` of $\neg Px$ when the second of two inputs is empty. In contrast, $\exists x\, Px \wedge Px$ and $\exists x\, Px \rightarrow Px$ have one output each, since the quantifier binds $x$ before $Px$ reads it, and $\forall x\, Px$ from the empty input is `Ok(false)`. In the fifth test, a model that lists the tuple $(5)$ for $P$ over a domain of two entities gives `OutsideDomain("P", 5)` from both `interpreted` and `outputs`, and an input that assigns $2$ to $x$ gives `UnknownEntity("x", 2)`.
+In the test of entities outside the domain, a model that lists the tuple $(5)$ for $P$ over a domain of two entities gives `OutsideDomain("P", 5)` from both `interpreted` and `outputs`, and an input that assigns $2$ to $x$ gives `UnknownEntity("x", 2)`.
 
-The sixth test checks two clauses at their second argument. $\exists x\, Px \rightarrow \neg Px$ has no output from the empty assignment, since $\neg Px$ fails at the one output of the antecedent, which assigns $0$ to $x$. And `interpreted` reports `Uninterpreted("R")` for $Px \wedge R(x)$, the problem of its right conjunct.
+A further test calls the private relation `run` without the checks of the exported operations. It expects `Unassigned("x")` for $Px$ and for $\neg Px$ from the empty assignment, and `Uninterpreted("Q")` for $Qx$ alone, under an existential quantifier after $Px$, as the right disjunct of $Px \vee Qx$, and as the consequent of $\exists x\, Px \rightarrow Qx$.
+
+The next test checks two clauses at their second argument. $\exists x\, Px \rightarrow \neg Px$ has no output from the empty assignment, since $\neg Px$ fails at the one output of the antecedent, which assigns $0$ to $x$. And `interpreted` reports `Uninterpreted("R")` for $Px \wedge R(x)$, the problem of its right conjunct.
+
+The test of disjunction checks three observations. From an input that assigns $1$ to $x$, $Px \vee \neg Px$ has one output and $Px \vee Px$ has none, so the right disjunct alone can continue. The conjunction $(\exists x\, Px \vee Px) \wedge \neg Px$ has one output from that input, since a disjunction passes its input on unchanged and the reset of $x$ inside it does not reach the negation. And from the empty assignment, $Px \vee \exists x\, Px$, $\exists x\, Px \vee Px$, and $(\exists x\, Px \vee \exists x\, Px) \wedge Px$ each give `Unassigned("x")`, since neither disjunct binds a variable for the other or for what follows the disjunction.
+
+The two properties range over the 16 pairs of extensions of $P$ and $Q$ over $\{0, 1\}$, and they compare two formulas by the values of $x$ and $y$ in their outputs from every input. The first states the donkey equivalence, that $\exists x\, Px \rightarrow Qx$ and $\forall x\, (Px \rightarrow Qx)$ denote the same relation. The second states that $\exists x\, Px \wedge Qx$ and $\exists x\, (Px \wedge Qx)$ do. The last test checks two inequivalences in the model where $P$ holds of $0$ only and $Q$ of $1$ only: $\exists x\, Px \wedge Qx$ differs from $Qx \wedge \exists x\, Px$, and $\neg\neg\exists x\, Px$ differs from $\exists x\, Px$.
 
 ```qvr
 define one_place() : Structure !{} =

@@ -83,7 +83,7 @@ $$
 
 with $a$ and $b$ ranging over the three values, and a unary operation lifts in the same way. Since $a \circ b = 1$ implies $a \circ b \neq \tfrac12$, the result again satisfies $t \subseteq d$.
 
-`classes[n](x)` returns the three sets $x_0$, $x_{1/2}$ and $x_1$, in that order. `lift_unary[n](op, x)` and `lift_binary[n](op, x, y)` implement the displayed equations. The lifting calls the operation once at each value, or once at each of the nine pairs of values, and needs no table of its own. Thus `lift_unary` and `lift_binary` accept any pure operation on the Kleene values, including one that belongs to no algebra of the package.
+`classes[n](x)` returns the three sets $x_0$, $x_{1/2}$, and $x_1$, in that order. `lift_unary[n](op, x)` and `lift_binary[n](op, x, y)` implement the displayed equations. The lifting calls the operation once at each value, or once at each of the nine pairs of values, and needs no table of its own. Thus `lift_unary` and `lift_binary` accept any pure operation on the Kleene values, including one that belongs to no algebra of the package.
 
 ```qvr
 #! The worlds where `x` is false, undefined, and true.
@@ -149,7 +149,7 @@ where
 
 ## Connectives
 
-The functor `Propositions(V)` lifts the operations of an algebra $V$ on the Kleene values. `negate`, `conjunct` and `disjunct` are the lifted `neg`, `conj` and `disj`. `imply` is the material conditional $x \to y = \neg x \vee y$, since `TruthValues` has no operation for the conditional. `Strong` is the functor applied to the strong Kleene operations and `Weak` is the functor applied to the weak ones.
+The functor `Propositions(V)` lifts the operations of an algebra $V$ on the Kleene values. `negate`, `conjunct`, and `disjunct` are the lifted `neg`, `conj`, and `disj`. `imply` is the material conditional $x \to y = \neg x \vee y$, since `TruthValues` has no operation for the conditional. `Strong` is the functor applied to the strong Kleene operations and `Weak` is the functor applied to the weak ones.
 
 Under both algebras, a conjunction is true exactly where both conjuncts are, $t_{x \wedge y} = t_x \cap t_y$. The two differ in where the conjunction is defined. Under the strong operations it is defined wherever both conjuncts are defined or either is false,
 
@@ -165,7 +165,7 @@ $$
 [\![A]\!]_m(w) = [\![A]\!]_{m(w)},
 $$
 
-where the right side is the `value` of `Mixed` over the same algebra. A model over $n$ worlds thus determines $n$ valuations, for K3, LP, ST and TS when it is read with `Strong`, and for Bochvar's logic when it is read with `Weak`. The package does not prove the displayed equation. The tests in the next section check it for five formulas in one model over nine worlds.
+where the right side is the `value` of `Mixed` over the same algebra. A model over $n$ worlds thus determines $n$ valuations, for K3, LP, ST, and TS when it is read with `Strong`, and for Bochvar's logic when it is read with `Weak`. The package does not prove the displayed equation. The tests in the next section check it for five formulas in one model over nine worlds.
 
 ```qvr
 #! Partial propositions for finitely many atoms, and the value of every other
@@ -235,7 +235,7 @@ export module Weak = Propositions(M.WeakKleene)
 
 Nine worlds suffice to compare a lifted binary operation with the operation it lifts. With $x$ and $y$ as defined below, the pair $(x(w), y(w))$ runs through all nine pairs of values as $w$ runs through the worlds, and so agreement at every world is agreement on the whole table. The tests make four kinds of comparison, each under both the strong and the weak algebra.
 
-1. At each world, the lifted negation, conjunction, disjunction and conditional of $x$ and $y$ have the values that `neg`, `conj` and `disj` of the algebra give at that world.
+1. At each world, the lifted negation, conjunction, disjunction, and conditional of $x$ and $y$ have the values that `neg`, `conj`, and `disj` of the algebra give at that world.
 2. At each world, the denotations of five formulas in a model that assigns $x$ to $p$ and $y$ to $q$ equal their values under `Mixed` in the valuation of that world. One of the five formulas contains an atom that the model does not list and the constant for the undefined value.
 3. Each Kleene value is recovered by `decode` from its encoding, and the encoding has truth only with definedness. Conversely, encoding the value decoded from any of the four pairs of Booleans gives the normalization of that pair, and `normalize` identifies the two encodings of an undefined world.
 4. The lifted disjunction of $x$ and $y$ equals the De Morgan dual of their lifted conjunction.

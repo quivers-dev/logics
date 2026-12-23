@@ -1,13 +1,13 @@
 ---
-title: "Truth-value algebras, standards and mixed consequence"
-description: "Signatures for finite value sets, truth-value algebras and standards, the propositional language over a value set, and the functor that builds a mixed consequence relation from them."
+title: "Truth-value algebras, standards, and mixed consequence"
+description: "Signatures for finite value sets, truth-value algebras, and standards, the propositional language over a value set, and the functor that builds a mixed consequence relation from them."
 ---
 
 A many-valued propositional logic is fixed by a value set, an algebra that interprets the connectives, and a standard each for premises and conclusions, which can vary independently. This module defines these parts, from which [`many_valued_logic`](../many_valued_logic.qvr.md) builds its logics, together with the formulas over a value set and the functor `Mixed` that combines them into a consequence relation.
 
 ## Values and algebras
 
-Three signatures state what a client supplies. `ValueSet` gives a finite set of truth values as a list, with an equality on them. `TruthValues` gives the operations `neg`, `conj` and `disj` that interpret negation, conjunction and disjunction. `Standard` gives a predicate `designated` that picks out the values a premise or a conclusion must take.
+Three signatures state what a client supplies. `ValueSet` gives a finite set of truth values as a list, with an equality on them. `TruthValues` gives the operations `neg`, `conj`, and `disj` that interpret negation, conjunction, and disjunction. `Standard` gives a predicate `designated` that picks out the values a premise or a conclusion must take.
 
 `DeMorganValues` adds to `TruthValues` the constants `bottom` and `top` and eight laws of a bounded [De Morgan algebra](https://ncatlab.org/nlab/show/De+Morgan+algebra):
 
@@ -221,7 +221,7 @@ export module Propositional(V : ValueSet)
 
 ## Mixed consequence
 
-We fix an algebra, a premise standard $P$ and a conclusion standard $C$, and we write $[\![A]\!]_M$ for the value of a formula $A$ in a valuation $M$, computed by recursion on $A$ with the operations of the algebra. A valuation $M$ satisfies $\Gamma \vdash A$ when, if every premise takes a value in $P$, the conclusion takes a value in $C$:
+We fix an algebra, a premise standard $P$, and a conclusion standard $C$, and we write $[\![A]\!]_M$ for the value of a formula $A$ in a valuation $M$, computed by recursion on $A$ with the operations of the algebra. A valuation $M$ satisfies $\Gamma \vdash A$ when, if every premise takes a value in $P$, the conclusion takes a value in $C$:
 
 $$
 M \vDash \Gamma \vdash A \iff \bigl(\forall B \in \Gamma.\ [\![B]\!]_M \in P\bigr) \Rightarrow [\![A]\!]_M \in C,
@@ -229,12 +229,12 @@ $$
 
 and $\Gamma \vdash A$ holds when every valuation of its atoms satisfies it.
 
-The functor `Mixed(S, V, Premise, Conclusion)` takes a value set, an algebra and two standards, all over the same family of values, and implements the entailment and satisfaction interfaces of `logic`. It requires only `TruthValues` of the algebra, so the consequence relation is defined whether or not the algebra satisfies the laws of `DeMorganValues`. Its operations are pure and have the following contracts.
+The functor `Mixed(S, V, Premise, Conclusion)` takes a value set, an algebra, and two standards, all over the same family of values, and implements the entailment and satisfaction interfaces of `logic`. It requires only `TruthValues` of the algebra, so the consequence relation is defined whether or not the algebra satisfies the laws of `DeMorganValues`. Its operations are pure and have the following contracts.
 
 - `value(m, a)` is $[\![a]\!]_m$. Every formula has a value in every valuation.
 - `satisfies(m, premises, conclusion)` returns `L.Satisfied` or `L.Unsatisfied` according to the displayed condition, and never `L.NoValue`.
 - `entails(premises, conclusion)` is true when every valuation of the atoms of the judgment satisfies it. The verdict is a Boolean, decided by the truth table, so it either holds or is refuted, and `holds` and `refuted` read it accordingly. Over a value set with no values, there are no valuations and `entails` is true of every judgment.
-- `single`, `weakenings` and `cuts` are the list-context operations of `L.ListContexts`, and contexts are lists of formulas.
+- `single`, `weakenings`, and `cuts` are the list-context operations of `L.ListContexts`, and contexts are lists of formulas.
 
 The checks over premises and over valuations use `all` from the standard library, which stops at the first failure.
 

@@ -3,13 +3,13 @@ title: "Lattice laws of the Kleene tables"
 description: "Checks the equations shared by strong and weak Kleene operations and the additional lattice and order laws of the strong tables."
 ---
 
-The weak Kleene tables satisfy some of the equations of the [strong Kleene tables](kleene.qvr.md) and fail others. Both conjunction and disjunction remain associative, commutative and idempotent, and negation remains an involution that interchanges the two operations. But the weak tables fail absorption. Thus the first two theories below can be interpreted on either set of tables, and the lattice theory only on the strong tables.
+The weak Kleene tables satisfy some of the equations of the [strong Kleene tables](kleene.qvr.md) and fail others. Both conjunction and disjunction remain associative, commutative, and idempotent, and negation remains an involution that interchanges the two operations. But the weak tables fail absorption. Thus the first two theories below can be interpreted on either set of tables, and the lattice theory only on the strong tables.
 
 The module states each set of equations as a QVR theory and each interpretation as a model. A model declaration asserts that its operations satisfy every equation of its theory. Over the three Kleene values, the strict loader `quivers.dsl.load` checks each equation at every assignment of values to its variables, and the host checks of the package load this module with it. The command-line runner does not perform this check, and so `qvr test` alone does not establish the equations for a model.
 
 ## Equations common to the strong and weak tables
 
-`Bisemilattice` has two operations, each associative, commutative and idempotent, with no law that relates them. `Involutive` adds a unary operation that is its own inverse and satisfies both De Morgan laws. The model `Weak` interprets `Involutive` by the weak Kleene operations.
+`Bisemilattice` has two operations, each associative, commutative, and idempotent, with no law that relates them. `Involutive` adds a unary operation that is its own inverse and satisfies both De Morgan laws. The model `Weak` interprets `Involutive` by the weak Kleene operations.
 
 ```qvr
 import many_valued_logic as M
@@ -47,7 +47,7 @@ model Weak of Involutive
 
 ## Absorption and the order
 
-Absorption identifies the orders given by the two semilattices: in a lattice, $x \leq y$ can equivalently be written $x \wedge y = x$ or $x \vee y = y$. `Lattice` adds the two absorption laws to `Bisemilattice`. `DeMorgan` combines `Lattice` and `Involutive` over their common part and adds a least element, a greatest element and distributivity, which gives a bounded De Morgan algebra. A Kleene algebra, in the lattice-theoretic sense of the term, is a De Morgan algebra that also satisfies
+Absorption identifies the orders given by the two semilattices: in a lattice, $x \leq y$ can equivalently be written $x \wedge y = x$ or $x \vee y = y$. `Lattice` adds the two absorption laws to `Bisemilattice`. `DeMorgan` combines `Lattice` and `Involutive` over their common part and adds a least element, a greatest element, and distributivity, which gives a bounded De Morgan algebra. A Kleene algebra, in the lattice-theoretic sense of the term, is a De Morgan algebra that also satisfies
 
 $$
 x \wedge \neg x \leq y \vee \neg y.

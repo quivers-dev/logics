@@ -3,7 +3,9 @@ title: "The Lambek logics over the sequent calculi"
 description: "NL and L as logics in the sense of the logic package, over the sequent calculi written by hand in substructural_logic.sequents."
 ---
 
-This module presents the nonassociative and the associative Lambek calculus as logics in the sense of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package, over the sequent calculi of [`substructural_logic.sequents`](sequents.qvr.md). `LambekFormulas` implements `Formulas` for the formulas of [`substructural_logic.calculi`](calculi.qvr.md), which this module re-exports, and `Calc` is the module of sequent calculi over this language. A model is a groupoid of [`substructural_logic.lambek_logics`](lambek_logics.qvr.md), where the same logics are stated over the deductions of `calculi`.
+A client that translates the proofs of a Lambek calculus, or the antecedents of its sequents, needs a logic whose proofs and contexts are the certificates and structures of [`substructural_logic.sequents`](sequents.qvr.md), since the translations are written once for every calculus of that module. This module gives the nonassociative calculus $\mathbf{NL}$ and the associative calculus $\mathbf{L}$ over those sequent calculi the form of a logic in the sense of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package. The same logics over the deductions of [`substructural_logic.calculi`](calculi.qvr.md) are in [`substructural_logic.lambek_logics`](lambek_logics.qvr.md).
+
+The block below re-exports the modes, directions, and formulas that [`substructural_logic.calculi`](calculi.qvr.md) defines and the groupoid models that [`substructural_logic.lambek_logics`](lambek_logics.qvr.md) defines. `LambekFormulas` implements the signature `Formulas` of [`substructural_logic`](../substructural_logic.qvr.md) for those formulas, with `view` giving the shape of each formula and `canonical` returning the formula itself. `Calc` is the module of sequent calculi over this language. The private function `item` reads an antecedent of `Calc` as an item of the deduction `NL` of `calculi`, so that the models of `lambek_logics` can evaluate it.
 
 ```qvr
 # The logics of this module read the sequent calculi of substructural_logic.sequents, and their
@@ -100,7 +102,9 @@ define item(x : Calc.Structure) : Calculi.NL.Item !{} =
 
 ## The logics
 
-`Logic(K)` presents the calculus `K.calculus()` as a logic in the sense of the `logic` package. Its contexts are antecedents, its verdict is the result of `Calc.prove`, and its proofs are certificates, which `Calc.check` checks. A verdict holds when search proves the sequent and is refuted when search exhausts the alternatives. Neither is the case for an ill-formed sequent or for one on which search exhausted its contraction budget, which is zero here. A weakening adds a hypothesis in the plain mode, and `value` and `satisfies` evaluate in a groupoid.
+`Logic(K)` presents the calculus `K.calculus()` as a logic in the sense of the `logic` package. Its contexts are antecedents, its verdict is the result of `Calc.prove`, and its proofs are certificates, which `Calc.check` checks. A verdict holds when search proves the sequent and is refuted when search exhausts the alternatives. Neither is the case for an ill-formed sequent or for one on which search exhausted its contraction budget, which is zero here. `witness` returns the certificate of a verdict that holds.
+
+`single` makes a hypothesis, `weakenings` adds a hypothesis in the plain mode, and `cuts` is that of `Calc`. `value` and `satisfies` are those of `NL` in `lambek_logics`, applied to the antecedent as an item, and so they evaluate in a groupoid.
 
 The block below defines the functor and applies it twice. `NL` is the nonassociative Lambek calculus and `Lambek` is the associative one, $\mathbf{L}$.
 
@@ -183,11 +187,13 @@ export module Lambek = Logic(LCalculus)
 
 ## The logics against the laws and the models
 
-The last tests instantiate the law checkers of `logic` at the two logics. A clean report from a checker covers the instances listed in the test and no others.
+The tests apply the law checkers of `logic` to the two logics. A finding of `Holds` from a checker covers the instances listed in the test and no others.
 
-On four sample formulas $\mathbf{NL}$ and $\mathbf{L}$ are reflexive. $\mathbf{NL}$ is not monotone, since $a \vdash a$ holds and its weakening by $b$ is refuted, and it admits the one sampled cut, of $b \vdash (a/b) \backslash a$ into $a/b \circ (a/b) \backslash a \vdash a$. On four judgments, search in each logic agrees with the checker, and what it proves is satisfied in the three sample groupoids. The groupoid $\{0, 1, 2\}$ with $x y = y$ refutes the weakening $a \circ b \vdash a$. A judgment with a modality, an unlisted atom, a table that is too short or a bracket has no value. No verdict of $\mathbf{NL}$ on the four judgments both holds and is refuted.
+The first test checks the structural laws. On four sample formulas, $\mathbf{NL}$ and $\mathbf{L}$ are reflexive. $\mathbf{NL}$ is not monotone, since $a \vdash a$ holds and its weakening by $b$ is refuted, and it admits the one sampled cut, of $b \vdash (a/b) \backslash a$ into $a/b \circ (a/b) \backslash a \vdash a$. The second test runs the search checkers on four judgments. It expects search in each logic to agree with the certificate checker, and it expects each judgment that search proves to be satisfied in the three sample groupoids.
 
-One test of the block concerns the exported traversals of `sequents` and not the models. `positions` lists each subtree of a structure with the frame around it, root first; `weakenings` adds a hypothesis at each position on either side; and `cuts` replaces each occurrence of a formula, erasing the occurrence when the replacement is empty. The test compares each result with the full expected list.
+The next two tests concern the models. The groupoid $\{0, 1, 2\}$ with $x y = y$ refutes the weakening $a \circ b \vdash a$. A judgment with a modality, an unlisted atom, a table that is too short, or a bracket has no value.
+
+The test of the traversals concerns `positions`, `weakenings`, and `cuts` of `Calc`, and it compares each result with the full expected list. `positions` lists each subtree of a structure with the frame around it, root first. `weakenings` adds a hypothesis on the left and on the right of each subtree, and `cuts` replaces each occurrence of a formula, erasing the occurrence when the replacement is empty. The last test expects no verdict of $\mathbf{NL}$ on the four judgments both to hold and to be refuted.
 
 ```qvr
 module NLLaws = L.Laws(NL, NL)

@@ -269,7 +269,7 @@ The test of case analysis and generalization uses disjuncts that differ and a bo
 
 The test of an unpacked hypothesis starts from $\exists x\, p(x)$ and $\forall x\, (p(x) \to q)$. `Unpack` derives $q$ when its body specializes the rule at the fresh parameter and applies it to the opened hypothesis. The checker refuses the body that specializes the rule at the constant $a$, where the opened hypothesis does not match, and the body that returns the opened hypothesis, whose formula mentions the parameter.
 
-The test of the eigenvariable condition has five items. From $\exists x\, p(x)$ and $\exists x\, q(x)$, two nested uses of `Unpack` open two distinct parameters, and the derivation of $\exists x\, (p(x) \wedge q(x))$ is refused at either parameter as the witness, while from $\exists x\, p(x)$ and $\forall x\, q(x)$ the same conclusion is derived. Under `Generalize`, an `Unpack` opens its hypothesis at its own fresh parameter and not at the generalized one, so $\exists x\, p(x) \vdash \forall y\, p(y)$ is refused, and $\exists x\, p(x) \vdash \forall y\, \exists x\, p(x)$ is derived through the same `Unpack` followed by `Pack`.
+Two tests check the eigenvariable condition. In the first, from $\exists x\, p(x)$ and $\exists x\, q(x)$, two nested uses of `Unpack` open two distinct parameters, and the derivation of $\exists x\, (p(x) \wedge q(x))$ is refused at either parameter as the witness, while from $\exists x\, p(x)$ and $\forall x\, q(x)$ the same conclusion is derived. The second compares the conclusions that the checker infers under `Generalize`, where an `Unpack` opens its hypothesis at its own fresh parameter and not at the generalized one: it infers none for $\exists x\, p(x) \vdash \forall y\, p(y)$, and it infers $\forall y\, \exists x\, p(x)$ through the same `Unpack` followed by `Pack`.
 
 ```qvr
 define fails(assumptions : Context, proof : Proof, parameters : Int) : Bool !{} =
@@ -409,26 +409,42 @@ define unpack_uses_hypothesis() : Bool * Bool * Bool !{} =
 # Soundness of the eigenvariable condition. Two Unpacks open two distinct parameters, so the
 # bodies of two existentials are never read at one witness: from ∃x.p(x) and ∃x.q(x) the
 # conjunction ∃x.(p(x) ∧ q(x)) is refused, at either witness, while from ∃x.p(x) and ∀x.q(x) it
-# is derived. An Unpack under a Generalize opens its hypothesis at its own fresh parameter and not
-# at the generalized one: ∃x.p(x) ⊢ ∀y.p(y) is refused, while ∃x.p(x) ⊢ ∀y.∃x.p(x) is derived
-# through the same Unpack.
-define eigenvariables() : Bool * Bool * Bool * Bool * Bool !{} =
+# is derived.
+define two_witnesses() : Bool * Bool * Bool !{} =
     let px <- p(FirstOrder.Term.var(0))
     let qx = Predicate("q", Argument(FirstOrder.Term.var(0), NoArguments))
     let h0 = Hypothesis(0)
     let h1 = Hypothesis(1)
-    let two_witnesses <- list2(Exists(px), Exists(qx))
+    let two <- list2(Exists(px), Exists(qx))
     let one_witness <- list2(Exists(px), Forall(qx))
-    let one <- list1(Exists(px))
-    let at_first <- fails(two_witnesses, [| Unpack($h0, x h. Unpack($h1, y g. Pack(z. Conjoin(Predicate("p", Argument(z, NoArguments)), Predicate("q", Argument(z, NoArguments))), x, Conjunction(h, g)))) |], 0)
-    let at_second <- fails(two_witnesses, [| Unpack($h0, x h. Unpack($h1, y g. Pack(z. Conjoin(Predicate("p", Argument(z, NoArguments)), Predicate("q", Argument(z, NoArguments))), y, Conjunction(h, g)))) |], 0)
+    let at_first <- fails(two, [| Unpack($h0, x h. Unpack($h1, y g. Pack(z. Conjoin(Predicate("p", Argument(z, NoArguments)), Predicate("q", Argument(z, NoArguments))), x, Conjunction(h, g)))) |], 0)
+    let at_second <- fails(two, [| Unpack($h0, x h. Unpack($h1, y g. Pack(z. Conjoin(Predicate("p", Argument(z, NoArguments)), Predicate("q", Argument(z, NoArguments))), y, Conjunction(h, g)))) |], 0)
     let shared <- check(one_witness, [| Unpack($h0, x h. Pack(z. Conjoin(Predicate("p", Argument(z, NoArguments)), Predicate("q", Argument(z, NoArguments))), x, Conjunction(h, Specialize($h1, x)))) |], Exists(Conjoin(px, qx)), 0)
-    let generalized <- fails(one, [| Generalize(y. Unpack($h0, x h. h)) |], 0)
-    let repacked <- check(one, [| Generalize(y. Unpack($h0, x h. Pack(z. Predicate("p", Argument(z, NoArguments)), x, h))) |], Forall(Exists(px)), 0)
-    return (at_first, at_second, shared, generalized, repacked)
+    return (at_first, at_second, shared)
 
-test "the eigenvariable condition refuses two unsound sequents and admits their sound neighbours" =
-    expect eigenvariables() == (true, true, true, true, true)
+# An Unpack under a Generalize opens its hypothesis at its own fresh parameter and not at the
+# generalized one. The first item is the conclusion the checker infers for the Unpack that
+# returns its hypothesis under Generalize, which must be none, since ∃x.p(x) ⊢ ∀y.p(y) is
+# unsound; the second is the conclusion of the same Unpack followed by Pack, ∀y.∃x.p(x).
+define unpack_under_generalize() : D.Option[Formula] * D.Option[Formula] !{} =
+    let px <- p(FirstOrder.Term.var(0))
+    let h0 = Hypothesis(0)
+    let one <- list1(Exists(px))
+    let generalized <- infer(one, [| Generalize(y. Unpack($h0, x h. h)) |], 0)
+    let repacked <- infer(one, [| Generalize(y. Unpack($h0, x h. Pack(z. Predicate("p", Argument(z, NoArguments)), x, h))) |], 0)
+    return (generalized, repacked)
+
+define unpack_under_generalize_expected() : D.Option[Formula] * D.Option[Formula] !{} =
+    let px <- p(FirstOrder.Term.var(0))
+    let refused : D.Option[Formula] = D.None
+    let repacked : D.Option[Formula] = D.Some(Forall(Exists(px)))
+    return (refused, repacked)
+
+test "two unpacked existentials are never read at one witness" =
+    expect two_witnesses() == (true, true, true)
+
+test "an Unpack under a Generalize opens its hypothesis at its own parameter" =
+    expect unpack_under_generalize() == unpack_under_generalize_expected()
 
 test "an unpacked existential's hypothesis is used at its parameter" =
     expect unpack_uses_hypothesis() == (true, true, true)

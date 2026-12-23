@@ -5,7 +5,7 @@ description: "Checks the equations shared by strong and weak Kleene operations a
 
 Some equations of the [strong Kleene tables](kleene.qvr.md) survive the change to the weak tables and some do not. Both conjunction and disjunction remain associative, commutative and idempotent, and negation remains an involution that interchanges the two operations. But the weak tables fail absorption. Thus the first two theories below can be interpreted on either set of tables, and the lattice theory only on the strong tables.
 
-The module states each set of equations as a QVR theory and each interpretation as a model. A model declaration asserts that its operations satisfy every equation of its theory, and over the three Kleene values each equation is checked at every assignment of values to its variables.
+The module states each set of equations as a QVR theory and each interpretation as a model. A model declaration asserts that its operations satisfy every equation of its theory. Over the three Kleene values, the strict loader `quivers.dsl.load` checks each equation at every assignment of values to its variables, and the host checks of the package load this module with it. The command-line runner does not perform this check, and so `qvr test` alone does not establish the equations for a model.
 
 ## What the tables share
 

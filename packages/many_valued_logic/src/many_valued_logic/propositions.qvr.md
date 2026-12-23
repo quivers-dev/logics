@@ -19,7 +19,7 @@ $$
 
 so that each function from $W$ to $\{0, \tfrac12, 1\}$ has exactly one representation, and there are $3^n$ of them. The subsets are stored as Boolean vectors of length $n$.
 
-The type `Partial[n]` does not enforce $t \subseteq d$. The operations below read a world that is outside $d$ as undefined whatever the entry of $t$ at that world, and every partial proposition they return satisfies the condition. `normalize[n](x)` returns $(d, d \wedge t)$, which clears truth outside definedness. Two values of `Partial[n]` denote the same partial proposition exactly when their normalizations are equal, and so `==` is meaningful on normalized values. `normalize[n](x)` returns $(d, d \wedge t)$, which clears truth outside definedness. Two values of `Partial[n]` denote the same partial proposition exactly when their normalizations are equal, and so `==` is meaningful on normalized values.
+The type `Partial[n]` does not enforce $t \subseteq d$. The operations below read a world that is outside $d$ as undefined whatever the entry of $t$ at that world, and every partial proposition they return satisfies the condition. `normalize[n](x)` returns $(d, d \wedge t)$, which clears truth outside definedness. Two values of `Partial[n]` denote the same partial proposition exactly when their normalizations are equal, and so `==` is meaningful on normalized values.
 
 Four exported operations move between values and pairs. `encode` and `decode` translate a Kleene value to its pair of Booleans and back, with `decode(false, true)` returning the undefined value. `value_at[n](x, w)` reads the value of a partial proposition at the world with index `w`, which the caller must keep within $0, \dots, n - 1$. `everywhere[n](v)` is the partial proposition with the value `v` at every world.
 
@@ -237,10 +237,10 @@ Nine worlds suffice to compare a lifted binary operation with the operation it l
 
 1. At each world, the lifted negation, conjunction, disjunction and conditional of $x$ and $y$ have the values that `neg`, `conj` and `disj` of the algebra give at that world.
 2. At each world, the denotations of five formulas in a model that assigns $x$ to $p$ and $y$ to $q$ equal their values under `Mixed` in the valuation of that world. One of the five formulas contains an atom that the model does not list and the constant for the undefined value.
-3. Each Kleene value is recovered by `decode` from its encoding, and the encoding has truth only with definedness. Conversely, encoding the value decoded from any of the four pairs of Booleans gives the normalization of that pair, and `normalize` identifies the two encodings of an undefined world. Conversely, encoding the value decoded from any of the four pairs of Booleans gives the normalization of that pair, and `normalize` identifies the two encodings of an undefined world.
+3. Each Kleene value is recovered by `decode` from its encoding, and the encoding has truth only with definedness. Conversely, encoding the value decoded from any of the four pairs of Booleans gives the normalization of that pair, and `normalize` identifies the two encodings of an undefined world.
 4. The lifted disjunction of $x$ and $y$ equals the De Morgan dual of their lifted conjunction.
 
-The comparisons run over the worlds with `all` from the standard library, and `denotation` proceeds by recursion on the formula.
+The comparisons run over the worlds with `all` from the standard library, and `denotation` is the derived fold of the formula into the lifted operations.
 
 ```qvr
 # Takes the values 0, 0, 0, 1/2, 1/2, 1/2, 1, 1, 1 at the nine worlds.

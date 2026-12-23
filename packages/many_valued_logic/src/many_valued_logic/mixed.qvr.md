@@ -18,9 +18,9 @@ $$
 \end{gathered}
 $$
 
-With involution and the De Morgan law, these equations give the dual laws for disjunction, and so the eight laws axiomatize bounded De Morgan algebras. The theories in [`many_valued_logic.algebra`](algebra.qvr.md) state the same equations for theories and their models.
+With involution and the De Morgan law, these equations give the dual laws for disjunction, and so the eight laws axiomatize bounded De Morgan algebras. The theories in [`many_valued_logic.algebra`](algebra.qvr.md) state the same equations for theories and their models. The signature repeats them, since a signature cannot include the equations of a theory.
 
-Since the values are finite, the strict loader `quivers.dsl.load` checks each law at every assignment of values to its variables when a module is ascribed this signature. It refuses an algebra that violates a law and names the law and the assignment. The command-line runner does not perform this check, and so `qvr test` alone does not establish the laws for an ascribed module.
+Since the values are finite, the strict loader `quivers.dsl.load` checks each law at every assignment of values to its variables when a module is ascribed this signature. It refuses an algebra that violates a law, and it reports the law and the assignment. The command-line runner does not perform this check, and so `qvr test` alone does not establish the laws for an ascribed module.
 
 ```qvr
 import std.data as D

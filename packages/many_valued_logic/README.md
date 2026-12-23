@@ -43,7 +43,9 @@ The [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) pa
 
 Run `qvr ci source --member many_valued_logic` at the workspace root to stage dependencies and check this package. With a lockfile in this package, `qvr test --no-cache src` runs the literate tests and properties. The properties range over the three Kleene values, and so each checks its claim at every assignment.
 
-Run `python -m pytest -q checks` in this package for the host checks. They load every module with the strict loader `quivers.dsl.load`, which checks the equations of an ascribed signature at every assignment of a finite family. The command-line runner does not perform this check. They also check that the loader refuses the weak Kleene operations as an instance of `DeMorganValues`, reporting the failure of absorption at the values false and undefined. They check as well that the loader refuses a three-element table whose conjunction is commutative and absorptive but not associative, and a Python check in the same file verifies independently of QVR that this table satisfies the first four laws and fails associativity. They check as well that the loader refuses a three-element table whose conjunction is commutative and absorptive but not associative, and a Python check in the same file verifies independently of QVR that this table satisfies the first four laws and fails associativity.
+Run `python -m pytest -q checks` in this package for the host checks. They load every module with the strict loader `quivers.dsl.load`, which checks the equations of an ascribed signature at every assignment of a finite family. The command-line runner does not perform this check.
+
+The host checks also require the loader to refuse two algebras. The first is the weak Kleene operations as an instance of `DeMorganValues`, for which the loader reports the failure of absorption at the values false and undefined. The second is a three-element table whose conjunction is commutative and absorptive but not associative, and a Python check in the same file verifies independently of QVR that this table satisfies the first four laws and fails associativity.
 
 ## Versions
 

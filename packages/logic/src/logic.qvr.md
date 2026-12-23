@@ -7,7 +7,7 @@ A program can be written against a logic only once the parts of the logic are fi
 
 The package states each part as a separate signature, so that a logic supplies the parts it has and no others. The signatures assume nothing about the form of premises, about the values of formulas, or about what a verdict is. Reflexivity, monotonicity, and transitivity of entailment thus belong to none of them. They are stated once as checkers that a logic may run on a list of its own judgments, and a checker that finds no counterexample gives evidence about the judgments in that list only.
 
-In separating the parts we follow the general logics of [Meseguer (1989)](https://doi.org/10.1016/S0049-237X(08)70132-0), but we drop his requirement that entailment be reflexive, monotone, and transitive.
+In separating the parts we follow the general logics of [Meseguer (1989)](https://doi.org/10.1016/S0049-237X%2808%2970132-0), but we drop his requirement that entailment be reflexive, monotone, and transitive.
 
 ## The parts
 
@@ -106,7 +106,7 @@ test "the parts combine into checked logics" =
 
 ## Package references
 
-- Meseguer, J. (1989). General logics. In H.-D. Ebbinghaus et al. (Eds.), *Logic Colloquium '87* (Studies in Logic and the Foundations of Mathematics, Vol. 129, pp. 275–329). Elsevier. [doi:10.1016/S0049-237X(08)70132-0](https://doi.org/10.1016/S0049-237X(08)70132-0)
+- Meseguer, J. (1989). General logics. In H.-D. Ebbinghaus et al. (Eds.), *Logic Colloquium '87* (Studies in Logic and the Foundations of Mathematics, Vol. 129, pp. 275–329). Elsevier. [doi:10.1016/S0049-237X(08)70132-0](https://doi.org/10.1016/S0049-237X%2808%2970132-0)
   Cited in [`logic`](logic.qvr.md).
 - Moot, R., & Piazza, M. (2001). Linguistic applications of first order intuitionistic linear logic. *Journal of Logic, Language and Information*, 10(2), 211–232. [doi:10.1023/A:1008399708659](https://doi.org/10.1023/A:1008399708659)
   Cited in [`logic.translation`](logic/translation.qvr.md).

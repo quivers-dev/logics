@@ -46,14 +46,10 @@ Parameters are handled by the same threading. Each hypothesis records the number
 The block below defines the proof terms and the checker, which recurses on the proof. `infer(xs, p, parameters)` returns the conclusion of `p` from the hypotheses `xs`, read under the given number of parameters. It returns `None` if a hypothesis is not scoped at that number, if a rule is misapplied, or if some hypothesis is left unused. `check(xs, p, goal, parameters)` holds when `infer` returns a formula equal to `goal` up to the names of bound variables.
 
 ```qvr
-# The checker and the prover below are hand-written recursions, kept in their old form. Both are
-# stated as deductions in drafts outside the package (a checking deduction over proofs and a
-# sequent deduction with unification), and neither can replace its recursion yet: the closure of a
-# deduction compares items by rendering them and recomputes every round over the whole chart
-# (quivers-dev/quivers#578). The checking deduction needs about n^3 machine steps for a proof
-# pairing n atoms and does not finish the Dutch cluster below in 50,000,000 steps; the sequent
-# deduction grows about fivefold per hypothesis on tensors of atoms and returns Incomplete on the
-# Dutch cluster after 3,675,012 steps at its search limits. Both wait on #578.
+# The checker and the prover below are recursions written by hand, not deductions, because the
+# closure of a deduction compares items by rendering them and recomputes every round over the
+# whole chart, and a checking deduction over these proofs or a sequent deduction with unification
+# over these contexts costs more on the tests below than a page's check can spend.
 import std.data as D
 import logic as L
 import linear_logic as M

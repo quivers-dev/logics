@@ -21,10 +21,8 @@ In the syntax declaration below, a predicate or function symbol is a name with a
 
 ```qvr
 # The natural deductions that linear_logic.first_order checks are a family of that module, not a
-# sort of this syntax with binders for the hypotheses they discharge. The checker over such a sort
-# is a deduction whose fact closure compares items by rendering them and recomputes every round
-# over the whole chart (quivers-dev/quivers#578), which on the contexts of the tests of
-# first_order costs more than a page's check can spend; the sort waits with that checker.
+# sort of this syntax with binders for the hypotheses they discharge, because their checker is a
+# recursion over that family; first_order says why its checker is not a deduction.
 import std.data as D
 
 export syntax Logic

@@ -224,7 +224,7 @@ where
 
 The block below gives the three exported entry points, all with the empty effect row. `infer(assumptions, proof, parameters)` gives the deduction the item `infer(parameters, proof)` and one fact `assumed(Hypothesis(i), a)` for each entry of the list, and it reads the conclusion of the root from the item `answer(A)`. It returns `None` when `parameters` is negative, when an assumption is out of scope for that number of parameters, when the derivation contains `Opened`, or when no rule gives the root a conclusion. `check(assumptions, proof, goal, parameters)` is true exactly when `infer` succeeds with a formula syntactically equal to `goal`. Since bound variables are indices, syntactic equality identifies formulas that differ only in the names of their bound variables.
 
-The module `ClosedProofs` implements the [proof signature](https://github.com/quivers-dev/logics/blob/23fa62b426046d4a0fefb150a1d25ff2b2b5e632/packages/logic/src/logic/judgments.qvr.md) `logic.judgments.Proofs` for judgments without free term parameters, that is with `parameters` fixed at zero.
+The module `ClosedProofs` implements the [proof signature](https://github.com/quivers-dev/logics/blob/main/packages/logic/src/logic/judgments.qvr.md) `logic.judgments.Proofs` for judgments without free term parameters, that is with `parameters` fixed at zero.
 
 Checking is by computation, and the type checker establishes only that the entry points have the stated types. The package does not prove that the rules are sound for evaluation in finite structures, and no test compares the two. The [worked example](../examples/quantified_proofs.qvr.md) tests the scope conditions and the equality rules on accepted and rejected derivations.
 

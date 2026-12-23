@@ -49,7 +49,7 @@ export signature Decided
 
 A verdict can contain a proof, a countermodel or the reason a search stopped. `ClassifiedVerdicts` asks a logic for a single classification of each verdict as `Entailed`, `Refuted` or `Undetermined`, and leaves the evidence in the logic's own verdict type.
 
-`VerdictReaders` takes such a classification and derives `holds` and `refuted` from it, so that the result matches `Verdicts`. Since both predicates read the same classification and a status is exactly one of the three constructors, no verdict read through `VerdictReaders` both holds and is refuted. The [tests](#tests) check this on a classification with three verdicts. The [tests](#tests) check this on a classification with three verdicts.
+`VerdictReaders` takes such a classification and derives `holds` and `refuted` from it, so that the result matches `Verdicts`. Since both predicates read the same classification and a status is exactly one of the three constructors, no verdict read through `VerdictReaders` both holds and is refuted. The [tests](#tests) check this on a classification with three verdicts.
 
 The block below defines the status type, the signature and the functor.
 

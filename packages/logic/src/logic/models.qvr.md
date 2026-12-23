@@ -112,7 +112,7 @@ A logic with search and models can be checked against three further laws.
 - *Soundness*: a judgment whose verdict holds is satisfied in every model given. A model with no value for the judgment makes the instance undecided, unless another model given is a countermodel.
 - *Completeness*: a judgment satisfied in every model given is not refuted. A verdict that neither holds nor is refuted makes the instance undecided, and so does a judgment that has no value in some model given and no countermodel among them, unless its verdict holds.
 
-Soundness and completeness are relative to the list of models that the caller passes, and a finding of `Holds` is evidence about the judgments and models given. With an empty list of models every judgment counts as satisfied, so `soundness` passes and `completeness` fails on the first refuted judgment. The [last tests of this module](#consequence-in-two-models) check both of these cases and the treatment of a judgment without a value. The [last tests of this module](#consequence-in-two-models) check both of these cases and the treatment of a judgment without a value.
+Soundness and completeness are relative to the list of models that the caller passes, and a finding of `Holds` is evidence about the judgments and models given. With an empty list of models every judgment counts as satisfied, so `soundness` passes and `completeness` fails on the first refuted judgment. The [last tests of this module](#consequence-in-two-models) check both of these cases and the treatment of a judgment without a value.
 
 A logic can be sound and incomplete for a class of models. Peirce's law $((a \to b) \to a) \to a$, read as a type of the simply typed lambda calculus, is satisfied in every set model and has no proof. The tests of `lambda_calculus` run `completeness` on that judgment over a list of finite set models and expect it back as the counterexample.
 
@@ -345,9 +345,9 @@ test "no verdict of consequence both holds and is refuted" =
     expect row_verdicts_exclusive()
 ```
 
-The second block tests the three laws of [`SearchLaws`](#search-against-checking-and-against-models) on a search over the same rows. A search result is a `Lookup`: `At(i)` and `Hint(i)` carry the position `i` of the conclusion among the premises as a proof, `Bare` holds without a proof, `Absent` is refuted, and `Unsearched` neither holds nor is refuted. The checker accepts position `i` when the conclusion is the `i`-th premise. Five searches differ in what they return for a conclusion that is among the premises: `Positions` returns its position, `Shifted` returns the position plus one, `Hinting` returns `Hint` in place of `At`, `Unwitnessed` returns `Bare`, and `Credulous` returns `At(0)` for every nonempty context.
+The second block tests the three laws of [`SearchLaws`](#search-against-checking-and-against-models) on a search over the same rows. A search result is a `Lookup`: `At(i)` and `Hint(i)` contain the position `i` of the conclusion among the premises as a proof, `Bare` holds without a proof, `Absent` is refuted, and `Unsearched` neither holds nor is refuted. The checker accepts position `i` when the conclusion is the `i`-th premise. Five searches differ in what they return for a conclusion that is among the premises: `Positions` returns its position, `Shifted` returns the position plus one, `Hinting` returns `Hint` in place of `At`, `Unwitnessed` returns `Bare`, and `Credulous` returns `At(0)` for every nonempty context.
 
-The tests of this block check three groups of observations.
+The tests and properties of this block check four groups of observations.
 
 1. Agreement holds for `Positions` on $p, q \vdash p$, $q \vdash p$ and $\vdash p$, and it fails at $p, q \vdash p$ for `Shifted`, `Hinting` and `Unwitnessed`.
 2. Soundness fails for `Credulous` at $p \vdash q$, which is unsatisfied in the first row, and this failure outranks the earlier undecided instance $p \vdash p$. With no models, `Credulous` passes. For `Positions` over both rows, $p \vdash p$ is undecided and $q \vdash q$ passes.

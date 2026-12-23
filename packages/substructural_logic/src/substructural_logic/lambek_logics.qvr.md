@@ -3,7 +3,9 @@ title: "The Lambek logics"
 description: "NL and L as logics in the sense of the logic package, over the deductions of substructural_logic.calculi, with powerset residuated groupoid models."
 ---
 
-This module presents the nonassociative and the associative Lambek calculus as logics in the sense of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package, over the deductions `NL` and `L` of [`substructural_logic.calculi`](calculi.qvr.md), whose formulas it re-exports, and interprets them in powerset residuated groupoids. The same logics over the sequent calculi written by hand in [`substructural_logic.sequents`](sequents.qvr.md) are in [`substructural_logic.sequent_logics`](sequent_logics.qvr.md).
+A client that compares what the Lambek calculi prove with what holds in their models needs the calculi in the form that the law checkers of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package accept. That form has a type of contexts, a verdict with its readers, proofs that a checker replays, and models with a satisfaction relation. This module gives the nonassociative calculus $\mathbf{NL}$ and the associative calculus $\mathbf{L}$ that form over the deductions `NL` and `L` of [`substructural_logic.calculi`](calculi.qvr.md), and it interprets both in powerset residuated groupoids. The same logics over the sequent calculi of [`substructural_logic.sequents`](sequents.qvr.md) are in [`substructural_logic.sequent_logics`](sequent_logics.qvr.md).
+
+The block below imports the calculi and re-exports their modes, directions, and formulas, which [`substructural_logic.calculi`](calculi.qvr.md) defines. It also names three atoms for the tests.
 
 ```qvr
 import std.data as D
@@ -35,7 +37,9 @@ $$
 
 The additives are intersection and union, $[\![A \wedge B]\!] = [\![A]\!] \cap [\![B]\!]$ and $[\![A \vee B]\!] = [\![A]\!] \cup [\![B]\!]$. A plain fork denotes the products of the points of its two sides, and $\Gamma \vdash A$ is satisfied when $[\![\Gamma]\!] \subseteq [\![A]\!]$. Every theorem of $\mathbf{NL}$ with the additives is satisfied in every such model, and every theorem of $\mathbf{L}$ in every model over an associative groupoid. The module does not prove this soundness result. The tests at the end check it for four judgments in three associative groupoids.
 
-A model `Table(n, table, atoms)` gives a size $n$, the operation as a table of $n^2$ entries read row by row (the product $x y$ is entry $x n + y$), and the points of each atom. Evaluation is partial, and `inside(m, a, z)` returns `None` when the formula has no value. A formula has no value in a model of negative size, in a model that does not list one of its atoms, or when evaluating it reads a table entry that is missing or lies outside $\{0, \dots, n - 1\}$, or when it uses a named mode, a modality or the unit, none of which a groupoid interprets. An antecedent with an empty structure, a bracket or a named fork likewise has no value.
+A model `Table(n, table, atoms)` gives a size $n$, the operation as a table of $n^2$ entries read row by row (the product $x y$ is entry $x n + y$), and the points of each atom. `denotation(m, a)` is the derived fold of the formula into the list of its points in ascending order, and `inside(m, a, z)` says whether the point $z$ is in that list. Evaluation is partial, and both return `None` when the formula has no value.
+
+A formula has no value in a model of negative size or in a model that does not list one of its atoms. It also has none when evaluating it reads a table entry that is missing or lies outside $\{0, \dots, n - 1\}$, or when it uses a named mode, a modality, or the unit, none of which a groupoid interprets. Since the fold evaluates every subformula, a formula with such a part has no value wherever the part occurs. An antecedent with an empty structure, a bracket, or a named fork likewise has no value.
 
 ```qvr
 #! A finite groupoid, its table read row by row, and the points of each atom.
@@ -222,7 +226,11 @@ where
 
 ## The logics
 
-`NL` and `Lambek` present the deductions `Calculi.NL` and `Calculi.L` as logics in the sense of the `logic` package. Their contexts are the items of the deduction, their verdict is the answer of `Calculi.answer` with its certificate, and their proofs are the deduction's certificates, which its checker checks. A weakening adds a hypothesis in the plain mode, and `value` and `satisfies` evaluate in a groupoid. Each operation is stated once, generic over a Boolean deduction that extends `Calculi.Core`, and the two modules apply it at their deductions.
+`NL` and `Lambek` present the deductions `Calculi.NL` and `Calculi.L` as logics in the sense of the `logic` package. Their contexts are the items of the deduction, their verdict is the answer of `Calculi.answer` with its certificate, and their proofs are the certificates of the deduction. A verdict holds when its answer is `Proved` and is refuted when its answer is `Refuted`, and `witness` returns its certificate. `check` replays a certificate against the sequent of its judgment and accepts it only when the deduction's checker returns `Valid`.
+
+The context operations treat an antecedent as a tree. `single` makes a hypothesis, and `positions` lists each subtree with the path to it, root first. `weakenings` adds a hypothesis in the plain mode on the left and on the right of each subtree, and `cuts` replaces each occurrence of a formula by an antecedent, where a plain fork with an empty side is its other side.
+
+`value` is `denotation`, and `inside_structure` says whether a point is in the denotation of an antecedent. `satisfies` returns `NoValue` when the antecedent or the formula has no value at some point of the model. Otherwise it returns `Unsatisfied` when some point of the antecedent is not a point of the formula, and `Satisfied` if there is none. Each operation is stated once, generic over a Boolean deduction that extends `Calculi.Core`, and the two modules apply it at their deductions.
 
 ```qvr
 define logic_entails(module K : Deduction[W = std.semiring.Boolean] extends Calculi.Core, premises : K.Item, conclusion : Formula) : Calculi.Verdict * D.Option[K.Certificate] !{} =
@@ -510,11 +518,15 @@ export module Lambek
 
 ## The logics against the laws and the models
 
-The last tests instantiate the law checkers of `logic` at the two logics. A clean report from a checker covers the instances listed in the test and no others.
+The tests apply the law checkers of `logic` to the two logics. A finding of `Holds` from a checker covers the instances listed in the test and no others.
 
-On four sample formulas $\mathbf{NL}$ and $\mathbf{L}$ are reflexive. $\mathbf{NL}$ is not monotone, since $a \vdash a$ holds and its weakening by $b$ is refuted, and it admits the one sampled cut, of $b \vdash (a/b) \backslash a$ into $a/b \circ (a/b) \backslash a \vdash a$. On four judgments, search in each logic agrees with the checker, and what it proves is satisfied in the three sample groupoids. The groupoid $\{0, 1, 2\}$ with $x y = y$ refutes the weakening $a \circ b \vdash a$. A judgment with a modality, an unlisted atom, a table that is too short or a bracket has no value, and neither does any formula, structure or judgment in a table of size $-1$. No verdict of $\mathbf{NL}$ on the four judgments both holds and is refuted.
+The first test checks the structural laws. On four sample formulas, $\mathbf{NL}$ and $\mathbf{L}$ are reflexive. $\mathbf{NL}$ is not monotone, since $a \vdash a$ holds and its weakening by $b$ is refuted, and it admits the one sampled cut, of $b \vdash (a/b) \backslash a$ into $a/b \circ (a/b) \backslash a \vdash a$. The second test runs the search checkers on four judgments in each logic. It expects search to agree with the certificate checker, and it expects each judgment that search proves to be satisfied in the three sample groupoids.
 
-One test of the block concerns the traversals of the logics and not the models. `positions` lists each subtree of an antecedent with the path to it, root first; `weakenings` adds a hypothesis at each position on either side; and `cuts` replaces each occurrence of a formula, erasing the occurrence when the replacement is empty. The test compares each result with the full expected list.
+The next three tests concern the models. The groupoid $\{0, 1, 2\}$ with $x y = y$ refutes the weakening $a \circ b \vdash a$. A judgment with a modality, an unlisted atom, a table that is too short, or a bracket has no value. And in a table of size $-1$, `inside`, `NL.inside_structure`, `NL.value`, and `NL.satisfies` each give no value.
+
+The property relates the groupoid semantics to the model `Projection` of [`substructural_logic.algebra`](algebra.qvr.md). In the groupoid $\{0, 1\}$ with $x y = x$, let $a$ and $b$ denote the subsets that two values of `Region` name. The property expects the denotations of the two divisions of $a$ by $b$, of the product of $a$ and $b$, of their meet, and of the product of $b$ and $a$ to be the subsets that `right_division`, `left_division`, `project`, and `intersect` of that module return.
+
+The test of the traversals compares each result with the full expected list. It lists the four positions of an antecedent with a bracket, the six weakenings of $a \circ b$ by $c$, and the two cuts of $c$, and of the empty structure, for $a$ in $a \circ (b \circ a)$. The last test expects no verdict of $\mathbf{NL}$ on the four judgments both to hold and to be refuted.
 
 ```qvr
 module NLLaws = L.Laws(NL, NL)

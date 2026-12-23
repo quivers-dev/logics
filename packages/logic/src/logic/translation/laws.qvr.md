@@ -1,19 +1,19 @@
 ---
 title: "Laws of a translation"
-description: "Checkers for whether a translation preserves or reflects entailment and preserves proofs, reporting a refused judgment as untranslated rather than as a counterexample."
+description: "Checkers for whether a translation preserves or reflects entailment and preserves proofs, with a refused judgment reported as untranslated."
 ---
 
 A translation from one logic into another may preserve entailment, reflect it, or map accepted proofs to accepted proofs, and a translation that refuses some judgments may still satisfy these laws on the judgments it translates. This module gives checkers for the three laws over the translations of [`logic.translation.partial`](partial.qvr.md), with the findings of [`logic.laws`](../laws.qvr.md).
 
 ## Laws of a translation
 
-Let $F$ translate a logic $S$ into a logic $T$, and write $F(\Gamma \vdash A)$ for $F(\Gamma) \vdash F(A)$.
+Let $F$ translate a logic $S$ into a logic $T$, and we write $F(\Gamma \vdash A)$ for $F(\Gamma) \vdash F(A)$.
 
 - $F$ *preserves* entailment if $F(\Gamma \vdash A)$ holds in $T$ whenever $\Gamma \vdash A$ holds in $S$. A counterexample is a judgment that holds in $S$ and whose image is refuted in $T$.
 - $F$ *reflects* entailment if $\Gamma \vdash A$ holds in $S$ whenever $F(\Gamma \vdash A)$ holds in $T$. A counterexample is a judgment refuted in $S$ whose image holds in $T$.
 - $F$ *preserves proofs* if $F(\pi)$ is accepted for $F(\Gamma \vdash A)$ in $T$ whenever $\pi$ is accepted for $\Gamma \vdash A$ in $S$. A proof that the checker of $S$ rejects is no instance of the law.
 
-A judgment or proof that $F$ does not translate is no counterexample to any of these. Each checker reports it as `Untranslated`, which ranks below a counterexample and an undecided instance, so that a refusal is never reported as a failure of the law. Like the checkers of [`logic.laws`](../laws.qvr.md), each folds `keep` over its instances.
+A judgment or proof that $F$ does not translate is no counterexample to any of these. Each checker reports it as `Untranslated`, which ranks below a counterexample and an undecided instance. Like the checkers of [`logic.laws`](../laws.qvr.md), each folds `keep` over its instances.
 
 A verdict may neither hold nor be refuted, and the two checkers of entailment treat such verdicts as follows. The checker of preservation passes a judgment refuted in $S$ without translating it, and it reports `Undecided` when the verdict in $S$ is undecided, or when that verdict holds and the verdict on the image is undecided. The checker of reflection passes a judgment that holds in $S$ without translating it, passes one whose image is refuted in $T$, and reports `Undecided` for any other translated judgment that is not a counterexample.
 
@@ -136,7 +136,7 @@ export module ProofLaws(S : L.Proofs, T : L.Proofs, F : P.ProofTranslation with 
                     return found
 ```
 
-## Refusal is not failure
+## Tests on a logic of names
 
 The block below tests the laws on a logic of names. A context is a list of names, the verdict is whether the conclusion is among the premises, and a proof is the position of the conclusion among the premises.
 
@@ -148,7 +148,7 @@ The tests check the following observations.
 2. A judgment with `x` is reported as untranslated when the judgments after it pass, and a later counterexample outranks it.
 3. `Elsewhere` does not preserve $p \vdash p$ or its proof, since the image $w \vdash p$ is refuted.
 4. `Twice` refuses `x` with `FirstRefused` and does not preserve $p \vdash p$, whose image is $w \vdash z$.
-5. As properties checked at every assignment over the names $p$, $q$, $r$ and $x$: `Collapse` has no counterexample to the preservation of entailment on any judgment, and none to the preservation of proofs on any judgment with a proof at position 0, 1 or 2. They are stated here, at the applications of `EntailmentLaws` and `ProofLaws` to `Collapse`, because a property in the body of a functor is not run.
+5. As properties checked at every assignment over the names $p$, $q$, $r$ and $x$: `Collapse` has no counterexample to the preservation of entailment on any judgment, and none to the preservation of proofs on any judgment with a proof at position 0, 1 or 2. These properties are stated at the applications of `EntailmentLaws` and `ProofLaws` to `Collapse`, since a property in the body of a functor is not run.
 
 ```qvr
 family Name : Type = String

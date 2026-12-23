@@ -3,13 +3,13 @@ title: "Models, consequence and soundness"
 description: "Satisfaction with a third outcome for judgments without value, consequence over a finite class of models, and checkers for agreement, soundness and completeness of search."
 ---
 
-A logic may have models, in which formulas take values and judgments are satisfied or not. This module gives the signatures for models and satisfaction, builds an entailment from a finite class of models, and gives checkers that compare a logic's search with its checker and with a list of its models.
+A program that compares what a logic proves with what holds in its models needs a fixed interface to those models, in which formulas take values and judgments are satisfied or not. This module gives the signatures for models and satisfaction, builds an entailment from a finite class of models, and gives checkers that compare a logic's search with its checker and with a list of its models.
 
 The module uses the judgments of [`logic.judgments`](judgments.qvr.md) and the findings of [`logic.laws`](laws.qvr.md).
 
 ## Models
 
-`Models` gives the value $[\![A]\!]_M$ of a formula $A$ in a model $M$, of a type the logic chooses. `Satisfaction` says whether a judgment holds in a model. A model need not give every formula a value: higher-order logic, for instance, has no value for a term with a constant that the model does not interpret. Satisfaction thus has the three outcomes of `Status`, and a judgment with no value in a model is not a counterexample to anything in that model.
+`Models` gives the value $[\![A]\!]_M$ of a formula $A$ in a model $M$, of a type the logic chooses. `Satisfaction` says whether a judgment holds in a model. A model need not give every formula a value: higher-order logic, for instance, has no value for a term with a constant that the model does not interpret. Satisfaction thus has the three outcomes of `Status`, and a judgment with no value in a model is not a counterexample to any law in that model.
 
 `ModelClass` is a finite class of models given by the list of its members, and `SoundSearch` combines `Search` from `logic.judgments` with `Satisfaction`. The block below declares the status type and the four signatures.
 
@@ -352,7 +352,7 @@ The tests and properties of this block check four groups of observations.
 1. Agreement holds for `Positions` on $p, q \vdash p$, $q \vdash p$ and $\vdash p$, and it fails at $p, q \vdash p$ for `Shifted`, `Hinting` and `Unwitnessed`.
 2. Soundness fails for `Credulous` at $p \vdash q$, which is unsatisfied in the first row, and this failure outranks the earlier undecided instance $p \vdash p$. With no models, `Credulous` passes. For `Positions` over both rows, $p \vdash p$ is undecided and $q \vdash q$ passes.
 3. Completeness fails at $q \vdash p$ over the first row and with no models. Over both rows, $q \vdash p$ is undecided, since it has no value in the second row and its verdict does not hold. Over the second row alone, $p \vdash p$ passes, since it has no value there and its verdict holds. Over the first row, $\vdash p$ is undecided, since it is satisfied and its verdict neither holds nor is refuted, and $p \vdash q$ is no instance of the law, since it is unsatisfied.
-4. As properties checked at every assignment over the names $p$, $q$ and $r$: consequence over the two rows has no counterexample to monotonicity or transitivity and no verdict that both holds and is refuted, and `Positions` agrees with its checker and has no countermodel in the two rows. They are stated here, at the applications of `Laws`, `VerdictLaws` and `SearchLaws`, because a property in the body of a functor is not run.
+4. As properties checked at every assignment over the names $p$, $q$ and $r$: consequence over the two rows has no counterexample to monotonicity or transitivity and no verdict that both holds and is refuted, and `Positions` agrees with its checker and has no countermodel in the two rows. These properties are stated at the applications of `Laws`, `VerdictLaws` and `SearchLaws`, since a property in the body of a functor is not run.
 
 ```qvr
 family Lookup : Type

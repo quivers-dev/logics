@@ -3,7 +3,7 @@ title: "Partial maps and translations"
 description: "Partial maps that say why they refuse, translations of formulas, contexts and proofs, and their composites, which report which translation refused."
 ---
 
-A translation between logics need not be total, since some formulas have no image in the target logic, so it is a partial map that returns a diagnostic when it refuses. This module defines partial maps and their composition, the signatures of a translation and of a translation that also maps proofs, and the composites of translations.
+A translation between logics need not be total, since some formulas have no image in the target logic. It is thus a partial map that returns a diagnostic when it refuses. This module defines partial maps and their composition, the signatures of a translation and of a translation that also maps proofs, and the composites of translations.
 
 The laws that a translation may satisfy are in [`logic.translation.laws`](laws.qvr.md).
 

@@ -152,7 +152,7 @@ export module ListContexts(E : Equality)
 
 `Proofs` gives evidence for judgments and a checker for it. The checker takes the judgment along with the proof, since a proof need not record its conclusion or its premises.
 
-`Search` is entailment decided by looking for a proof, and `witness` returns the proof that a verdict contains, if any. A logic whose verdicts come from search keeps the checker separate from the search, so that whether a proof is accepted depends on the checker alone. The signature does not require a witness to pass the checker. `SearchLaws.agreement` in [`logic.models`](models.qvr.md) checks that on a list of judgments.
+`Search` is entailment decided by looking for a proof, and `witness` returns the proof that a verdict contains, if any. A logic whose verdicts come from search keeps the checker separate from the search, so that whether a proof is accepted depends on the checker alone. The signature does not require a witness to pass the checker. `SearchLaws.agreement` in [`logic.models`](models.qvr.md) checks whether it does on a list of judgments.
 
 ```qvr
 #! Evidence for judgments, checked against them.

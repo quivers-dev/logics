@@ -18,7 +18,7 @@ The package has four modules besides this one. This module re-exports the first 
 3. [`logic.models`](logic/models.qvr.md) gives satisfaction with three outcomes (`Status`, `Models`, `Satisfaction`), consequence over a finite class of models (`ModelClass`, `Consequence`), and checkers for agreement of search with checking and for soundness and completeness relative to given models (`SearchLaws`).
 4. [`logic.translation`](logic/translation.qvr.md) gives partial translations between logics and checkers for whether they preserve or reflect entailment and preserve proofs.
 
-The three re-exports are the only declarations of this module. Each exported name is explained in the module that defines it.
+
 
 ```qvr
 export import logic.judgments
@@ -30,7 +30,7 @@ export import logic.models
 
 A logic that implements the signatures can be passed to each checker whose parameters it matches. The logic `Membership` below has names as formulas and lists of names as contexts, and a judgment holds when its conclusion is among its premises. `AllTrue` is a class with a single model, which satisfies every judgment, and `InModels` is the consequence relation that `Consequence` builds over that class.
 
-The test at the end of the block checks three claims about the names `p` and `q`. First, `Membership` is reflexive on both. Second, `InModels` is reflexive on both. Third, the verdicts that `Membership` gives for $p \vdash p$ and $p \vdash q$ are exclusive, in that neither verdict both holds and is refuted. These are observations about two names and two judgments, and they illustrate how the modules fit together.
+The test at the end of the block checks three claims about the names `p` and `q`. First, `Membership` is reflexive on both. Second, `InModels` is reflexive on both. Third, the verdicts that `Membership` gives for $p \vdash p$ and $p \vdash q$ are exclusive, in that neither verdict both holds and is refuted. The test covers two names and two judgments only.
 
 ```qvr
 import std.data as D

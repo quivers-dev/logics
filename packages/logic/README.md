@@ -4,15 +4,13 @@ A logic says which conclusions follow from which premises, and it may support th
 
 `logic` gives [QVR](https://quivers.dev/reference/qvr/) signatures for these parts, so that a program can be written for any logic that has the parts the program uses. A logic built on the signatures can be tested against the structural laws of entailment on a list of its judgments, its proof search can be compared with its proof checker and with a list of its models, and a translation into another logic can be checked for whether it preserves or reflects entailment on the judgments given.
 
-Use this package to define a logic or a translation between logics. To use an existing logic, start from the packages listed [below](#related-packages).
-
 Each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose tests and examples `qvr test` checks.
 
 ## Getting started
 
-Use Quivers >=0.95 with its `layers` extra. In a local project, set the `logic` dependency to the path of this package before running `qvr lock`, and import `logic` in a QVR module. The [first worked example](src/logic/examples/failure_priority.qvr.md) contains a runnable QVR test.
+Use Quivers >=0.95 with its `layers` extra. In a local project, set the `logic` dependency to the path of this package before running `qvr lock`, and import `logic` in a QVR module. The [worked example](src/logic/examples/failure_priority.qvr.md) contains a runnable QVR test.
 
-To use a published release instead, install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory containing your project's `qvr.toml`. The commands below install the runtime and add this package.
+To use a published release instead, install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory containing the project's `qvr.toml`. The commands below install the runtime and add this package.
 
 ```sh
 python -m pip install 'quivers[layers]>=0.95'

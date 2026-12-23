@@ -1,9 +1,9 @@
 ---
 title: Classical sequents
-description: Prove or refute classical propositional sequents in Kleene's G3c, with certificates.
+description: Proofs and refutations of classical propositional sequents in the calculus G3c, with certificates.
 ---
 
-A client that needs a proof of a classical entailment, and not only the absence of a countervaluation, needs a calculus whose search ends. This module states Kleene's sequent calculus G3c for the formulas of [`classical_logic.propositional`](propositional.qvr.md) as a deduction. In G3c every rule is invertible and every premise has fewer connectives than its conclusion, so the search for a proof of a sequent ends with a proof or with a refutation, and no budget is needed to decide a sequent ([Troelstra and Schwichtenberg, 2000](https://doi.org/10.1017/CBO9781139168717)).
+A client that needs a proof of a classical entailment, and not only the absence of a countervaluation, needs a calculus whose proof search terminates. This module states the sequent calculus G3c for the formulas of [`classical_logic.propositional`](propositional.qvr.md) as a deduction. In G3c every rule is invertible and every premise has fewer connectives than its conclusion, so the search for a proof of a sequent terminates with a proof or with a refutation, and no budget of valuations is needed to decide a sequent ([Troelstra and Schwichtenberg, 2000](https://doi.org/10.1017/CBO9781139168717)).
 
 ## Sequents as items
 
@@ -11,9 +11,9 @@ A sequent $\Gamma \Rightarrow \Delta$ has a finite multiset of formulas on each 
 
 Each side always contains `rest`, so an empty side is `rest` alone and no unit law is needed. The axioms close a sequent with one atom on both sides, with `Bottom` in the antecedent, or with `Top` in the succedent. Each connective has a left and a right rule, and each rule has an `_open` rule for each premise, which asks for that premise when the conclusion is needed, and a closing rule, which records the conclusion when its premises are proved. The left rule for implication, for instance, needs $\Gamma \Rightarrow \Delta, A$ and $B, \Gamma \Rightarrow \Delta$ for $A \to B, \Gamma \Rightarrow \Delta$.
 
-`sequent(premises, conclusions)` builds the pair of sides of a sequent, and `prove(premises, conclusion)` runs `G3c.Certificate.search` on the sequent with one conclusion and returns its result. The result is `Proved` with a certificate, which `G3c.Certificate.check` replays, or `Refuted` when the closure of the need items contains no proof. `provable(premises, conclusion)` is `Some(true)` for `Proved`, `Some(false)` for `Refuted`, and `None` when the search does not decide it, as when it stops at its limits. Since every premise of a rule is smaller than its conclusion, the closure is finite, and `prove` never returns `Incomplete` within the limits it sets for sequents of the size the tests use.
+`sequent(premises, conclusions)` builds the pair of sides of a sequent, and `prove(premises, conclusion)` runs `G3c.Certificate.search` on the sequent with one conclusion and returns its result. The result is `Proved` with a certificate, which `G3c.Certificate.check` replays, or `Refuted` when the closure of the need items contains no proof. `provable(premises, conclusion)` is `Some(true)` for `Proved`, `Some(false)` for `Refuted`, and `None` when the search does not decide it, as when it stops at its limits. Since every premise of a rule is smaller than its conclusion, the closure is finite. `prove` still passes the search two limits, at which it reports the sequent as undecided, and the sequents of the tests are decided within them.
 
-`Classical` presents G3c as a logic for the signatures of the `logic` package. A context is a list of premises, a verdict is the result of `prove`, a proof is a certificate, and the models are the valuations of `classical_logic.propositional`. A verdict holds when it is `Proved` and is refuted when it is `Refuted`. `witness` returns the certificate of a verdict that holds, and `check` replays a certificate against the sequent of its judgment and accepts it when the replay is valid. `value` and `satisfies` are those of `BooleanModels` in `classical_logic.propositional`, and `single`, `weakenings` and `cuts` are the list-context operations of `ListContexts`.
+`Classical` presents G3c as a logic for the signatures of the `logic` package. A context is a list of premises, a verdict is the result of `prove`, a proof is a certificate, and the models are the valuations of `classical_logic.propositional`. A verdict holds when it is `Proved` and is refuted when it is `Refuted`. `witness` returns the certificate of a verdict that holds, and `check` replays a certificate against the sequent of its judgment and accepts it when the replay is valid. `value` and `satisfies` are those of `BooleanModels` in `classical_logic.propositional`, and `single`, `weakenings`, and `cuts` are the list-context operations of `ListContexts`.
 
 ```qvr
 import classical_logic.propositional as C
@@ -185,11 +185,11 @@ export module Classical
 
 ## Tests
 
-The tests compare G3c with the truth tables of `classical_logic.propositional`. The property states that, for every generated formula, G3c proves it exactly when `search` finds it valid with a budget of 4096 valuations, and that neither search is left unfinished. A generated formula is at most four constructors deep and so has at most eight letters, whose truth table the budget covers.
+The tests compare G3c with the truth tables of `classical_logic.propositional`. The property states that, for every generated formula, G3c proves it exactly when `search` finds it valid with a budget of 4096 valuations, and that neither search is left unfinished. A generated formula is at most four constructors deep and so has at most eight atoms, whose truth table the budget covers.
 
 The next test checks five tautologies, among them Peirce's law $((p \to q) \to p) \to p$, which has no intuitionistic proof, and four non-theorems. The third test checks two sequents with premises and one whose premise does not suffice, and it checks that a certificate the search returns passes `G3c.Certificate.check` for its own sequent and fails for another. The fourth test checks that the order in which the formulas of a side are listed does not change the verdict.
 
-The last test runs the law checkers of `logic` on `Classical`. On four sample formulas, one judgment and one cut, it expects no counterexample to reflexivity, monotonicity or transitivity. On five judgments, of which three are provable, it expects the search to agree with the certificate checker and to be sound and complete for the four valuations of $p$ and $q$, and it expects no verdict both to hold and to be refuted. A finding of `Holds` is evidence about the samples, judgments and valuations listed.
+The last test runs the law checkers of `logic` on `Classical`. On four sample formulas, one judgment and one cut, it expects no counterexample to reflexivity, monotonicity, or transitivity. On five judgments, of which three are provable, it expects the search to agree with the certificate checker and to be sound and complete for the four valuations of $p$ and $q$, and it expects no verdict both to hold and to be refuted.
 
 ```qvr
 define decided(a : Propositional.Formula) : Bool !{} =

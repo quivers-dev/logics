@@ -4,7 +4,7 @@ Semantic theories often represent the meaning of a sentence as a simply typed la
 
 `higher_order_logic` implements this evaluation in [QVR](https://quivers.dev/reference/qvr/). A model has finitely many possible worlds and entities and gives a denotation to each constant it interprets, and a formula denotes the set of worlds at which it is true. A judgment is satisfied in a model when its conclusion is true at every world at which all of its premises are. The client supplies the vocabulary of constants with their types, and the package checks that a formula is well typed and that the model gives each of its constants a denotation of the declared type before it evaluates the formula.
 
-The package evaluates formulas in given finite models. It is not a proof assistant: it has no proof terms, no proof checking and no proof search, and it does not decide validity over all models. The quantifiers that a model can assign to a constant range over entities only, so quantification over propositions or functions is not available.
+The package evaluates formulas in given finite models. It has no proof terms, proof checking or proof search, and it does not decide validity over all models. The quantifiers that a model can assign to a constant range over entities only, so quantification over propositions or functions is not available.
 
 ## Getting started
 
@@ -19,7 +19,7 @@ Import `higher_order_logic` in a QVR module. The [first worked example](src/high
 
 ## Interface
 
-A client makes three choices: (i) a module that implements `Vocabulary`, which gives the type of each constant and names the types of entities and propositions; (ii) one or more models built with `Finite`; and (iii) a class of models that implements `logic.ModelClass`. The following table lists the three public modules, the declarations each exports and the mathematical object each computes.
+A client makes three choices: (i) a module that implements `Vocabulary`, which gives the type of each constant and says which types are those of entities and propositions; (ii) one or more models built with `Finite`; and (iii) a class of models that implements `logic.ModelClass`. The following table lists the three public modules, the declarations each exports and the mathematical object each computes.
 
 | Module | Provides | Mathematical content |
 |---|---|---|

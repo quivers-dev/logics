@@ -846,6 +846,103 @@ test "a disjunction is a test that continues when either disjunct does" =
     expect right_disjunct_alone() == (1, 0)
     expect disjunction_is_a_test() == 1
     expect disjunction_scope() == (true, true, true)
+
+# The extension of a one-place predicate over the domain {0, 1}.
+family Extension : Type deriving (Eq, Show)
+    constructor NoneOf : Extension
+    constructor OnlyZero : Extension
+    constructor OnlyOne : Extension
+    constructor BothOf : Extension
+
+define tuples(e : Extension) : D.List[D.List[Int]] !{} =
+    case e
+        NoneOf =>
+            return D.Nil
+        OnlyZero =>
+            return D.Cons(D.Cons(0, D.Nil), D.Nil)
+        OnlyOne =>
+            return D.Cons(D.Cons(1, D.Nil), D.Nil)
+        BothOf =>
+            return D.Cons(D.Cons(0, D.Nil), D.Cons(D.Cons(1, D.Nil), D.Nil))
+
+define two_place(p : Extension, q : Extension) : Structure !{} =
+    let ps <- tuples(p)
+    let qs <- tuples(q)
+    return Domain(2, D.Cons(("P", ps), D.Cons(("Q", qs), D.Nil)))
+
+# Whether two formulas denote the same relation on the assignments of x and y: from every
+# input, each output of one is an output of the other, read as the values of x and y.
+define same_relation(m : Structure, a : Formula, b : Formula) : Bool !{} =
+    let gs <- all_assignments(D.Cons("x", D.Cons("y", D.Nil)), 2)
+    D.all[Assignment](same_from, gs)
+where
+    define key(h : Assignment) : D.List[Int] !{} =
+        let Assigned(entries) = h
+        let found <- read_all(entries, D.Cons("x", D.Cons("y", D.Nil)))
+        case found
+            D.Some(values) =>
+                return values
+            D.None =>
+                return D.Nil
+    define keys(r : D.Result[Problem, D.List[Assignment]]) : D.Option[D.List[D.List[Int]]] !{} =
+        case r
+            D.Ok(hs) =>
+                let ks <- D.List.map[Assignment, D.List[Int]](key, hs)
+                return D.Some(ks)
+            D.Err(_) =>
+                return D.None
+    define within(xs : D.List[D.List[Int]], ys : D.List[D.List[Int]]) : Bool !{} =
+        D.all[D.List[Int]](found_in, xs)
+    where
+        define found_in(x : D.List[Int]) : Bool !{} =
+            D.member[D.List[Int]](same_ints, x, ys)
+    define same_from(g : Assignment) : Bool !{} =
+        let left <- outputs(m, a, g)
+        let right <- outputs(m, b, g)
+        let l <- keys(left)
+        let r <- keys(right)
+        case (l, r)
+            (D.Some(xs), D.Some(ys)) =>
+                let one <- within(xs, ys)
+                let two <- within(ys, xs)
+                return one && two
+            _ =>
+                return false
+
+define qx() : Formula !{} =
+    return Pred("Q", More("x", NoVars))
+
+# The donkey equivalence: an existential in an antecedent binds into the consequent.
+define donkey(p : Extension, q : Extension) : Bool !{} =
+    let m <- two_place(p, q)
+    let a <- px()
+    let b <- qx()
+    same_relation(m, Implies(Exists("x", a), b), Forall("x", Implies(a, b)))
+
+# An existential binds past its scope into a later conjunct.
+define binds_onward(p : Extension, q : Extension) : Bool !{} =
+    let m <- two_place(p, q)
+    let a <- px()
+    let b <- qx()
+    same_relation(m, And(Exists("x", a), b), Exists("x", And(a, b)))
+
+property "an existential in an antecedent is a universal over the implication" forall (p : Extension, q : Extension) =
+    expect donkey(p, q)
+
+property "an existential binds into a later conjunct" forall (p : Extension, q : Extension) =
+    expect binds_onward(p, q)
+
+# Conjunction does not commute and double negation does not cancel, each at one structure.
+define inequivalences() : Bool * Bool !{} =
+    let m <- two_place(OnlyZero, OnlyOne)
+    let a <- px()
+    let b <- qx()
+    let commutes <- same_relation(m, And(Exists("x", a), b), And(b, Exists("x", a)))
+    let cancels <- same_relation(m, Not(Not(Exists("x", a))), Exists("x", a))
+    return (commutes, cancels)
+
+test "conjunction does not commute and double negation does not cancel" =
+    expect inequivalences() == (false, false)
 ```
 
 ## References

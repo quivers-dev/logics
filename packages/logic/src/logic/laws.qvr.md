@@ -1,9 +1,9 @@
 ---
 title: "Structural laws as checkers"
-description: "Findings that keep the first counterexample, undecided instance or refusal, and checkers for exclusive verdicts, reflexivity, monotonicity and transitivity."
+description: "Findings that keep the first counterexample, undecided instance, or refusal, and checkers for exclusive verdicts, reflexivity, monotonicity, and transitivity."
 ---
 
-A client may need to know whether a logic's entailment satisfies the structural laws on the judgments that it uses. Reflexivity, monotonicity and transitivity belong to none of the signatures of [`logic.judgments`](judgments.qvr.md), since a logic need not satisfy them. In dynamic predicate logic some formulas do not entail themselves, and a logic whose verdicts come from a bounded search may leave some judgments undecided.
+A client may need to know whether a logic's entailment satisfies the structural laws on the judgments that it uses. Reflexivity, monotonicity, and transitivity belong to none of the signatures of [`logic.judgments`](judgments.qvr.md), since a logic need not satisfy them. In dynamic predicate logic some formulas do not entail themselves, and a logic whose verdicts come from a bounded search may leave some judgments undecided.
 
 This module states each law as a checker that a logic may run on a list of instances. A checker distinguishes a counterexample from an instance that it cannot decide, and it reports the first of each.
 
@@ -11,7 +11,7 @@ This module states each law as a checker that a logic may run on a list of insta
 
 A law checker takes a list of instances and returns a `Finding`. It returns `Fails(x)` for the first instance $x$ that is a counterexample to the law. If there is none, it returns `Undecided(x)` for the first instance whose verdicts neither hold nor are refuted, then `Untranslated(x)` for the first instance that a translation refuses, and otherwise `Holds`. A finding of `Holds` is evidence about the instances given and does not prove the law.
 
-`keep` combines the finding so far with the finding for one more instance. It ranks the four kinds in the order `Holds`, `Untranslated`, `Undecided`, `Fails` and returns the later finding only when its kind ranks strictly higher. It is thus associative, and folding it over the instances from the left gives the first finding of the most severe kind. Each checker below folds it over its instances with `std.data.fold_left`.
+`keep` combines the finding so far with the finding for one more instance. It ranks the four kinds in the order `Holds`, `Untranslated`, `Undecided`, `Fails`, and it returns the later finding only when its kind ranks strictly higher. It is thus associative, and folding it over the instances from the left gives the first finding of the most severe kind. Each checker below folds it over its instances with `std.data.fold_left`.
 
 `clean` says whether a finding is `Holds`, and `failed` says whether it is `Fails`. The properties at the end of the first test block below check associativity and the precedence of `keep` on generated findings.
 
@@ -95,7 +95,7 @@ export module VerdictLaws(V : J.Verdicts)
 
 ## Structural laws
 
-Let $v$ be the verdicts of a logic, and say that $\Gamma \vdash A$ holds, is refuted, or is undecided as $v(\Gamma, A)$ is. `Laws` checks three laws.
+Let $v$ be the verdicts of a logic, and we say that $\Gamma \vdash A$ holds, is refuted, or is undecided as $v(\Gamma, A)$ is. `Laws` checks three laws.
 
 - *Reflexivity*: $A \vdash A$ for each sample formula $A$. A sample whose judgment is refuted fails the law, and the finding contains that sample.
 - *Monotonicity*: if $\Gamma \vdash B$, then $\Gamma' \vdash B$ for every weakening $\Gamma'$ of $\Gamma$ by an extra formula. A refuted weakening of a judgment that holds fails the law, and the finding contains the weakening. A judgment that is refuted is no instance of the law, and one that is undecided makes the instance undecided.
@@ -103,7 +103,7 @@ Let $v$ be the verdicts of a logic, and say that $\Gamma \vdash A$ holds, is ref
 
 `Laws` takes the entailment and the context operations as separate parameters that share their formulas and contexts, since a logic may get them from different places. Dynamic predicate logic, for instance, gets its entailment from `Consequence` in [`logic.models`](models.qvr.md) and its contexts from `ListContexts`.
 
-The block below defines the functor and its three checkers, `reflexivity`, `monotonicity` and `transitivity`.
+The block below defines the functor and its three checkers, `reflexivity`, `monotonicity`, and `transitivity`.
 
 ```qvr
 #! The structural laws of entailment, as checkers.
@@ -211,7 +211,9 @@ export module Laws(E : J.Decided, C : J.Contexts with family Formula = E.Formula
 
 The following block runs the checkers on a logic with three verdicts. Formulas are names, a context is a list of names, and the verdict is `Unknown` when there are no premises, `Yes` when the conclusion is among the premises, and `No` otherwise.
 
-On the samples in the tests, this logic is reflexive and monotone. Its transitivity depends on the empty context: $p \vdash p$ holds and $\vdash p$ is undecided, so the instance that cuts the empty context into $p \vdash p$ is undecided and is not reported as a counterexample. Where both judgments hold, the law is checked directly: $q, p \vdash p$ and $p \vdash p$ hold, their cut is again $q, p \vdash p$, and `transitivity` returns `Holds`. Where both judgments hold, the law is checked directly: $q, p \vdash p$ and $p \vdash p$ hold, their cut is again $q, p \vdash p$, and `transitivity` returns `Holds`. Likewise, the undecided judgment $\vdash p$ makes its instance of monotonicity undecided, and its weakenings are not checked against it.
+On the samples in the tests, this logic is reflexive and monotone. Its transitivity depends on the empty context: $p \vdash p$ holds and $\vdash p$ is undecided, so the instance that cuts the empty context into $p \vdash p$ is undecided and is not reported as a counterexample. Likewise, the undecided judgment $\vdash p$ makes its instance of monotonicity undecided, and its weakenings are not checked against it.
+
+Where both judgments hold, the law is checked directly: $q, p \vdash p$ and $p \vdash p$ hold, their cut is again $q, p \vdash p$, and `transitivity` returns `Holds`.
 
 The same block then tests `keep` directly. One test fixes six cases of precedence, and two properties check associativity and the rank of the result on 300 generated findings with integer payloads each.
 
@@ -368,8 +370,6 @@ property "keep has the higher rank of its arguments and prefers the earlier on a
 
 Monotonicity fails for a logic whose verdict ignores all premises but the last. In the block below, $p \vdash p$ holds and its weakening $p, q \vdash p$ is refuted, and the test expects the checker to return that weakening.
 
-Transitivity fails for a logic that accepts at most two premises. In the logic `AtMostTwo` of the next block, the verdict is `Unknown` when there are no premises, `Yes` when the conclusion is among at most two premises, and `No` otherwise. Both $p, q \vdash p$ and $p, r \vdash r$ hold, and cutting the first into the second gives $p, q, r \vdash r$, which has three premises and is refuted. The first test expects `transitivity` to return that cut. The second test checks that a pair with a refuted premise is no instance of the law: with $p, q, s \vdash p$ as the judgment that is cut in, or with $p, r, s \vdash r$ as the judgment that receives the cut, the checker returns `Holds`.
-
 ```qvr
 module LastOnly
     module Lists = J.ListContexts(NameEquality)
@@ -485,7 +485,7 @@ test "a refuted premise makes a pair no instance of transitivity" =
 
 The last block applies `VerdictLaws.exclusive` to the three answers of these logics. It passes them under the reading that `Membership` gives, and it returns `Unknown` under a reading in which `Unknown` both holds and is refuted.
 
-The block ends with the four laws of the membership logic as properties, each checked at every assignment over the names $p$, $q$ and $r$: reflexivity on pairs of names, and the absence of a counterexample to monotonicity on every context and added name, to transitivity on every pair of contexts and names, and to the exclusivity of verdicts on every answer. The laws are stated here, at the application of `Laws` and `VerdictLaws` to `Membership`, because a property in the body of a functor is not run.
+The block ends with the four laws of the membership logic as properties, each checked at every assignment over the names $p$, $q$, and $r$: reflexivity on pairs of names, and the absence of a counterexample to monotonicity on every context and added name, to transitivity on every pair of contexts and names, and to the exclusivity of verdicts on every answer. These properties are stated at the applications of `Laws` and `VerdictLaws` to `Membership`, since a property in the body of a functor is not run.
 
 ```qvr
 module Careless

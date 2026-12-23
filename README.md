@@ -46,7 +46,7 @@ Publishable members are the directories under `packages/`, listed in dependency 
 
 Run `qvr ci layout` at the workspace root to check the manifests, and `qvr ci source --member MEMBER` for each member and registered client. The source check stages the sibling dependencies of the member by path, builds it and runs the tests in its literate modules. The members are reusable libraries, so `qvr.lock` is not tracked and each check resolves dependencies afresh. The checks need no data and run on Linux and macOS.
 
-The host check `python -m pytest -q checks/test_layout.py`, also run at the workspace root, compares the Quivers version in the install commands of each README with the member's manifest and checks the headings of each changelog. The continuous-integration workflow does not run this check. [Releases](#releases) describes the checks that run before publication.
+The host check `python -m pytest -q checks/test_layout.py`, also run at the workspace root, compares the Quivers version in the install commands of each README with the member's manifest and checks the headings of each changelog. The layout job of the continuous-integration workflow also runs it. [Releases](#releases) describes the checks that run before publication.
 
 ## Releases
 

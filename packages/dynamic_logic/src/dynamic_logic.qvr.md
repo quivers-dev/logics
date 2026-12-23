@@ -5,7 +5,7 @@ description: "Formulas as relations between assignments, letting an indefinite b
 
 A pronoun in one sentence can depend on an indefinite in another, and an account of entailment between sequences of sentences must allow for the dependency. In *A man walks in the park. He whistles*, the pronoun in the second sentence depends on the indefinite in the first, though in first-order logic the quantifier in a translation of the first sentence cannot bind a variable in a translation of the second. In dynamic predicate logic ([Groenendijk and Stokhof, 1991](https://doi.org/10.1007/BF00628304)), a formula denotes a relation between assignments: it relates an input, from which the formula can be processed, to each output that processing may produce. An existential quantifier sets a variable in its outputs, and a later formula can read the value.
 
-This module defines satisfaction of a dynamic judgment in a finite model and packages it as `DPL`, which implements the satisfaction interface of the `logic` package. The package has no proof calculus and no decision procedure, so entailment is consequence over a finite class of models that the caller supplies to `logic.Consequence`. Dynamic entailment is not reflexive, monotone or transitive, and the tests below check one counterexample to each property.
+This module defines satisfaction of a dynamic judgment in a finite model and packages it as `DPL`, which implements the satisfaction interface of the `logic` package. The package has no proof calculus and no decision procedure, so entailment is consequence over a finite class of models that the caller supplies to `logic.Consequence`. Dynamic entailment is not reflexive or transitive, and it is not monotone under premises added after the others, though a premise added in front preserves it ([Groenendijk and Stokhof, 1991, p. 70](https://doi.org/10.1007/BF00628304)). The tests below check one counterexample to each property.
 
 The system here is dynamic *predicate* logic. The propositional dynamic logic of programs, which has program iteration and tests as program constructors, is a different system that this package does not cover.
 
@@ -19,7 +19,7 @@ $$
 M \vDash A_1, \dots, A_n \vdash B \iff \forall g, h\, \bigl((g, h) \in [\![A_1]\!] \mathbin{;} \dots \mathbin{;} [\![A_n]\!] \Rightarrow \exists k\, (h, k) \in [\![B]\!]\bigr).
 $$
 
-This is the dynamic entailment of Groenendijk and Stokhof (1991), restricted to one model. With no premises, the condition requires that $B$ have an output from every assignment.
+This is the dynamic entailment of [Groenendijk and Stokhof (1991, Definition 22)](https://doi.org/10.1007/BF00628304), restricted to one model. With no premises, the condition requires that $B$ have an output from every assignment.
 
 The module `DPL` below exports four families and six operations, all pure. `Formula` is the formula type of `dynamic_logic.semantics`, `Context` is a list of formulas read in order, `Model` is `Structure`, and `Value` is either a `Problem` or a list of pairs of assignments. `same_formula` is syntactic equality.
 
@@ -289,4 +289,4 @@ test "no verdict both holds and is refuted" =
 ## Package references
 
 - Groenendijk, J., & Stokhof, M. (1991). Dynamic predicate logic. *Linguistics and Philosophy*, 14(1), 39–100. [doi:10.1007/BF00628304](https://doi.org/10.1007/BF00628304)
-  Cited in [`dynamic_logic`](dynamic_logic.qvr.md).
+  Cited in [`dynamic_logic`](dynamic_logic.qvr.md) and [`dynamic_logic.semantics`](dynamic_logic/semantics.qvr.md).

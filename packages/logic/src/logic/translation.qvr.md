@@ -13,3 +13,7 @@ A translation need not be total. The simply typed lambda calculus has no sum typ
 export import logic.translation.partial
 export import logic.translation.laws
 ```
+
+## References
+
+- Moot, R., & Piazza, M. (2001). Linguistic applications of first order intuitionistic linear logic. *Journal of Logic, Language and Information*, 10(2), 211–232. [doi:10.1023/A:1008399708659](https://doi.org/10.1023/A:1008399708659)

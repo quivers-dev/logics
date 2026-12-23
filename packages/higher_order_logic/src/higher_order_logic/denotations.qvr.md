@@ -3,7 +3,7 @@ title: "Finite intensional models and denotations"
 description: "The denotations of simply typed terms in finite models with worlds and entities, and whether a denotation has a type."
 ---
 
-Evaluating a simply typed lambda term requires a finite model with worlds and entities, and the model may assign a denotation to a constant only if the denotation fits the constant's type. This module defines the evaluation of a term to its denotation and the check that a denotation fits a type, both of which [`higher_order_logic`](../higher_order_logic.qvr.md) uses. The signature for a vocabulary of typed constants and the finite models are defined in [`higher_order_logic.models`](models.qvr.md), which the fence below imports and exports again, so that a client of this module also has those definitions.
+Evaluating a simply typed lambda term requires a finite model with worlds and entities, and the model may assign a denotation to a constant only if the denotation fits the constant's type. This module defines the evaluation of a term to its denotation and the check that a denotation fits a type, both of which [`higher_order_logic`](../higher_order_logic.qvr.md) uses. The signature for a vocabulary of typed constants and the finite models are defined in [`higher_order_logic.models`](models.qvr.md), which the block below re-exports, so that a client of this module also has those definitions.
 
 ```qvr
 import std.data as D
@@ -19,13 +19,13 @@ open Models
 
 Evaluation is call by value: an application evaluates the function and the argument before it applies one to the other, and an abstraction evaluates to a closure. Neither recursion is structural, since applying a closure evaluates the body of the closure, and so `denote` need not terminate on an arbitrary term or in an arbitrary environment. `Logic(V).value` in the root module calls `denote` only under two conditions: the term has the type of propositions under the vocabulary, and every constant it uses has a denotation of its declared type that contains no closure (see `fits` below).
 
-The argument that evaluation terminates under these two conditions is the module's own, and it runs as follows. Every closure that evaluation meets is then the closure of a subterm of the typed term over denotations of the right types, so evaluation by closures follows a reduction sequence of a typed term, and every typed term is strongly normalizing ([Tait, 1967](https://doi.org/10.2307/2271658)). The denotations of the constants compute when they are applied, and each returns a result without further evaluation when its arguments are values of the right form. A graph returns its row for an entity, and negation and the connectives combine propositions world by world, so none of these evaluates a term.
+The argument that evaluation terminates under these two conditions is our own. Under the two conditions, every closure that evaluation meets is the closure of a subterm of the typed term over denotations of the right types, so evaluation by closures follows a reduction sequence of a typed term, and every typed term is strongly normalizing ([Tait, 1967](https://doi.org/10.2307/2271658)). The denotations of the constants compute when they are applied, and each returns a result without further evaluation when its arguments are values of the right form. A graph returns its row for an entity, and negation and the connectives combine propositions world by world, so none of these evaluates a term.
 
 A quantifier is the one operation of the model that may evaluate a closure, since its argument may be the closure of a typed subterm of type $e \to t$. It applies its argument to each of the $k$ entities, by a fold over the entities that stops at the first problem, and each of the $k$ applications evaluates the body of a typed term at an entity. The unit has no operation that takes it apart, so it adds no step of evaluation.
 
 The package does not check this argument mechanically. The tests of [`higher_order_logic`](../higher_order_logic.qvr.md) check that typing refuses the self-application and a quantifier over a body that is not a proposition before evaluation begins, that `fits` refuses a closure whose evaluation would not terminate as the denotation of a constant, and that the quantifier evaluates a closure that reaches it through a beta redex and one nested inside another quantifier.
 
-Three smaller exported operations have the following contracts. `lookup(entries, name)` returns the first denotation listed for `name`, if any. `pointwise(c, xs, ys)` combines two propositions world by world and returns the result inside `D.Ok` when the two lists have the same length. Otherwise it returns `WrongLength(j)`, for $j$ the length of the second argument, and `apply` and `quantify` pass this problem on. `proposition_of(m, d)` returns the truth values of `d` when `d` is a proposition with one value for each world of `m`, `WrongLength` with the actual length when it is a proposition of another length, and `NotAProposition` otherwise.
+The module exports three further operations. `lookup(entries, name)` returns the first denotation listed for `name`, if any. `pointwise(c, xs, ys)` combines two propositions world by world and returns the result inside `D.Ok` when the two lists have the same length. Otherwise it returns `WrongLength(j)`, for $j$ the length of the second argument, and `apply` and `quantify` pass this problem on. `proposition_of(m, d)` returns the truth values of `d` when `d` is a proposition with one value for each world of `m`, `WrongLength` with the actual length when it is a proposition of another length, and `NotAProposition` otherwise.
 
 ```qvr
 #! The denotation a model gives a constant, if any.
@@ -224,7 +224,7 @@ where
                         return D.Err(problem)
 ```
 
-## Denotations of their types
+## Whether a denotation fits a type
 
 `fits(m, ent, prop, d, ty)` returns true when the denotation `d` may be assigned to a constant of type `ty` in the model `m`, where `ent` and `prop` are the types of entities and propositions. It proceeds by recursion on the denotation, and the following table gives the condition for each form, with $n$ worlds and $k$ entities.
 
@@ -241,7 +241,7 @@ where
 | unit | the unit type | none |
 | closure | no type | |
 
-The table shows that a type determines the admissible forms narrowly: a function type whose argument is not $e$ admits only the logical operations at their own types. The domain and the rows of a graph are checked with `all` from the standard library.
+By the table, a function type whose argument is not $e$ admits only the logical operations at their own types. The domain and the rows of a graph are checked with `all` from the standard library.
 
 `ill_fitting` in the root module finds the first constant of a term whose denotation does not fit its declared type. Thus a model that gives a quantifier to a constant of type $(t \to t) \to t$, or a closure to any constant, gives no value to a formula that uses that constant.
 

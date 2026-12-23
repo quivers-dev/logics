@@ -8,14 +8,14 @@ The package evaluates formulas in given finite models. It has no proof terms, pr
 
 ## Getting started
 
-Use Quivers >=0.95 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `higher_order_logic` dependency of your project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains your project's `qvr.toml`, which requires that the package be available from the registry.
+Use Quivers >=0.95 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `higher_order_logic` dependency of the project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains the project's `qvr.toml`, which requires that the package be available from the registry.
 
 ```sh
 python -m pip install 'quivers[layers]>=0.95'
 qvr add higher_order_logic
 ```
 
-Import `higher_order_logic` in a QVR module. The [first worked example](src/higher_order_logic/examples/worldwise_conjunction.qvr.md) contains a runnable QVR test, and each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose tests `qvr test` runs.
+Import `higher_order_logic` in a QVR module. The [worked example](src/higher_order_logic/examples/worldwise_conjunction.qvr.md) contains a runnable QVR test, and each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose tests `qvr test` runs.
 
 ## Interface
 

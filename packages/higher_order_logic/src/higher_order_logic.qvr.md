@@ -21,11 +21,11 @@ open Denotations
 
 ## Formulas, contexts and models
 
-Write $[\![A]\!]_M$ for the set of worlds of a model $M$ at which a formula $A$ is true. The functor `Logic(V)` is higher-order logic over the vocabulary `V`: its formulas are terms of `lambda_calculus`, its contexts are lists of formulas, and its models are the finite models of `higher_order_logic.denotations`. It implements the satisfaction interface of the `logic` package, and all of its operations are pure.
+We write $[\![A]\!]_M$ for the set of worlds of a model $M$ at which a formula $A$ is true. The functor `Logic(V)` is higher-order logic over the vocabulary `V`: its formulas are terms of `lambda_calculus`, its contexts are lists of formulas, and its models are the finite models of `higher_order_logic.denotations`. It implements the satisfaction interface of the `logic` package, and all of its operations are pure.
 
 `value(m, a)` returns the proposition that `a` denotes in `m`, as a list with one truth value for each world, or the reason that `a` has none. There are three reasons: (i) `a` does not have the type of propositions under `V`, which gives `IllTyped`; (ii) `m` does not interpret a constant of `a`, which gives `Uninterpreted`; and (iii) `m` gives a constant a denotation that does not fit its declared type, which gives `Mistyped`. `value` checks the type first and then reports the first constant, in left-to-right order, that falls under (ii) or (iii). Evaluation begins only after these checks pass.
 
-`satisfies(m, premises, conclusion)` implements the following condition, which applies when every formula of the judgment has a value in $M$ and in which the empty intersection is the set of all worlds.
+`satisfies(m, premises, conclusion)` implements the following condition when every formula of the judgment has a value in $M$. The empty intersection is the set of all worlds.
 
 $$
 M \vDash \Gamma \vdash A \iff \bigcap_{B \in \Gamma} [\![B]\!]_M \subseteq [\![A]\!]_M.

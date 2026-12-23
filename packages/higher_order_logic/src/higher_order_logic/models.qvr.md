@@ -7,7 +7,7 @@ A formula of higher-order logic has a truth value only relative to a model, and 
 
 ## Vocabularies and models
 
-A module that implements `Vocabulary` gives three things: the type of each constant, in the form of a signature of `lambda_calculus`; the type of entities; and the type of propositions. Below, $e$ and $t$ stand for the last two.
+A module that implements `Vocabulary` gives (i) the type of each constant, in the form of a signature of `lambda_calculus`; (ii) the type of entities; and (iii) the type of propositions. Below, $e$ and $t$ stand for the last two.
 
 A model `Finite(n, k, entries)` has $n$ worlds, numbered $0, \dots, n - 1$, a domain of entities $\{0, \dots, k - 1\}$, and a denotation for each constant it interprets. [`lookup`](denotations.qvr.md#denotations) reads the first entry with the name of a constant. A denotation is one of the following.
 
@@ -17,7 +17,7 @@ A model `Finite(n, k, entries)` has $n$ worlds, numbered $0, \dots, n - 1$, a do
 - `Negate` is negation, `Connect(c)` is a binary connective (conjunction, disjunction or implication), `Connected(c, xs)` is a binary connective applied to its first argument, and `Quantify(q)` is a quantifier (universal or existential) over the entities.
 - `Couple(x, y)` is a pair, `Point` is the unit, and `Closure(env, body)` is the closure of a lambda term over the denotations of its free variables. Closures arise only in evaluation, and a model may not give one to a constant.
 
-Write $[\![p]\!]_w$ for the truth value of a proposition $p$ at a world $w$, with $1$ for truth and $0$ for falsity. The operations act world by world:
+We write $[\![p]\!]_w$ for the truth value of a proposition $p$ at a world $w$, with $1$ for truth and $0$ for falsity. The operations act world by world:
 
 $$
 [\![\neg p]\!]_w = 1 - [\![p]\!]_w, \qquad [\![p \wedge q]\!]_w = \min([\![p]\!]_w, [\![q]\!]_w), \qquad

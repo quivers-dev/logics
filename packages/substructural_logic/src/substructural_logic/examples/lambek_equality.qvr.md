@@ -9,7 +9,7 @@ Equality of Lambek formulas should distinguish a category that seeks its argumen
 # LambekFormulas is the language of formulas that the sequent calculi of
 # substructural_logic.sequents read; that module's head says why those calculi remain beside the
 # deductions of substructural_logic.calculi.
-import substructural_logic.lambek_logics as L
+import substructural_logic.sequent_logics as L
 
 test "left and right division are distinct" =
     let a = L.Atom("a")

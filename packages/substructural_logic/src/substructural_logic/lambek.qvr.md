@@ -22,10 +22,10 @@ The formulas are defined in [`substructural_logic.calculi`](calculi.qvr.md), whi
 # This module tests the rules of the deductions of substructural_logic.calculi, and of deductions
 # declared here from their signatures, through generic code over a deduction bounded by
 # Calculi.Core. The one calculus it runs on the sequent calculi of substructural_logic.sequents,
-# through substructural_logic.lambek_logics, is contraction with a budget, since a deduction
-# cannot bound the uses of a rule per derivation (quivers-dev/quivers#576).
+# through substructural_logic.sequent_logics, is contraction with a budget, since a deduction
+# cannot bound the number of times a rule is used in a derivation.
 import std.data as D
-import substructural_logic.lambek_logics as LL
+import substructural_logic.sequent_logics as LL
 import substructural_logic.algebra as A
 import std.semiring
 export import substructural_logic.calculi (Mode, Plain, Named, Direction, Leftward, Rightward, Formula, Atom, Slash, Times, Diamond, Box, One, Meet, Join)
@@ -631,7 +631,9 @@ define joint(j : Joint) : Mode !{} =
         Labelled =>
             labelled()
 
-# Whether search in K on (x ∘k y) ∘m z ⊢ a returns only a certificate that the checker accepts.
+# Whether search in K on (x ∘k y) ∘m z ⊢ a finishes, refuting the sequent or proving it with a
+# certificate that the checker accepts. A search cut off by its limits, a refused query, and any
+# answer that search does not give fail the property.
 define search_checked(module K : Deduction[W = std.semiring.Boolean] extends LabelledMode, outer : Joint, inner : Joint, x : Piece, y : Piece, z : Piece) : Bool !{} =
     let m <- joint(outer)
     let k <- joint(inner)
@@ -648,10 +650,26 @@ define search_checked(module K : Deduction[W = std.semiring.Boolean] extends Lab
             case replayed
                 K.WitnessResult.Valid =>
                     return true
-                _ =>
+                K.WitnessResult.Invalid_certificate(_, _) =>
                     return false
-        _ =>
+                K.WitnessResult.Invalid_query(_) =>
+                    return false
+                K.WitnessResult.Proved(_) =>
+                    return false
+                K.WitnessResult.Refuted =>
+                    return false
+                K.WitnessResult.Incomplete(_) =>
+                    return false
+        K.WitnessResult.Refuted =>
             return true
+        K.WitnessResult.Incomplete(_) =>
+            return false
+        K.WitnessResult.Invalid_query(_) =>
+            return false
+        K.WitnessResult.Valid =>
+            return false
+        K.WitnessResult.Invalid_certificate(_, _) =>
+            return false
 
 define extended_search_checked(outer : Joint, inner : Joint, x : Piece, y : Piece, z : Piece, e : Extension) : Bool !{} =
     case e
@@ -668,9 +686,10 @@ define extended_search_checked(outer : Joint, inner : Joint, x : Piece, y : Piec
         RebracketPlain =>
             search_checked(Rebracket, outer, inner, x, y, z)
 
-# The sequents (x ∘k b) ∘m ε ⊢ a, where a structural step may leave the empty structure ε beside
-# a sister, for every piece x, both joints and every extension.
-property "search returns only certificates that the checker accepts" forall (outer : Joint, inner : Joint, x : Piece, e : Extension) =
+# The 96 sequents (x ∘k b) ∘m ε ⊢ a, where a structural step may leave the empty structure ε
+# beside a sister, for every piece x, both joints and every extension. The property is stated on
+# this slice and not on every y and z, which gives 1,536 sequents.
+property "search on (x ∘k b) ∘m ε ⊢ a refutes or returns a certificate that the checker accepts" forall (outer : Joint, inner : Joint, x : Piece, e : Extension) =
     expect extended_search_checked(outer, inner, x, PieceB, Nothing, e)
 
 # Each structural law rewrites the structures it states and no others: exchange swaps two

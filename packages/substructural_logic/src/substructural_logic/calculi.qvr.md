@@ -26,6 +26,9 @@ export family Direction : Type deriving (Eq, Show)
     constructor Leftward : Direction
     constructor Rightward : Direction
 
+# The formulas are a family and not a syntax. A syntax with Mode and Direction as object sorts
+# also serves the deductions below, their views and folds, but its constructors are qualified by
+# the syntax, and the grammars that read this module in other packages name these constructors.
 export family Formula : Type deriving (Eq, Show, Fold)
     constructor Atom : String -> Formula
     constructor Slash : Direction * Mode * Formula * Formula -> Formula
@@ -272,8 +275,16 @@ export family Verdict : Type deriving (Eq, Show)
     constructor Incomplete : Verdict
     constructor Rejected : Verdict
 
-#! Whether the calculus `K` derives the sequent from `g` to `c`.
-export define verdict(module K : Deduction[W = std.semiring.Boolean] extends Core, g : K.Item, c : Formula) : Verdict !{} =
+#! No certificate, at the calculus `K`.
+export define no_certificate(module K : Deduction[W = std.semiring.Boolean] extends Core) : D.Option[K.Certificate] !{} =
+    return D.None
+
+#! Whether the calculus `K` derives the sequent from `g` to `c`, with the certificate when it
+#! does. Valid and Invalid_certificate are answers of the checker and not of search, and
+#! Proved, Refuted and Incomplete are answers of search and not of the checker; an answer in the
+#! wrong place is Rejected.
+export define answer(module K : Deduction[W = std.semiring.Boolean] extends Core, g : K.Item, c : Formula) : Verdict * D.Option[K.Certificate] !{} =
+    let none <- no_certificate(K)
     let asked = K.weighted_cons(K.sequent(g, c), true, K.weighted_nil)
     let checked <- K.Certificate.search(asked, K.valid(g, c), 10000, 1000000)
     case checked
@@ -285,25 +296,42 @@ export define verdict(module K : Deduction[W = std.semiring.Boolean] extends Cor
                     let replayed <- K.Certificate.check(facts, K.done(g, c), proof)
                     case replayed
                         K.WitnessResult.Valid =>
-                            return Proved
-                        _ =>
-                            return Rejected
+                            return (Proved, D.Some(proof))
+                        K.WitnessResult.Invalid_certificate(_, _) =>
+                            return (Rejected, none)
+                        K.WitnessResult.Invalid_query(_) =>
+                            return (Rejected, none)
+                        K.WitnessResult.Proved(_) =>
+                            return (Rejected, none)
+                        K.WitnessResult.Refuted =>
+                            return (Rejected, none)
+                        K.WitnessResult.Incomplete(_) =>
+                            return (Rejected, none)
                 K.WitnessResult.Refuted =>
-                    return Refuted
+                    return (Refuted, none)
                 K.WitnessResult.Incomplete(_) =>
-                    return Incomplete
+                    return (Incomplete, none)
                 K.WitnessResult.Invalid_query(_) =>
-                    return Invalid
-                _ =>
-                    return Rejected
+                    return (Invalid, none)
+                K.WitnessResult.Valid =>
+                    return (Rejected, none)
+                K.WitnessResult.Invalid_certificate(_, _) =>
+                    return (Rejected, none)
         K.WitnessResult.Refuted =>
-            return Invalid
+            return (Invalid, none)
         K.WitnessResult.Incomplete(_) =>
-            return Incomplete
+            return (Incomplete, none)
         K.WitnessResult.Invalid_query(_) =>
-            return Invalid
-        _ =>
-            return Rejected
+            return (Invalid, none)
+        K.WitnessResult.Valid =>
+            return (Rejected, none)
+        K.WitnessResult.Invalid_certificate(_, _) =>
+            return (Rejected, none)
+
+#! Whether the calculus `K` derives the sequent from `g` to `c`.
+export define verdict(module K : Deduction[W = std.semiring.Boolean] extends Core, g : K.Item, c : Formula) : Verdict !{} =
+    let (v, _) <- answer(K, g, c)
+    return v
 ```
 
 ## Tests

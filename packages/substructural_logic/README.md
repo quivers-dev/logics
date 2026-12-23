@@ -8,25 +8,27 @@ The package has no cut rule and proves no metatheorem. Cut admissibility, soundn
 
 ## Getting started
 
-Use Quivers >=0.95 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `substructural_logic` dependency of your project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains your project's `qvr.toml`, which requires that the package be available from the registry.
+Use Quivers >=0.97 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `substructural_logic` dependency of your project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains your project's `qvr.toml`, which requires that the package be available from the registry.
 
 ```sh
 python -m pip install 'quivers[layers]>=0.97'
 qvr add substructural_logic
 ```
 
-Import `substructural_logic.lambek` in a QVR module to use the Lambek formulas and the logics over them. The [first worked example](src/substructural_logic/examples/lambek_equality.qvr.md) contains a runnable QVR test, and each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose tests `qvr test` runs.
+Import `substructural_logic.lambek_logics` in a QVR module to use the Lambek formulas and the logics over them. The [first worked example](src/substructural_logic/examples/lambek_equality.qvr.md) contains a runnable QVR test, and each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose tests `qvr test` runs.
 
 ## Interface
 
-A client chooses a language of formulas, a calculus and a sequent. A language of formulas is any implementation of the signature `Formulas`, and `LambekFormulas` is the one supplied. A calculus is `NL` extended by a list of laws with `With`. The following table lists the six public modules, the principal declarations each exports and the mathematical object each computes.
+A client chooses a language of formulas, a calculus and a sequent. A language of formulas is any implementation of the signature `Formulas`, and `LambekFormulas` is the one supplied. A calculus is `NL` extended by a list of laws with `With`. The following table lists the nine public modules, the principal declarations each exports and the mathematical object each computes.
 
 | Module | Provides | Mathematical content |
 |---|---|---|
 | [`substructural_logic`](src/substructural_logic.qvr.md) | `Shape`, `Formulas` | the connectives $/, \backslash, \bullet, \Diamond, \Box^{\downarrow}, \mathbf{1}, \wedge, \vee$ as a view of any language of formulas |
 | [`substructural_logic.sequents`](src/substructural_logic/sequents.qvr.md) | `Sequents(F)`: `Calculus`, `Structure`, `Sequent`, `steps`, `search`, `prove`, `check`, `diagnose` | cut-free sequent calculi over $\mathbf{NL}$ with structural laws and postulates; proof search; a certificate checker that does not use search |
 | [`substructural_logic.calculi`](src/substructural_logic/calculi.qvr.md) | `Formula`, `Mode`, `Core`, `NL`, `L`, `NLP`, `LP`, `NLDiamond`, `verdict` | the multimodal Lambek calculi as deductions: shared rule signatures, structural laws through views of the `algebra` theories, modes as facts |
-| [`substructural_logic.lambek`](src/substructural_logic/lambek.qvr.md) | `Formula`, `Mode`, `LambekFormulas`, `Calc`, `Groupoid`, `Logic`, `NL`, `Lambek` | multimodal Lambek formulas; $\mathbf{NL}$ and $\mathbf{L}$ as logics; powerset residuated groupoid models |
+| [`substructural_logic.lambek`](src/substructural_logic/lambek.qvr.md) | `Formula`, `Mode` | the rules of the calculi of `calculi` on contrasting sequents, certificates written by hand, and calculi declared from the rule signatures |
+| [`substructural_logic.lambek_logics`](src/substructural_logic/lambek_logics.qvr.md) | `Groupoid`, `NL`, `Lambek` | $\mathbf{NL}$ and $\mathbf{L}$ as logics over the deductions of `calculi`; powerset residuated groupoid models |
+| [`substructural_logic.sequent_logics`](src/substructural_logic/sequent_logics.qvr.md) | `LambekFormulas`, `Calc`, `Logic`, `NL`, `Lambek` | $\mathbf{NL}$ and $\mathbf{L}$ as logics over the sequent calculi of `sequents` |
 | [`substructural_logic.count`](src/substructural_logic/count.qvr.md) | `count`, `order`, `balance`, `screened` | count invariance $\sharp_p(\Gamma) = \sharp_p(A)$ for the calculi that declare `Conserving`, and their search screened by it |
 | [`substructural_logic.curry_howard`](src/substructural_logic/curry_howard.qvr.md) | `CurryHoward(F, A)`: `type_of`, `term`, `meaning`, `ToChurch`, `ToCurry` | certificates as typed lambda terms, a proof translation into [`lambda_calculus`](https://github.com/quivers-dev/logics/tree/main/packages/lambda_calculus) |
 | [`substructural_logic.algebra`](src/substructural_logic/algebra.qvr.md) | `NL`, `NLP`, `L`, `LP`, `Unital`, `MarkedExchange`, `MeetOrder`, `Residuated`, `Modal` | structural equations and adjunctions checked in finite models, including the product of subsets of a two-element groupoid |
@@ -43,9 +45,11 @@ Only $\mathbf{NL}$ and $\mathbf{L}$ are exported as logics. The names `NL`, `NLP
 
 Run `qvr ci source --member substructural_logic` at the workspace root to stage dependencies and check this package. With a lockfile in this package, `qvr test --no-cache src` runs the literate tests. They check the stated verdicts, certificates, terms and model values for the sequents and finite models written in the modules, and they support no claim about other sequents.
 
+Run `python -m pytest -q checks` in this package for the host checks. They load every module with the strict loader `quivers.dsl.load`, which checks the equations of each declared model at every assignment of its finite carrier, and they require the loader to refuse three false models: negated conjunction as a model of association, conjunction as the left residual of conjunction, and the model `Two` with its two divisions swapped.
+
 ## Versions
 
-The manifest identifies version 0.1.0, which requires Quivers >=0.95. See the [changelog](CHANGELOG.md) for changes and migration notes.
+The manifest identifies version 0.1.0, which requires Quivers >=0.97. See the [changelog](CHANGELOG.md) for changes and migration notes.
 
 ## License
 

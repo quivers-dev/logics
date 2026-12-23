@@ -48,14 +48,13 @@ The block below opens the module `Sequents(F)` and defines these types and const
 ```qvr
 # The calculi of this package are the deductions of substructural_logic.calculi, whose rules
 # substructural_logic.lambek tests. This module states sequent calculi a second time, as a search
-# and a checker written by hand over antecedent trees, for the modules that read its structures
-# and certificates: substructural_logic.curry_howard, the logics NL and Lambek of
-# substructural_logic.lambek_logics, and linear_logic.lambek. Stating those over the deductions
-# needs a functor applied to a deduction (quivers-dev/quivers#628) and an interpretation over a
-# deduction parameter, checked once at the functor and instantiated at each application (#631,
-# #632); the translation of linear_logic.lambek is also generic in the language of formulas, which
-# rules over an abstract formula sort cannot match (#568). Contraction with a budget is stated
-# only here, since a deduction cannot bound the uses of a rule per derivation (#576).
+# and a checker written by hand over antecedent trees, for the modules that translate its
+# structures and certificates: substructural_logic.curry_howard and linear_logic.lambek, through
+# the logics of substructural_logic.sequent_logics, whose head says why they do not read the
+# deductions. The translation of linear_logic.lambek is also generic in the language of formulas,
+# and the rules of a deduction cannot match a formula sort that a parameter supplies. Contraction
+# with a budget is stated only here, since a deduction cannot bound the number of times a rule
+# is used in a derivation.
 import std.data as D
 import substructural_logic as SL
 

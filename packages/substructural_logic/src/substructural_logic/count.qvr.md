@@ -165,20 +165,32 @@ export family Balance : Type deriving (Eq, Show)
     constructor IllFormed : Balance
 
 # Hand recursion: the fold of K.Item takes one clause per atom and constructor of the instance,
-# so code generic over every extension of Core cannot state one.
-#! The hypotheses of an antecedent from left to right.
-export define hypotheses(module K : Deduction[W = std.semiring.Boolean] extends Core, g : K.Item) : D.List[Formula] !{} =
+# so code generic over every extension of Core cannot state one. For the same reason the last
+# case covers every item that is not an antecedent, including the constructors an extension
+# adds, and gives None.
+#! The hypotheses of an antecedent from left to right, or None for an item that is not an
+#! antecedent.
+export define hypotheses(module K : Deduction[W = std.semiring.Boolean] extends Core, g : K.Item) : D.Option[D.List[Formula]] !{} =
     case g
         K.hyp(a) =>
-            return D.Cons(a, D.Nil)
+            return D.Some(D.Cons(a, D.Nil))
+        K.empty =>
+            return D.Some(D.Nil)
         K.node(_, x, y) =>
             let left <- hypotheses(K, x)
             let right <- hypotheses(K, y)
-            D.append[Formula](left, right)
+            case (left, right)
+                (D.Some(l), D.Some(r)) =>
+                    let both <- D.append[Formula](l, r)
+                    return D.Some(both)
+                (D.None, _) =>
+                    return D.None
+                (D.Some(_), D.None) =>
+                    return D.None
         K.bracket(_, x) =>
             hypotheses(K, x)
         _ =>
-            return D.Nil
+            return D.None
 
 #! The count of the atom named p in a list of hypotheses.
 export define weight(p : String, xs : D.List[Formula]) : Int !{} =
@@ -228,23 +240,27 @@ define in_language(module K : Deduction[W = std.semiring.Boolean] extends Core, 
 export define balance(module K : Deduction[W = std.semiring.Boolean] extends Core, g : K.Item, c : Formula) : Balance !{} =
     let admitted <- in_language(K, g, c)
     let conserves <- conserving(K)
-    let xs <- hypotheses(K, g)
-    let none <- no_formula()
-    let left <- D.fold_left[Formula, D.Option[Formula]](first_additive, none, xs)
-    let right <- additive(c)
+    let found <- hypotheses(K, g)
     if not admitted then
         return IllFormed
     else
-        if not conserves then
-            return Inapplicable(NotConserving)
-        else
-            case (left, right)
-                (D.Some(f), _) =>
-                    return Inapplicable(AdditiveFormula(f))
-                (D.None, D.Some(f)) =>
-                    return Inapplicable(AdditiveFormula(f))
-                (D.None, D.None) =>
-                    first_unbalanced(xs, c)
+        case found
+            D.None =>
+                return IllFormed
+            D.Some(xs) =>
+                if not conserves then
+                    return Inapplicable(NotConserving)
+                else
+                    let none <- no_formula()
+                    let left <- D.fold_left[Formula, D.Option[Formula]](first_additive, none, xs)
+                    let right <- additive(c)
+                    case (left, right)
+                        (D.Some(f), _) =>
+                            return Inapplicable(AdditiveFormula(f))
+                        (D.None, D.Some(f)) =>
+                            return Inapplicable(AdditiveFormula(f))
+                        (D.None, D.None) =>
+                            first_unbalanced(xs, c)
 where
     define first_additive(found : D.Option[Formula], a : Formula) : D.Option[Formula] !{} =
         case found

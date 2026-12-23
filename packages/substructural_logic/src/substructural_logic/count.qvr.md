@@ -9,7 +9,7 @@ This module reads the formulas of [`calculi`](calculi.qvr.md) and the antecedent
 
 ## Polarity and the count
 
-An occurrence of an atom $p$ is positive or negative according to whether the number of argument positions that enclose it is even or odd. Write $\pi_p(A) = (\pi_p^{+}(A), \pi_p^{-}(A))$ for the numbers of positive and negative occurrences of $p$ in $A$. A division exchanges the polarities of its argument,
+An occurrence of an atom $p$ is positive or negative according to whether the number of argument positions that enclose it is even or odd. We write $\pi_p(A) = (\pi_p^{+}(A), \pi_p^{-}(A))$ for the numbers of positive and negative occurrences of $p$ in $A$. A division exchanges the polarities of its argument,
 
 $$
 \pi_p(A/B) = \pi_p(B \backslash A) = \bigl(\pi_p^{+}(A) + \pi_p^{-}(B),\ \pi_p^{-}(A) + \pi_p^{+}(B)\bigr),
@@ -138,13 +138,13 @@ $$
 \sharp_p(\Delta[A/B \circ \Gamma]) = \sharp_p(\Delta[A]) - \sharp_p(B) + \sharp_p(\Gamma) = \sharp_p(C).
 $$
 
-The other logical rules are as direct. Association, exchange, links and linear postulates rearrange hypotheses without changing their multiset, and so they keep the count. The module does not check this proof mechanically. Its tests compare the screen with search on the sequents listed below.
+The other logical rules are as direct. Association, exchange, links, and linear postulates rearrange hypotheses without changing their multiset, and so they keep the count. The module does not check this proof mechanically. Its tests compare the screen with search on the sequents listed below.
 
-Three laws do change the multiset of hypotheses. Read from conclusion to premise, weakening discards a hypothesis, contraction copies a subtree, and expansion merges two equal sisters. The claim fails under each of them, since the unbalanced sequents $a \circ b \vdash a$, $a \vdash a \bullet a$ and $a \circ a \vdash a$ are provable with weakening, contraction and expansion respectively. We refer to these three as the *resource laws*.
+Three laws do change the multiset of hypotheses. Read from conclusion to premise, weakening discards a hypothesis, contraction copies a subtree, and expansion merges two equal sisters. The claim fails under each of them, since the unbalanced sequents $a \circ b \vdash a$, $a \vdash a \bullet a$, and $a \circ a \vdash a$ are provable with weakening, contraction, and expansion respectively. We refer to these three as the *resource laws*.
 
 A calculus with the additives still satisfies the claim for a sequent without them. The rules are cut-free and every premise consists of subformulas of the conclusion, and so a proof of a sequent without additives uses none.
 
-Whether a calculus has a resource law is a property of its rules, which a function cannot read from a deduction. A calculus therefore declares that it keeps the multiset of hypotheses, by the fact `conserves` of the signature `Conserving` in [`calculi`](calculi.qvr.md), and the screen applies only where the calculus derives that fact. The declaration is tested and not derived: the [tests](#tests-against-search) ask each conserving calculus about the three unbalanced sequents above, so that a calculus with a resource law that declared itself conserving would be refuted by the screen and proved by its own search, and the test would fail.
+Whether a calculus has a resource law is a property of its rules, which a function cannot read from a deduction. A calculus thus declares that it keeps the multiset of hypotheses, by the fact `conserves` of the signature `Conserving` in [`calculi`](calculi.qvr.md), and the screen applies only where the calculus derives that fact. The declaration is tested, and nothing derives it from the rules: the [tests](#tests-against-search) ask each conserving calculus about the three unbalanced sequents above, so that a calculus with a resource law that declared itself conserving would be refuted by the screen and proved by its own search, and the test would fail.
 
 `balance(K, g, c)` applies the test to the sequent from the antecedent `g` to `c` in the calculus `K` and says when it does not apply. It reports `IllFormed` for a sequent outside the calculus's language. It reports `Inapplicable(NotConserving)` for a calculus that does not derive `conserves`, and `Inapplicable(AdditiveFormula(a))` for a sequent with an additive, naming the first in the antecedent or, failing that, in the goal. Otherwise it compares the counts of the atoms in order of occurrence, antecedent first, and reports `Unbalanced(p, i, j)` for the first atom $p$ with $\sharp_p(\Gamma) = i \neq j = \sharp_p(A)$, or `Balanced` if there is none. `hypotheses(K, g)` lists the hypotheses of an antecedent from left to right, and `weight(p, xs)` is the count of the atom `p` in such a list.
 
@@ -501,7 +501,9 @@ test "balance does not imply provability" =
     expect balanced_but_refuted() == (true, true)
 ```
 
-The tests below tie each declaration of `conserves` to the calculus's search. Each conserving calculus of [`calculi`](calculi.qvr.md) is asked about the three unbalanced sequents that weakening, contraction and expansion would prove, $a \circ b \vdash a$, $a \vdash a \bullet a$ and $a \circ a \vdash a$, and the screened verdict must equal the verdict of search. A calculus that declared `conserves` while proving one of them would fail. The last test checks that the screen does not apply where the claim fails. With weakening, $a \circ b \vdash a$ is unbalanced and provable, and `balance` reports that the calculus does not conserve, where $\mathbf{NL}$ reports the sequent unbalanced. A sequent with an additive is reported as such in a calculus with the additives, and as ill formed in $\mathbf{NL}$.
+The tests below tie each declaration of `conserves` to the calculus's search. Each conserving calculus of [`calculi`](calculi.qvr.md) is asked about the three unbalanced sequents that weakening, contraction, and expansion would prove, $a \circ b \vdash a$, $a \vdash a \bullet a$, and $a \circ a \vdash a$, and the screened verdict must equal the verdict of search. A calculus that declared `conserves` while proving one of them would fail. The next test checks that the screen does not apply where the claim fails. With weakening, $a \circ b \vdash a$ is unbalanced and provable, and `balance` reports that the calculus does not conserve, where $\mathbf{NL}$ reports the sequent unbalanced. A sequent with an additive is reported as such in a calculus with the additives, and as ill formed in $\mathbf{NL}$.
+
+The property checks count invariance on the 64 sequents $x \circ y \vdash z$ with $x$, $y$, and $z$ among $a$, $b$, $a/b$, and $b \backslash a$. It expects each of them that $\mathbf{NL}$ or $\mathbf{L}$ proves to be balanced.
 
 ```qvr
 define resource_probes(module K : Deduction[W = std.semiring.Boolean] extends Core) : Bool * Bool * Bool !{} =

@@ -800,6 +800,52 @@ define right_conjunct_unlisted() : Bool !{} =
 test "an implication and a problem check read their second argument" =
     expect consequent_fails() == 0
     expect right_conjunct_unlisted()
+
+# From an input that assigns 1 to x, only the right disjunct of Px or not Px continues.
+define right_disjunct_alone() : Int * Int !{} =
+    let m <- one_place()
+    let p <- px()
+    let at_one = Assigned(D.Cons(("x", 1), D.Nil))
+    let either <- outputs(m, Or(p, Not(p)), at_one)
+    let neither <- outputs(m, Or(p, p), at_one)
+    let e <- count(either)
+    let n <- count(neither)
+    return (e, n)
+
+# A disjunction passes its input on unchanged: the reset of x inside the left disjunct does
+# not reach the negation after it.
+define disjunction_is_a_test() : Int !{} =
+    let m <- one_place()
+    let p <- px()
+    let r <- outputs(m, And(Or(Exists("x", p), p), Not(p)), Assigned(D.Cons(("x", 1), D.Nil)))
+    count(r)
+
+# The variables a disjunction reads: each disjunct reads from the variables bound before the
+# disjunction, and neither binds a variable after it.
+define disjunction_scope() : Bool * Bool * Bool !{} =
+    let m <- one_place()
+    let p <- px()
+    let start = Assigned(D.Nil)
+    let left <- outputs(m, Or(p, Exists("x", p)), start)
+    let right <- outputs(m, Or(Exists("x", p), p), start)
+    let after <- outputs(m, And(Or(Exists("x", p), Exists("x", p)), p), start)
+    let l <- unassigned_x(left)
+    let r <- unassigned_x(right)
+    let a <- unassigned_x(after)
+    return (l, r, a)
+where
+    define unassigned_x(r : D.Result[Problem, D.List[Assignment]]) : Bool !{} =
+        let found <- problem(r)
+        case found
+            D.Some(Unassigned("x")) =>
+                return true
+            _ =>
+                return false
+
+test "a disjunction is a test that continues when either disjunct does" =
+    expect right_disjunct_alone() == (1, 0)
+    expect disjunction_is_a_test() == 1
+    expect disjunction_scope() == (true, true, true)
 ```
 
 ## References

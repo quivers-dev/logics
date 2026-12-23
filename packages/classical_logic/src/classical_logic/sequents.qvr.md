@@ -15,6 +15,7 @@ Each side always contains `rest`, so an empty side is `rest` alone and no unit l
 
 ```qvr
 import classical_logic.propositional as C
+import logic as L
 import std.data as D
 import std.semiring
 open C (Propositional, Top, Bottom, Atom, Neg, Conj, Disj, Imp)
@@ -110,6 +111,74 @@ export define provable(premises : D.List[Propositional.Formula], conclusion : Pr
             return D.None
         G3c.WitnessResult.Invalid_certificate(_, _) =>
             return D.None
+
+module FormulaEquality : L.Equality
+    export family Formula : Type = Propositional.Formula
+    export define same_formula(a : Propositional.Formula, b : Propositional.Formula) : Bool !{} =
+        Propositional.Formula.eq(a, b)
+
+#! G3c as a logic: a context is a list of premises, a verdict is the result of the search, a proof
+#! is a certificate, and the models are the valuations of `classical_logic.propositional`.
+export module Classical
+    module Lists = L.ListContexts(FormulaEquality)
+    export family Formula : Type = Propositional.Formula
+    export family Context : Type = D.List[Propositional.Formula]
+    export family Verdict : Type = G3c.WitnessResult
+    export family Proof : Type = G3c.Certificate
+    export family Model : Type = C.Valuation
+    export family Value : Type = Bool
+
+    export define same_formula(a : Propositional.Formula, b : Propositional.Formula) : Bool !{} =
+        Propositional.Formula.eq(a, b)
+
+    export define entails(premises : D.List[Propositional.Formula], conclusion : Propositional.Formula) : G3c.WitnessResult !{} =
+        prove(premises, conclusion)
+
+    export define holds(v : G3c.WitnessResult) : Bool !{} =
+        case v
+            G3c.WitnessResult.Proved(_) =>
+                return true
+            _ =>
+                return false
+
+    export define refuted(v : G3c.WitnessResult) : Bool !{} =
+        case v
+            G3c.WitnessResult.Refuted =>
+                return true
+            _ =>
+                return false
+
+    export define witness(v : G3c.WitnessResult) : D.Option[G3c.Certificate] !{} =
+        case v
+            G3c.WitnessResult.Proved(c) =>
+                return D.Some(c)
+            _ =>
+                return D.None
+
+    export define check(premises : D.List[Propositional.Formula], proof : G3c.Certificate, conclusion : Propositional.Formula) : Bool !{} =
+        let (g, d) <- sequent(premises, D.Cons(conclusion, D.Nil))
+        let facts = G3c.weighted_cons(G3c.need(g, d), true, G3c.weighted_nil)
+        let replayed <- G3c.Certificate.check(facts, G3c.done(g, d), proof)
+        case replayed
+            G3c.WitnessResult.Valid =>
+                return true
+            _ =>
+                return false
+
+    export define single(a : Propositional.Formula) : D.List[Propositional.Formula] !{} =
+        Lists.single(a)
+
+    export define weakenings(g : D.List[Propositional.Formula], a : Propositional.Formula) : D.List[D.List[Propositional.Formula]] !{} =
+        Lists.weakenings(g, a)
+
+    export define cuts(outer : D.List[Propositional.Formula], a : Propositional.Formula, inner : D.List[Propositional.Formula]) : D.List[D.List[Propositional.Formula]] !{} =
+        Lists.cuts(outer, a, inner)
+
+    export define value(v : C.Valuation, a : Propositional.Formula) : Bool !{} =
+        C.BooleanModels.value(v, a)
+
+    export define satisfies(v : C.Valuation, premises : D.List[Propositional.Formula], conclusion : Propositional.Formula) : L.Status !{} =
+        C.BooleanModels.satisfies(v, premises, conclusion)
 ```
 
 ## Tests
@@ -179,6 +248,63 @@ test "the order of the formulas on a side does not matter" =
     expect provable(D.Cons(Conj(p, q), D.Cons(Neg(r), D.Nil)), Conj(q, p)) == D.Some(true)
     expect provable(D.Cons(Neg(r), D.Cons(Conj(p, q), D.Nil)), Conj(q, p)) == D.Some(true)
     expect provable(D.Cons(Neg(r), D.Cons(Conj(p, q), D.Nil)), r) == D.Some(false)
+
+module ClassicalLaws = L.Laws(Classical, Classical)
+module ClassicalSearch = L.SearchLaws(Classical)
+module ClassicalVerdicts = L.VerdictLaws(Classical)
+
+define judgments() : D.List[D.List[Propositional.Formula] * Propositional.Formula] !{} =
+    let p = Atom("p")
+    let q = Atom("q")
+    let empty = (D.Nil : D.List[Propositional.Formula])
+    let modus = (D.Cons(Imp(p, q), D.Cons(p, D.Nil)), q)
+    let middle = (empty, Disj(p, Neg(p)))
+    let peirce = (empty, Imp(Imp(Imp(p, q), p), p))
+    let converse = (D.Cons(Imp(p, q), D.Cons(q, D.Nil)), p)
+    let missing = (D.Cons(p, D.Nil), q)
+    return D.Cons(modus, D.Cons(middle, D.Cons(peirce, D.Cons(converse, D.Cons(missing, D.Nil)))))
+
+define valuations() : D.List[C.Valuation] !{} =
+    let both = D.Cons(("p", true), D.Cons(("q", true), D.Nil))
+    let first = D.Cons(("p", true), D.Cons(("q", false), D.Nil))
+    let second = D.Cons(("p", false), D.Cons(("q", true), D.Nil))
+    let neither = D.Cons(("p", false), D.Cons(("q", false), D.Nil))
+    return D.Cons(both, D.Cons(first, D.Cons(second, D.Cons(neither, D.Nil))))
+
+# The laws of a logic on G3c: reflexivity, monotonicity and transitivity, agreement of search with
+# the certificate checker, soundness and completeness over the four valuations of p and q, and
+# exclusive verdicts.
+define classical_laws() : Bool * Bool * Bool * Bool * Bool * Bool * Bool !{} =
+    let p = Atom("p")
+    let q = Atom("q")
+    let samples = D.Cons(p, D.Cons(Neg(p), D.Cons(Imp(p, q), D.Cons(Disj(p, q), D.Nil))))
+    let reflexive <- ClassicalLaws.reflexivity(samples)
+    let r <- L.clean[Propositional.Formula](reflexive)
+    let base = D.Cons((D.Cons(Imp(p, q), D.Cons(p, D.Nil)), q), D.Nil)
+    let monotone <- ClassicalLaws.monotonicity(base, samples)
+    let m <- L.clean[D.List[Propositional.Formula] * Propositional.Formula](monotone)
+    let cut = D.Cons((D.Cons(p, D.Cons(Imp(p, q), D.Nil)), q, D.Cons(q, D.Cons(Neg(q), D.Nil)), Bottom), D.Nil)
+    let transitive <- ClassicalLaws.transitivity(cut)
+    let t <- L.clean[D.List[Propositional.Formula] * Propositional.Formula](transitive)
+    let js <- judgments()
+    let vs <- valuations()
+    let agreed <- ClassicalSearch.agreement(js)
+    let a <- L.clean[D.List[Propositional.Formula] * Propositional.Formula](agreed)
+    let sound <- ClassicalSearch.soundness(js, vs)
+    let s <- L.clean[D.List[Propositional.Formula] * Propositional.Formula](sound)
+    let complete <- ClassicalSearch.completeness(js, vs)
+    let c <- L.clean[D.List[Propositional.Formula] * Propositional.Formula](complete)
+    let verdicts <- D.List.map[D.List[Propositional.Formula] * Propositional.Formula, G3c.WitnessResult](verdict, js)
+    let exclusive <- ClassicalVerdicts.exclusive(verdicts)
+    let e <- L.clean[G3c.WitnessResult](exclusive)
+    return (r, m, t, a, s, c, e)
+where
+    define verdict(judgment : D.List[Propositional.Formula] * Propositional.Formula) : G3c.WitnessResult !{} =
+        let (g, goal) = judgment
+        Classical.entails(g, goal)
+
+test "G3c satisfies the laws of a logic and is sound and complete for the valuations" =
+    expect classical_laws() == (true, true, true, true, true, true, true)
 ```
 
 ## References

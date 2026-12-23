@@ -20,6 +20,11 @@ $$
 In the syntax declaration below, a predicate or function symbol is a name with a list of arguments that ends in `End`, so that a constant is a function with no arguments. The quantifiers bind term variables, which are de Bruijn indices: `Logic.Term.var(0)` is the variable of the nearest enclosing binder. From the declaration QVR generates capture-avoiding substitution, shifting and equality over these indices, and equality of formulas is thus equality up to the names of bound variables. `constant(name)` builds a constant, and `span(name, l, r)` builds the binary predicate that the translation of Lambek formulas uses for a constituent from position `l` to position `r`.
 
 ```qvr
+# The natural deductions that linear_logic.first_order checks are a family of that module, not a
+# sort of this syntax with binders for the hypotheses they discharge. The checker over such a sort
+# is a deduction whose fact closure compares items by rendering them and recomputes every round
+# over the whole chart (quivers-dev/quivers#578), which on the contexts of the tests of
+# first_order costs more than a page's check can spend; the sort waits with that checker.
 import std.data as D
 
 export syntax Logic
@@ -38,6 +43,10 @@ export syntax Logic
         All : (x : Term).Formula -> Formula
         Exists : (x : Term).Formula -> Formula
 
+deriving (Fold) for Logic.Term
+deriving (Fold) for Logic.Args
+deriving (Fold) for Logic.Formula
+
 #! The constant with a name.
 export define constant(name : String) : Logic.Term !{} =
     return Fun(name, End)
@@ -52,44 +61,66 @@ export define span(name : String, l : Logic.Term, r : Logic.Term) : Logic.Formul
 A formula is read relative to a number of *parameters*, the free term variables that it may mention. `scoped(a, n)` holds when $n$ is not negative and every free index of `a` is below $n$, so that a closed formula is scoped at zero. `term_ok(t, depth)` is the same condition on a term. Both functions recurse on their argument, and neither has a test in this module. The tests of [`first_order`](linear_logic/first_order.qvr.md) use them through the checker.
 
 ```qvr
+# A term or formula as the check, at a binding depth, that its variables are bound.
+family Scope : Type = Int -> Bool !{}
+
 #! Whether every free index of a term is below `depth`.
 export define term_ok(t : Logic.Term, depth : Int) : Bool !{} =
-    case t
-        Logic.Term.var(i) =>
-            return i >= 0 && i < depth
-        Fun(_, xs) =>
-            args_ok(xs, depth)
+    let check <- Logic.Term.fold[Scope](function, variable, t)
+    check(depth)
+where
+    define function(name : String, xs : Logic.Args) : Scope !{} =
+        return at
+    where
+        define at(d : Int) : Bool !{} =
+            args_ok(xs, d)
+    define variable(i : Int) : Scope !{} =
+        return at
+    where
+        define at(d : Int) : Bool !{} =
+            return i >= 0 && i < d
 
 define args_ok(xs : Logic.Args, depth : Int) : Bool !{} =
-    case xs
-        End =>
+    let check <- Logic.Args.fold[Scope](none, more, xs)
+    check(depth)
+where
+    define none() : Scope !{} =
+        return any
+    where
+        define any(d : Int) : Bool !{} =
             return true
-        Arg(t, rest) =>
-            let first <- term_ok(t, depth)
-            let more <- args_ok(rest, depth)
-            return first && more
+    define more(t : Logic.Term, rest : Scope) : Scope !{} =
+        return at
+    where
+        define at(d : Int) : Bool !{} =
+            let first <- term_ok(t, d)
+            let tail <- rest(d)
+            return first && tail
 
 #! Whether every free index of a formula is below the number of parameters.
 export define scoped(a : Logic.Formula, parameters : Int) : Bool !{} =
-    case a
-        Pred(_, xs) =>
-            let ok <- args_ok(xs, parameters)
-            return parameters >= 0 && ok
-        Tensor(l, r) =>
-            pair(l, r)
-        Implies(l, r) =>
-            pair(l, r)
-        All(b) =>
-            let ok <- scoped(b, parameters + 1)
-            return parameters >= 0 && ok
-        Exists(b) =>
-            let ok <- scoped(b, parameters + 1)
-            return parameters >= 0 && ok
+    let check <- Logic.Formula.fold[Scope](predicate, both, both, binder, binder, a)
+    check(parameters)
 where
-    define pair(l : Logic.Formula, r : Logic.Formula) : Bool !{} =
-        let left <- scoped(l, parameters)
-        let right <- scoped(r, parameters)
-        return left && right
+    define predicate(name : String, xs : Logic.Args) : Scope !{} =
+        return at
+    where
+        define at(d : Int) : Bool !{} =
+            let ok <- args_ok(xs, d)
+            return d >= 0 && ok
+    define both(x : Scope, y : Scope) : Scope !{} =
+        return at
+    where
+        define at(d : Int) : Bool !{} =
+            let left <- x(d)
+            let right <- y(d)
+            return left && right
+    define binder(body : Scope) : Scope !{} =
+        return at
+    where
+        define at(d : Int) : Bool !{} =
+            let ok <- body(d + 1)
+            return d >= 0 && ok
 ```
 
 ## References

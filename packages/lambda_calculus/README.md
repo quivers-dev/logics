@@ -4,7 +4,7 @@ The simply typed lambda calculus is a language of functions in which every term 
 
 `lambda_calculus` implements the calculus in [QVR](https://quivers.dev/reference/qvr/) with arrow types, product types and a unit type. It checks or infers the type of a term, reduces a term to its normal form, and searches for a term of a given type, which amounts to searching for a proof in the intuitionistic logic of implication, conjunction and truth. Sum types and an empty type (disjunction and falsity), polymorphism and dependent types are outside the package.
 
-Terms may carry the types of their bound variables, as in Church's formulation, or omit them, as in Curry's, and the package translates between the two. Other packages use it as a target: [`substructural_logic`](https://github.com/quivers-dev/logics/tree/main/packages/substructural_logic) translates its proofs to lambda terms, and [`higher_order_logic`](https://github.com/quivers-dev/logics/tree/main/packages/higher_order_logic) evaluates lambda terms in models.
+Terms may carry the types of their bound variables, as in Church's formulation, or omit them, as in Curry's, and the package translates between the two. Other packages use it as a target: [`substructural_logic`](../substructural_logic/) translates its proofs to lambda terms, and [`higher_order_logic`](../higher_order_logic/) evaluates lambda terms in models.
 
 Each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose examples `qvr test` checks.
 
@@ -41,7 +41,7 @@ The table gives, for each public module, what it exports and the mathematical co
 | [`lambda_calculus.inhabitation`](src/lambda_calculus/inhabitation.qvr.md) | `Contexts`, `Sequents`, `multisets`, `G4ip`, `Shape`, `Meaning`, `meaning`, `Search`, `context`, `inhabit` | inhabitation decided by a contraction-free sequent calculus, with Church terms read from its proofs |
 | [`lambda_calculus.models`](src/lambda_calculus/models.qvr.md) | `Sizes`, `cardinality`, `satisfied` | set models, with no value for an unsized type |
 
-`Church` and `Curry` have the members that the signatures of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package require, and `logic` states the laws against which they are tested.
+`Church` and `Curry` have the members that the signatures of the [`logic`](../logic/) package require, and `logic` states the laws against which they are tested.
 
 ## Examples
 

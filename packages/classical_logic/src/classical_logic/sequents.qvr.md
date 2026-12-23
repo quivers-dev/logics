@@ -72,7 +72,7 @@ export view multisets : Multisets -> Rules
     Side => Item
     and(x, y) => and(x, y)
 
-#! Kleene's G3c for classical propositional logic.
+#! The calculus G3c for classical propositional logic.
 export deduction G3c[W = std.semiring.Boolean] : Domain -> Domain
     extends Rules, multisets
 
@@ -128,7 +128,7 @@ export module Classical
     export family Verdict : Type = G3c.WitnessResult
     export family Proof : Type = G3c.Certificate
     export family Model : Type = C.Valuation
-    export family Value : Type = Bool
+    export family Value : Type = D.Option[Bool]
 
     export define same_formula(a : Propositional.Formula, b : Propositional.Formula) : Bool !{} =
         Propositional.Formula.eq(a, b)
@@ -176,7 +176,7 @@ export module Classical
     export define cuts(outer : D.List[Propositional.Formula], a : Propositional.Formula, inner : D.List[Propositional.Formula]) : D.List[D.List[Propositional.Formula]] !{} =
         Lists.cuts(outer, a, inner)
 
-    export define value(v : C.Valuation, a : Propositional.Formula) : Bool !{} =
+    export define value(v : C.Valuation, a : Propositional.Formula) : D.Option[Bool] !{} =
         C.BooleanModels.value(v, a)
 
     export define satisfies(v : C.Valuation, premises : D.List[Propositional.Formula], conclusion : Propositional.Formula) : L.Status !{} =

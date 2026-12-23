@@ -16,12 +16,21 @@ import classical_logic.first_order as F
 import logic.models as M
 import std.data as D
 
+# One valuation, which makes the letter p false.
+module FalseLetter : M.ModelClass
+    export family Model : Type = P.Valuation
+    export define members() : D.List[Model] !{} =
+        return D.Cons(D.Cons(("p", false), D.Nil), D.Nil)
+
+module Propositional = M.Consequence(P.BooleanModels, FalseLetter)
+
+# One valuation, the empty one, which gives no letter a value.
 module Unassigned : M.ModelClass
     export family Model : Type = P.Valuation
     export define members() : D.List[Model] !{} =
         return D.Cons(D.Nil, D.Nil)
 
-module Propositional = M.Consequence(P.BooleanModels, Unassigned)
+module Unvalued = M.Consequence(P.BooleanModels, Unassigned)
 
 module Structures : F.Structure
     export family Model : Type = Bool
@@ -56,6 +65,22 @@ define propositional_countermodel() : Bool !{} =
     let verdict <- Propositional.entails(D.Nil, a)
     Propositional.refuted(verdict)
 
+# The empty valuation gives p no value, so the class neither refutes nor establishes p.
+define propositional_unvalued() : Bool !{} =
+    let a : P.Propositional.Formula = P.Atom("p")
+    let verdict <- Unvalued.entails(D.Nil, a)
+    case verdict motive => Bool
+        M.Unvalued(m) =>
+            case m
+                D.Nil =>
+                    return true
+                D.Cons(_, _) =>
+                    return false
+        M.Valid =>
+            return false
+        M.Countermodel(_) =>
+            return false
+
 define finite_countermodel() : Bool !{} =
     let x : F.FirstOrder.Term = F.FirstOrder.Term.var(0)
     let a : F.FirstOrder.Formula = F.Forall(F.Predicate("p", F.Argument(x, F.NoArguments)))
@@ -68,6 +93,9 @@ define finite_countermodel() : Bool !{} =
 
 test "the classical propositional evaluator composes with model-class consequence" =
     expect propositional_countermodel()
+
+test "a valuation that does not list a letter leaves the judgment without a value" =
+    expect propositional_unvalued()
 
 test "the finite first-order evaluator composes with model-class consequence" =
     expect finite_countermodel()

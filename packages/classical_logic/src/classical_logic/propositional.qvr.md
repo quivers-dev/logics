@@ -66,28 +66,70 @@ export family Verdict : Type = SearchVerdict
 export family Problem : Type
     constructor InvalidBudget : Problem
 
-export define evaluate(v : Valuation, formula : Propositional.Formula) : Bool !{} =
-    Propositional.Formula.fold[Bool](top, bottom, letter, TruthValues.negate, TruthValues.both, TruthValues.either, TruthValues.implies, formula)
+# The truth value of a formula under a valuation, from the first pair listed for each letter.
+# A letter that the valuation does not list has no value, and neither has a formula with such a
+# letter.
+export define evaluate(v : Valuation, formula : Propositional.Formula) : D.Option[Bool] !{} =
+    Propositional.Formula.fold[D.Option[Bool]](top, bottom, letter, negate, both, either, implies, formula)
 where
-    define top() : Bool !{} =
-        TruthValues.truth()
-    define bottom() : Bool !{} =
-        TruthValues.falsity()
-    define letter(name : String) : Bool !{} =
-        let entry <- D.lookup[String, Bool](D.eq_string, name, v)
-        case entry
-            D.Some(truth) =>
-                return truth
+    define top() : D.Option[Bool] !{} =
+        let truth <- TruthValues.truth()
+        return D.Some(truth)
+    define bottom() : D.Option[Bool] !{} =
+        let falsity <- TruthValues.falsity()
+        return D.Some(falsity)
+    define letter(name : String) : D.Option[Bool] !{} =
+        D.lookup[String, Bool](D.eq_string, name, v)
+    define negate(x : D.Option[Bool]) : D.Option[Bool] !{} =
+        case x
+            D.Some(a) =>
+                let result <- TruthValues.negate(a)
+                return D.Some(result)
             D.None =>
-                return false
+                return D.None
+    define both(x : D.Option[Bool], y : D.Option[Bool]) : D.Option[Bool] !{} =
+        lift(TruthValues.both, x, y)
+    define either(x : D.Option[Bool], y : D.Option[Bool]) : D.Option[Bool] !{} =
+        lift(TruthValues.either, x, y)
+    define implies(x : D.Option[Bool], y : D.Option[Bool]) : D.Option[Bool] !{} =
+        lift(TruthValues.implies, x, y)
+
+# A binary connective on truth values, applied when both arguments have a value.
+define lift(operation : Bool * Bool -> Bool !{}, x : D.Option[Bool], y : D.Option[Bool]) : D.Option[Bool] !{} =
+    case (x, y)
+        (D.Some(a), D.Some(b)) =>
+            let result <- operation(a, b)
+            return D.Some(result)
+        (D.None, _) =>
+            return D.None
+        (D.Some(_), D.None) =>
+            return D.None
+
+# Whether a formula is true under a valuation; a formula without a value is not.
+define true_under(v : Valuation, a : Propositional.Formula) : Bool !{} =
+    let found <- evaluate(v, a)
+    case found
+        D.Some(truth) =>
+            return truth
+        D.None =>
+            return false
+
+# Whether a formula is false under a valuation; a formula without a value is not.
+define false_under(v : Valuation, a : Propositional.Formula) : Bool !{} =
+    let found <- evaluate(v, a)
+    case found
+        D.Some(truth) =>
+            return not truth
+        D.None =>
+            return false
 
 export define is_countervaluation(v : Valuation, premises : D.List[Propositional.Formula], conclusion : Propositional.Formula) : Bool !{} =
-    let assumptions <- D.all[Propositional.Formula](value, premises)
-    let result <- evaluate(v, conclusion)
-    return assumptions && not result
+    let assumptions <- D.all[Propositional.Formula](premise, premises)
+    let refuted <- false_under(v, conclusion)
+    return assumptions && refuted
 where
-    define value(a : Propositional.Formula) : Bool !{} =
-        evaluate(v, a)
+    define premise(a : Propositional.Formula) : Bool !{} =
+        true_under(v, a)
 
 # A formula as the step that adds its letters, left to right, to those seen.
 family Letters : Type = D.List[String] -> D.List[String] !{}
@@ -180,20 +222,32 @@ export module BooleanModels : M.Satisfaction
     export family Formula : Type = Propositional.Formula
     export family Context : Type = D.List[Formula]
     export family Model : Type = Valuation
-    export family Value : Type = Bool
+    export family Value : Type = D.Option[Bool]
 
     export define same_formula(a : Formula, b : Formula) : Bool !{} =
         Propositional.Formula.eq(a, b)
 
-    export define value(v : Model, a : Formula) : Bool !{} =
+    export define value(v : Model, a : Formula) : D.Option[Bool] !{} =
         evaluate(v, a)
 
     export define satisfies(v : Model, premises : Context, conclusion : Formula) : M.Status !{} =
+        let assigned <- D.all[Formula](valued, D.Cons(conclusion, premises))
         let counter <- is_countervaluation(v, premises, conclusion)
-        if counter then
-            return M.Unsatisfied
+        if assigned then
+            if counter then
+                return M.Unsatisfied
+            else
+                return M.Satisfied
         else
-            return M.Satisfied
+            return M.NoValue
+    where
+        define valued(a : Formula) : Bool !{} =
+            let found <- evaluate(v, a)
+            case found
+                D.Some(_) =>
+                    return true
+                D.None =>
+                    return false
 ```
 
 Since `BooleanModels` implements the shared satisfaction signature, a caller can also pass it to `logic.models.Consequence` and evaluate a judgment over a class of valuations of its own choosing. A verdict of that kind concerns the listed valuations only, and it coincides with the verdict of `search` when the class contains every valuation of the letters in the judgment.
@@ -352,6 +406,35 @@ define exhausted() : Bool !{} =
             return (classified == J.Undetermined) && not holds && not refuted
         D.Err(_) =>
             return false
+
+# A letter that the valuation does not list has no value, while a constant has one under every
+# valuation; a judgment with an unlisted letter is not satisfied or unsatisfied, and the same
+# judgment under a valuation of its letters is.
+define unlisted_letter() : Bool * Bool * Bool * Bool !{} =
+    let p : Propositional.Formula = Atom("p")
+    let open_letter <- evaluate(D.Nil, Disj(p, Neg(p)))
+    let constant <- evaluate(D.Nil, Imp(Bottom, Top))
+    let unvalued <- BooleanModels.satisfies(D.Nil, D.Nil, p)
+    let valued <- BooleanModels.satisfies(D.Cons(("p", false), D.Nil), D.Nil, p)
+    let first <- no_value(open_letter)
+    let second <- has_value(constant, true)
+    return (first, second, unvalued == M.NoValue, valued == M.Unsatisfied)
+where
+    define no_value(x : D.Option[Bool]) : Bool !{} =
+        case x
+            D.None =>
+                return true
+            D.Some(_) =>
+                return false
+    define has_value(x : D.Option[Bool], expected : Bool) : Bool !{} =
+        case x
+            D.Some(truth) =>
+                return truth == expected
+            D.None =>
+                return false
+
+test "a letter the valuation does not list has no value" =
+    expect unlisted_letter() == (true, true, true, true)
 
 test "modus ponens exhausts the four valuations" =
     expect modus_ponens()

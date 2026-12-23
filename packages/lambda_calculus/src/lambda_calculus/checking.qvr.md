@@ -22,11 +22,11 @@ These are the rules of a typing judgment, and QVR can state them as a `judgment`
 
 ```qvr
 # The checker is a structural recursion because each native statement of its rules is refused.
-# As a judgment over the syntax Lambda, it compiles to the host and a computation cannot call it
-# (quivers-dev/quivers#567). As a deduction over Church terms, an item slot cannot hold a
-# Lambda.Term, since the equations beta, first and second of Lambda act on that sort (#638). As a
-# deduction over a copy of the term sort in a syntax without equations, the copy cannot annotate
-# its binders with Lambda.Type, a sort of another syntax (#569).
+# As a judgment over the syntax Lambda, it compiles to the host, and a computation cannot call a
+# judgment. As a deduction over Church terms, an item slot cannot hold a Lambda.Term, since the
+# equations beta, first and second of Lambda act on that sort. As a deduction over a copy of the
+# term sort in a syntax without equations, the copy cannot annotate its binders with Lambda.Type,
+# a sort of another syntax.
 import std.data as D
 import lambda_calculus.syntax as S
 open S

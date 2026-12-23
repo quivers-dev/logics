@@ -12,4 +12,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Lineage
 
-- Unreleased. Split, with the derivation pending and no record published. `linear_logic.first_order` and `linear_logic.lambek` descend from `@quivers.dev/tlg` 0.3.0, the last release of `tlg` before the split, and `linear_logic` 0.1.0 is the first resulting release. `tlg` continues as a package, so the split is partial, and imports of `tlg` 0.3.0 are unaffected.
+- Unreleased. Split, with the derivation pending and no record published. `linear_logic.first_order` and `linear_logic.lambek` descend from `@quivers.dev/tlg` 0.3.0, the last release of `tlg` before the split, and `linear_logic` 0.1.0 is the first resulting release. `tlg` continues as a package, so the split is partial.

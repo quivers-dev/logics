@@ -17,6 +17,7 @@ FENCE = re.compile(r"^```(?:sh|bash|console)\n(.*?)^```", re.MULTILINE | re.DOTA
 INSTALL = re.compile(r"pip install '?quivers(?:\[[^\]]*\])?([<>=!~][^'\s]*)'?")
 FLOOR = re.compile(r"^>=\s*(\d+)\.(\d+)(?:\.(\d+))?$")
 CATEGORIES = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"]
+MENTION = re.compile(r"Quivers (?:>=\s*)?(\d+\.\d+(?:\.\d+)?)")
 RELEASED = re.compile(r"^## \[(\d+)\.(\d+)\.(\d+)\] - \d{4}-\d{2}-\d{2}$")
 
 
@@ -114,6 +115,47 @@ def test_workspace_install_fence_admits_every_member() -> None:
     assert specifiers, "README.md has no install fence"
     expected = max(manifest_floor(member) for member in members())
     for specifier in specifiers:
+        assert floor(specifier) == expected, (specifier, expected)
+
+
+def mentioned_floors(readme: Path) -> list[str]:
+    """List the Quivers versions that the text of a README names.
+
+    A version is named in a sentence (``Quivers >=0.97``, ``Quivers 0.97 or later``,
+    ``Quivers 0.97.0``) or by an install command anywhere in the file, in or out of a fence.
+
+    Parameters
+    ----------
+    readme
+        The Markdown file to read.
+
+    Returns
+    -------
+    list[str]
+        Each named version as a ``>=X.Y[.Z]`` specifier, in file order.
+    """
+    text = readme.read_text()
+    return [f">={version}" for version in MENTION.findall(text)] + INSTALL.findall(text)
+
+
+@pytest.mark.parametrize("member", members())
+def test_member_readme_names_the_manifest_floor(member: str) -> None:
+    """Every Quivers version that a member README names is the manifest's floor.
+
+    Parameters
+    ----------
+    member
+        The member path relative to the workspace root.
+    """
+    expected = manifest_floor(member)
+    for specifier in mentioned_floors(ROOT / member / "README.md"):
+        assert floor(specifier) == expected, (member, specifier, expected)
+
+
+def test_workspace_readme_names_the_highest_floor() -> None:
+    """Every Quivers version that the workspace README names is the highest member floor."""
+    expected = max(manifest_floor(member) for member in members())
+    for specifier in mentioned_floors(ROOT / "README.md"):
         assert floor(specifier) == expected, (specifier, expected)
 
 

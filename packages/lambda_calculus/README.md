@@ -10,7 +10,7 @@ Each module is a [literate program](https://quivers.dev/reference/qvr/literate-m
 
 ## Getting started
 
-Use Quivers >=0.95 with its `layers` extra. To work from a checkout, set the `lambda_calculus` dependency of your project to the path of this package before running `qvr lock`, and import `lambda_calculus` in a QVR module. The [first worked example](src/lambda_calculus/examples/beta_reduction.qvr.md) is a runnable QVR test of a single beta reduction.
+Use Quivers >=0.97 with its `layers` extra. To work from a checkout, set the `lambda_calculus` dependency of your project to the path of this package before running `qvr lock`, and import `lambda_calculus` in a QVR module. The [first worked example](src/lambda_calculus/examples/beta_reduction.qvr.md) is a runnable QVR test of a single beta reduction.
 
 To use a published release, install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory that contains your project's `qvr.toml`. The two commands below do this.
 
@@ -53,7 +53,7 @@ Run `qvr ci source --member lambda_calculus` at the workspace root to stage the 
 
 ## Versions
 
-The manifest gives version 0.1.0, an initial development version that requires Quivers >=0.95. See the [changelog](CHANGELOG.md) for changes and migration notes.
+The manifest gives version 0.1.0, an initial development version that requires Quivers >=0.97. See the [changelog](CHANGELOG.md) for changes and migration notes.
 
 ## License
 

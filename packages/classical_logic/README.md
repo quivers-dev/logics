@@ -6,7 +6,7 @@ The two semantic questions differ in what a finite computation can settle. A pro
 
 ## Getting started
 
-The package requires Quivers 0.95 or later with its `layers` extra, and it depends on the sibling package [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic). In a checkout of the workspace, set the `classical_logic` dependency of your project to the path of this directory and run `qvr lock`. Registry availability follows the workspace release described in the [workspace README](https://github.com/quivers-dev/logics/blob/main/README.md).
+The package requires Quivers 0.97 or later with its `layers` extra, and it depends on the sibling package [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic). In a checkout of the workspace, set the `classical_logic` dependency of your project to the path of this directory and run `qvr lock`. Registry availability follows the workspace release described in the [workspace README](https://github.com/quivers-dev/logics/blob/main/README.md).
 
 A module then imports the root with `import classical_logic`, or one language with, for instance, `import classical_logic.propositional as P`. The [first worked example](src/classical_logic/examples/quantified_proofs.qvr.md) is a checked module that calls the first-order proof checker.
 
@@ -43,7 +43,7 @@ Run `python -m pytest -q checks` in this directory for the host check. It confir
 
 ## Versions
 
-The manifest gives version 0.1.0, the initial development version, for Quivers 0.95 or later. See the [changelog](CHANGELOG.md) for changes and migration notes.
+The manifest gives version 0.1.0, the initial development version, for Quivers 0.97 or later. See the [changelog](CHANGELOG.md) for changes and migration notes.
 
 ## License
 

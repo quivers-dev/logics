@@ -1,4 +1,4 @@
-"""Load the package strictly, and check that two false models are refused.
+"""Load the package strictly, and check that three false models are refused.
 
 The strict loader checks every equation of a theory at every assignment of a
 finite carrier when a model of the theory is declared; the command-line runner

@@ -1455,7 +1455,7 @@ Contraction is bounded instead. Each backward contraction spends one unit of a b
 
 ## Contexts
 
-The calculi have no cut rule, and this module does not prove that cut is admissible in them. The structural laws of [`logic`](https://github.com/quivers-dev/logics/blob/main/packages/logic/src/logic.qvr.md) are instead tested on chosen instances, and for that they need two operations on antecedents, which are adding a hypothesis and cutting a structure in for a hypothesis.
+The calculi have no cut rule, and this module does not prove that cut is admissible in them. The structural laws of [`logic`](../../../logic/src/logic.qvr.md) are instead tested on chosen instances, and for that they need two operations on antecedents, which are adding a hypothesis and cutting a structure in for a hypothesis.
 
 The block below supplies both. `positions(x, frame)` lists every subtree of `x` with the frame that locates it, root first. `weakenings(m, x, a)` adds the hypothesis `a` as either sister of each subtree, in mode `m`, and `cuts(x, a, inner)` puts `inner` in place of each single occurrence of the hypothesis `a`, one result per occurrence.
 

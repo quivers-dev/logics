@@ -3,7 +3,7 @@ title: "Proofs as terms"
 description: "Reads a certificate of the sequent calculi as a Church lambda term, with types that forget slash direction and mode."
 ---
 
-Under the [Curry-Howard correspondence](https://ncatlab.org/nlab/show/propositions+as+types), each rule of a Lambek calculus is an operation on lambda terms, so that a proof of $A_1, \dots, A_n \vdash C$ determines a term of type $C$ in the variables $x_1 : A_1, \dots, x_n : A_n$ ([van Benthem, 1991](https://doi.org/10.1016/S0049-237X(09)X7024-2)). This module computes that term for a certificate of the [sequent calculi](sequents.qvr.md), as a Church term of the [simply typed lambda calculus](https://github.com/quivers-dev/logics/blob/main/packages/lambda_calculus/src/lambda_calculus.qvr.md). It is generic in the language of formulas, and it needs only a type for each atom. The certificates are those of `sequents` and not those of the deductions of [`substructural_logic.calculi`](calculi.qvr.md), since the translation is written once for every calculus and the constructors of a deduction's certificates depend on the deduction.
+Under the [Curry-Howard correspondence](https://ncatlab.org/nlab/show/propositions+as+types), each rule of a Lambek calculus is an operation on lambda terms, so that a proof of $A_1, \dots, A_n \vdash C$ determines a term of type $C$ in the variables $x_1 : A_1, \dots, x_n : A_n$ ([van Benthem, 1991](https://doi.org/10.1016/S0049-237X%2809%29X7024-2)). This module computes that term for a certificate of the [sequent calculi](sequents.qvr.md), as a Church term of the [simply typed lambda calculus](https://github.com/quivers-dev/logics/blob/main/packages/lambda_calculus/src/lambda_calculus.qvr.md). It is generic in the language of formulas, and it needs only a type for each atom. The certificates are those of `sequents` and not those of the deductions of [`substructural_logic.calculi`](calculi.qvr.md), since the translation is written once for every calculus and the constructors of a deduction's certificates depend on the deduction.
 
 ## Types
 
@@ -816,4 +816,4 @@ test "entailment is preserved and not reflected" =
 
 ## References
 
-- van Benthem, J. (1991). *Language in action: Categories, lambdas and dynamic logic*. North-Holland. [doi:10.1016/S0049-237X(09)X7024-2](https://doi.org/10.1016/S0049-237X(09)X7024-2)
+- van Benthem, J. (1991). *Language in action: Categories, lambdas and dynamic logic*. North-Holland. [doi:10.1016/S0049-237X(09)X7024-2](https://doi.org/10.1016/S0049-237X%2809%29X7024-2)

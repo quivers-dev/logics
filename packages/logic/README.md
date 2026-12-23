@@ -19,7 +19,7 @@ qvr add logic
 
 ## Interface
 
-A logic implements the signatures for the parts it has, and a client chooses the instances on which each law is checked: the sample formulas, the judgments, the extra premises and the models. Every operation is pure. A checker returns a `Finding`, which is `Holds` when no instance given is a counterexample, undecided or refused, and which otherwise contains the first instance of the most severe kind.
+A logic implements the signatures for the parts it has, and a client chooses the instances on which each law is checked: the sample formulas, the judgments, the extra premises, and the models. Every operation is pure. A checker returns a `Finding`, which is `Holds` when no instance given is a counterexample, undecided, or refused, and which otherwise contains the first instance of the most severe kind.
 
 A finding of `Holds` is evidence about the instances and models given. It does not prove the law, and the package proves no soundness or completeness theorem for any logic.
 
@@ -27,10 +27,10 @@ The table below lists each public module with its exports and the mathematical c
 
 | Module | Provides | Mathematical content |
 |---|---|---|
-| [`logic`](src/logic.qvr.md) | everything in `logic.judgments`, `logic.laws` and `logic.models` | the parts of a logic, checked together |
+| [`logic`](src/logic.qvr.md) | everything in `logic.judgments`, `logic.laws`, and `logic.models` | the parts of a logic, checked together |
 | [`logic.judgments`](src/logic/judgments.qvr.md) | `Language`, `Entailment`, `Verdicts`, `Decided`, `VerdictStatus`, `ClassifiedVerdicts`, `VerdictReaders`, `Contexts`, `Equality`, `ListContexts`, `Proofs`, `Search` | judgments $\Gamma \vdash A$ with verdicts that may be undecided; weakening and cut on list contexts |
-| [`logic.laws`](src/logic/laws.qvr.md) | `Finding`, `keep`, `clean`, `failed`, `VerdictLaws`, `Laws` | reflexivity, monotonicity and transitivity as checkers that report counterexamples, undecided instances and refused instances |
-| [`logic.models`](src/logic/models.qvr.md) | `Status`, `Models`, `Satisfaction`, `ModelClass`, `SoundSearch`, `Survey`, `Consequence`, `SearchLaws` | satisfaction with a third outcome for a judgment without value; consequence over a finite class of models; agreement, soundness and completeness as checkers |
+| [`logic.laws`](src/logic/laws.qvr.md) | `Finding`, `keep`, `clean`, `failed`, `VerdictLaws`, `Laws` | reflexivity, monotonicity, and transitivity as checkers that report counterexamples, undecided instances, and refused instances |
+| [`logic.models`](src/logic/models.qvr.md) | `Status`, `Models`, `Satisfaction`, `ModelClass`, `SoundSearch`, `Survey`, `Consequence`, `SearchLaws` | satisfaction with a third outcome for a judgment without value; consequence over a finite class of models; agreement, soundness, and completeness as checkers |
 | [`logic.translation`](src/logic/translation.qvr.md) | everything in `logic.translation.partial` and `logic.translation.laws` | translations between logics |
 | [`logic.translation.partial`](src/logic/translation/partial.qvr.md) | `Partial`, `then`, `map_result`, `Failure`, `Translation`, `ProofTranslation`, `Compose`, `ComposeProofs` | partial maps with diagnostics and their composites |
 | [`logic.translation.laws`](src/logic/translation/laws.qvr.md) | `EntailmentLaws`, `ProofLaws` | preservation and reflection of entailment; preservation of proofs |
@@ -43,7 +43,7 @@ The table below lists each public module with its exports and the mathematical c
 
 ## Checks
 
-Run `qvr ci source --member logic` at the workspace root to stage dependencies and check this package. With a lockfile in this package, `qvr test --no-cache src` runs the tests, properties and examples of every literate module. The properties run on generated inputs with fixed seeds, and none of the checks is numerical.
+Run `qvr ci source --member logic` at the workspace root to stage dependencies and check this package. With a lockfile in this package, `qvr test --no-cache src` runs the tests, properties, and examples of every literate module. The properties run on generated inputs with fixed seeds, and none of the checks is numerical.
 
 ## Versions
 

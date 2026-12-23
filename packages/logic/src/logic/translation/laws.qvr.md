@@ -148,7 +148,7 @@ The tests check the following observations.
 2. A judgment with `x` is reported as untranslated when the judgments after it pass, and a later counterexample outranks it.
 3. `Elsewhere` does not preserve $p \vdash p$ or its proof, since the image $w \vdash p$ is refuted.
 4. `Twice` refuses `x` with `FirstRefused` and does not preserve $p \vdash p$, whose image is $w \vdash z$.
-5. As properties checked at every assignment over the names $p$, $q$, $r$ and $x$: `Collapse` has no counterexample to the preservation of entailment on any judgment, and none to the preservation of proofs on any judgment with a proof at position 0, 1 or 2. These properties are stated at the applications of `EntailmentLaws` and `ProofLaws` to `Collapse`, since a property in the body of a functor is not run.
+5. As properties checked at every assignment over the names $p$, $q$, $r$, and $x$: `Collapse` has no counterexample to the preservation of entailment on any judgment, and none to the preservation of proofs on any judgment with a proof at position 0, 1, or 2. These properties are stated at the applications of `EntailmentLaws` and `ProofLaws` to `Collapse`, since a property in the body of a functor is not run.
 
 ```qvr
 family Name : Type = String

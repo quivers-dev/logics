@@ -1,6 +1,6 @@
 ---
 title: "Partial maps and translations"
-description: "Partial maps that say why they refuse, translations of formulas, contexts and proofs, and their composites, which report which translation refused."
+description: "Partial maps that say why they refuse, translations of formulas, contexts, and proofs, and their composites, which report which translation refused."
 ---
 
 A translation between logics need not be total, since some formulas have no image in the target logic. It is thus a partial map that returns a diagnostic when it refuses. This module defines partial maps and their composition, the signatures of a translation and of a translation that also maps proofs, and the composites of translations.
@@ -11,7 +11,7 @@ The laws that a translation may satisfy are in [`logic.translation.laws`](laws.q
 
 A `Partial[A, P, B]` is a pure function that maps an `A` to a `B` or to a diagnostic of type `P`. `map_result` applies a total map to a successful result and passes a diagnostic through unchanged. `then` applies a second partial map to a successful result of the first.
 
-The composite of two partial maps reports which of the two refused, as `FirstRefused` or `SecondRefused`, with that map's diagnostic. The second map is not applied when the first refuses. The block below defines the type of partial maps, the type `Failure` of composite diagnostics and the two combinators.
+The composite of two partial maps reports which of the two refused, as `FirstRefused` or `SecondRefused`, with that map's diagnostic. The second map is not applied when the first refuses. The block below defines the type of partial maps, the type `Failure` of composite diagnostics, and the two combinators.
 
 ```qvr
 import std.data as D
@@ -130,7 +130,7 @@ export signature ProofTranslation
 
 `Compose(F, G)` is the composite $G \circ F$ of two translations for which the targets of $F$ are the sources of $G$. It is built from `then`, so its diagnostic says which translation refused. `ComposeProofs` is the composite of two proof translations.
 
-The composite of a proof translates the proof with $F$ and then translates the result with $G$ at the image of the judgment under $F$. If $F$ refuses the proof, the context or the formula, the composite returns `FirstRefused` with the diagnostic of the first of these that refused, in that order. The sharing constraints in the two functor headers are checked by the type checker, and the tests in [`logic.translation.laws`](laws.qvr.md) exercise a composite.
+The composite of a proof translates the proof with $F$ and then translates the result with $G$ at the image of the judgment under $F$. If $F$ refuses the proof, the context, or the formula, the composite returns `FirstRefused` with the diagnostic of the first of these that refused, in that order. The sharing constraints in the two functor headers are checked by the type checker, and the tests in [`logic.translation.laws`](laws.qvr.md) exercise a composite.
 
 ```qvr
 #! The composite of two translations, the second starting where the first

@@ -1,6 +1,6 @@
 ---
-title: "Judgments, verdicts and proofs"
-description: "Signatures for formulas, contexts, verdicts on judgments, context operations, proofs and proof search, with list contexts as one instance."
+title: "Judgments, verdicts, and proofs"
+description: "Signatures for formulas, contexts, verdicts on judgments, context operations, proofs, and proof search, with list contexts as one instance."
 ---
 
 A program that asks whether some premises entail a conclusion needs a fixed interface to the logic that answers. A judgment $\Gamma \vdash A$ pairs a context $\Gamma$ of premises with a conclusion $A$. This module gives the signatures through which a logic supplies its judgments: its formulas and contexts, a verdict on each judgment, the operations on contexts that the structural laws use, and proofs with a checker and a search. Each is a separate signature, so a logic implements only the ones it has.
@@ -9,7 +9,7 @@ The models of a logic are in [`logic.models`](models.qvr.md), and the laws that 
 
 ## Formulas and judgments
 
-`Language` gives the family of formulas, the family of contexts and an equality of formulas. A signature cannot require a derived equality of an abstract family, so the logic supplies the equality as the operation `same_formula`.
+`Language` gives the family of formulas, the family of contexts, and an equality of formulas. A signature cannot require a derived equality of an abstract family, so the logic supplies the equality as the operation `same_formula`.
 
 `Entailment` gives a verdict $v(\Gamma, A)$ on each judgment, of a type the logic chooses. `Verdicts` reads a verdict in two ways: `holds` says whether the verdict asserts the judgment, and `refuted` says whether it denies it. A verdict may do neither, as when a search exhausts its budget, and a law checker then reports the judgment as undecided and does not count it as a counterexample. `Decided` is an entailment whose verdicts can be read in this way.
 
@@ -47,11 +47,11 @@ export signature Decided
 
 ## Classifying verdicts
 
-A verdict can contain a proof, a countermodel or the reason a search stopped. `ClassifiedVerdicts` asks a logic for a single classification of each verdict as `Entailed`, `Refuted` or `Undetermined`, and leaves the evidence in the logic's own verdict type.
+A verdict can contain a proof, a countermodel, or the reason a search stopped. `ClassifiedVerdicts` asks a logic for a single classification of each verdict as `Entailed`, `Refuted`, or `Undetermined`, and leaves the evidence in the logic's own verdict type.
 
 `VerdictReaders` takes such a classification and derives `holds` and `refuted` from it, so that the result matches `Verdicts`. Since both predicates read the same classification and a status is exactly one of the three constructors, no verdict read through `VerdictReaders` both holds and is refuted. The [tests](#tests) check this on a classification with three verdicts.
 
-The block below defines the status type, the signature and the functor.
+The block below defines the status type, the signature, and the functor.
 
 ```qvr
 export family VerdictStatus : Type deriving (Eq, Show)
@@ -174,7 +174,7 @@ The two properties below check the counts that the definitions of `weakenings` a
 
 The properties support these counts for the generated lists and do not check the order of the results. The third test fixes the order on one instance of each operation: the three weakenings of $p, q$ by $r$, and the two cuts of $r, s$ into $p, q, p$ at $p$.
 
-The last test applies `VerdictReaders` to a type `Ruling` with the constructors `Upheld`, `Overturned` and `Pending`, which are classified as holding, refuted and undetermined, respectively. It checks both predicates on each constructor, so that `Upheld` only holds, `Overturned` is only refuted, and `Pending` does neither.
+The last test applies `VerdictReaders` to a type `Ruling` with the constructors `Upheld`, `Overturned`, and `Pending`, which are classified as holding, refuted, and undetermined, respectively. It checks both predicates on each constructor, so that `Upheld` only holds, `Overturned` is only refuted, and `Pending` does neither.
 
 ```qvr
 module NameEquality : Equality

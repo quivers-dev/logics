@@ -1,6 +1,6 @@
 ---
-title: "Models, consequence and soundness"
-description: "Satisfaction with a third outcome for judgments without value, consequence over a finite class of models, and checkers for agreement, soundness and completeness of search."
+title: "Models, consequence, and soundness"
+description: "Satisfaction with a third outcome for judgments without value, consequence over a finite class of models, and checkers for agreement, soundness, and completeness of search."
 ---
 
 A program that compares what a logic proves with what holds in its models needs a fixed interface to those models, in which formulas take values and judgments are satisfied or not. This module gives the signatures for models and satisfaction, builds an entailment from a finite class of models, and gives checkers that compare a logic's search with its checker and with a list of its models.
@@ -116,7 +116,7 @@ Soundness and completeness are relative to the list of models that the caller pa
 
 A logic can be sound and incomplete for a class of models. Peirce's law $((a \to b) \to a) \to a$, read as a type of the simply typed lambda calculus, is satisfied in every set model and has no proof. The tests of `lambda_calculus` run `completeness` on that judgment over a list of finite set models and expect it back as the counterexample.
 
-The block below defines `SearchLaws` with its three checkers, `agreement`, `soundness` and `completeness`.
+The block below defines `SearchLaws` with its three checkers, `agreement`, `soundness`, and `completeness`.
 
 ```qvr
 #! Search against its checker, and against models.
@@ -225,7 +225,7 @@ The class `TwoRows` has two members: one makes $p$ true and $q$ false, and the o
 1. $p \vdash p$ has no value in the second member, which is thus not a countermodel. The verdict is `Unvalued`, and `reflexivity` returns `Undecided` for $p$.
 2. $q \vdash p$ is likewise `Unvalued`, and that verdict neither holds nor is refuted.
 3. $p \vdash q$ is unsatisfied in the first member, so its verdict is refuted.
-4. The verdicts of $p \vdash q$, $q \vdash p$ and $q \vdash q$ are exclusive.
+4. The verdicts of $p \vdash q$, $q \vdash p$, and $q \vdash q$ are exclusive.
 
 ```qvr
 family Name : Type = String
@@ -349,10 +349,10 @@ The second block tests the three laws of [`SearchLaws`](#search-against-checking
 
 The tests and properties of this block check four groups of observations.
 
-1. Agreement holds for `Positions` on $p, q \vdash p$, $q \vdash p$ and $\vdash p$, and it fails at $p, q \vdash p$ for `Shifted`, `Hinting` and `Unwitnessed`.
+1. Agreement holds for `Positions` on $p, q \vdash p$, $q \vdash p$, and $\vdash p$, and it fails at $p, q \vdash p$ for `Shifted`, `Hinting`, and `Unwitnessed`.
 2. Soundness fails for `Credulous` at $p \vdash q$, which is unsatisfied in the first row, and this failure outranks the earlier undecided instance $p \vdash p$. With no models, `Credulous` passes. For `Positions` over both rows, $p \vdash p$ is undecided and $q \vdash q$ passes.
 3. Completeness fails at $q \vdash p$ over the first row and with no models. Over both rows, $q \vdash p$ is undecided, since it has no value in the second row and its verdict does not hold. Over the second row alone, $p \vdash p$ passes, since it has no value there and its verdict holds. Over the first row, $\vdash p$ is undecided, since it is satisfied and its verdict neither holds nor is refuted, and $p \vdash q$ is no instance of the law, since it is unsatisfied.
-4. As properties checked at every assignment over the names $p$, $q$ and $r$: consequence over the two rows has no counterexample to monotonicity or transitivity and no verdict that both holds and is refuted, and `Positions` agrees with its checker and has no countermodel in the two rows. These properties are stated at the applications of `Laws`, `VerdictLaws` and `SearchLaws`, since a property in the body of a functor is not run.
+4. As properties checked at every assignment over the names $p$, $q$, and $r$: consequence over the two rows has no counterexample to monotonicity or transitivity and no verdict that both holds and is refuted, and `Positions` agrees with its checker and has no countermodel in the two rows. These properties are stated at the applications of `Laws`, `VerdictLaws`, and `SearchLaws`, since a property in the body of a functor is not run.
 
 ```qvr
 family Lookup : Type

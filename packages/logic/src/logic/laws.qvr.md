@@ -201,8 +201,10 @@ export module Laws(E : J.Decided, C : J.Contexts with family Formula = E.Formula
                         keep[E.Context * E.Formula](found, Undecided(x))
                     (_, Undecided(x)) =>
                         keep[E.Context * E.Formula](found, Undecided(x))
-                    _ =>
-                        return found
+                    (Untranslated(x), _) =>
+                        keep[E.Context * E.Formula](found, Untranslated(x))
+                    (_, Untranslated(x)) =>
+                        keep[E.Context * E.Formula](found, Untranslated(x))
 ```
 
 ## A small logic for the laws

@@ -368,6 +368,28 @@ define quantified() : Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bo
     let s19 <- fails(grounded, [| Conjunction($h0, Pack(x. $pa, $far, $h0)) |], 0)
     return (s2, s3, s5, s6, s7, s8, s9, s10, s12, s13, s14, s15, s16, s17, s18, s19)
 
+# Case analysis with distinct disjuncts and generalization over a variable that occurs, each
+# with refused counterparts.
+define distinct_cases_and_occurring_variables() : Bool * Bool * Bool * Bool * Bool * Bool !{} =
+    let a = Function("a", NoArguments)
+    let b = Function("b", NoArguments)
+    let pa <- p(a)
+    let pb <- p(b)
+    let pc <- p(FirstOrder.Term.var(0))
+    let h0 = Hypothesis(0)
+    let mixed <- list1(Disjoin(pa, pb))
+    let every <- list1(Forall(pc))
+    let swapped <- check(mixed, [| Cases($h0, h. RightDisjunct($pb, h), g. LeftDisjunct(g, $pa)) |], Disjoin(pb, pa), 0)
+    let crossed <- fails(mixed, [| Cases($h0, h. LeftDisjunct(h, $pa), g. RightDisjunct($pb, g)) |], 0)
+    let renamed <- check(every, [| Generalize(x. Specialize($h0, x)) |], Forall(pc), 0)
+    let vacuous <- check(every, [| Generalize(x. Specialize($h0, $a)) |], Forall(pc), 0)
+    let reflexive <- check(D.Nil, [| Generalize(x. Implication(Predicate("p", Argument(x, NoArguments)), h. h)) |], Forall(Implies(pc, pc)), 0)
+    let constant <- check(D.Nil, [| Generalize(x. Implication(Predicate("p", Argument(x, NoArguments)), h. h)) |], Forall(Implies(pc, pa)), 0)
+    return (swapped, crossed, renamed, vacuous, reflexive, constant)
+
+test "case analysis reads each disjunct in its own branch and generalization binds the variable that occurs" =
+    expect distinct_cases_and_occurring_variables() == (true, true, true, false, true, false)
+
 test "propositional rules accept their instances and refuse near misses" =
     expect propositional() == (true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true)
 

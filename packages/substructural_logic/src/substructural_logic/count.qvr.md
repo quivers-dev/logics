@@ -3,7 +3,7 @@ title: "Count invariance"
 description: "Refutes Lambek sequents whose atom counts differ across the turnstile before search begins, using van Benthem's count invariant."
 ---
 
-Some sequents can be refuted without searching for a proof. A sequent of a Lambek calculus uses each hypothesis once, so a proof can neither lose an argument that a functor seeks nor introduce one that no functor seeks. [van Benthem (1991)](https://doi.org/10.1016/S0049-237X(09)X7024-2) turns this observation into a numerical test: each atom has an integer *count* in every formula, and a provable sequent has the same count on both sides. Provability in $\mathbf{L}$ is NP-complete ([Pentus, 2006](https://doi.org/10.1016/j.tcs.2006.03.018)), while the count takes one pass over the sequent per atom, and so the test can refute a sequent before search considers a single bracketing.
+Some sequents can be refuted without searching for a proof. A sequent of a Lambek calculus uses each hypothesis once, so a proof can neither lose an argument that a functor seeks nor introduce one that no functor seeks. [van Benthem (1991)](https://doi.org/10.1016/S0049-237X%2809%29X7024-2) turns this observation into a numerical test: each atom has an integer *count* in every formula, and a provable sequent has the same count on both sides. Provability in $\mathbf{L}$ is NP-complete ([Pentus, 2006](https://doi.org/10.1016/j.tcs.2006.03.018)), while the count takes one pass over the sequent per atom, and so the test can refute a sequent before search considers a single bracketing.
 
 This module reads the formulas of [`calculi`](calculi.qvr.md) and the antecedents of any of its calculi, and it screens the questions that `calculi.verdict` answers.
 
@@ -580,4 +580,5 @@ property "a sequent that NL or L proves is balanced" forall (x : Sample, y : Sam
 ## References
 
 - Pentus, M. (2006). Lambek calculus is NP-complete. *Theoretical Computer Science*, 357(1–3), 186–201. [doi:10.1016/j.tcs.2006.03.018](https://doi.org/10.1016/j.tcs.2006.03.018)
-- van Benthem, J. (1991). *Language in action: Categories, lambdas and dynamic logic*. North-Holland. [doi:10.1016/S0049-237X(09)X7024-2](https://doi.org/10.1016/S0049-237X(09)X7024-2)
+
+- van Benthem, J. (1991). *Language in action: Categories, lambdas and dynamic logic*. North-Holland. [doi:10.1016/S0049-237X(09)X7024-2](https://doi.org/10.1016/S0049-237X%2809%29X7024-2)

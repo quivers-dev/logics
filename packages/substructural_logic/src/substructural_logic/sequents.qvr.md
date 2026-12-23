@@ -1,9 +1,9 @@
 ---
 title: "Sequent calculi with structured antecedents"
-description: "Cut-free calculi built from NL by adding chosen structural rules and postulates, with proof search and an independent certificate checker."
+description: "A second statement of the cut-free calculi over NL, as proof search and an independent certificate checker over antecedent trees, for the modules that translate structures and certificates."
 ---
 
-Given a sequent and a choice of structural rules, a client needs to know whether the sequent is derivable and whether a given derivation establishes it. This module provides a search and a checker for cut-free sequent calculi over the connectives of [`substructural_logic`](../substructural_logic.qvr.md), for any language of formulas that implements `Formulas`. An antecedent is a tree, which is the empty structure, a hypothesis, a fork of mode $m$ or a bracket of mode $m$:
+Given a sequent and a choice of structural rules, a client needs to know whether the sequent is derivable and whether a given derivation establishes it. The calculi of this package are the deductions of [`substructural_logic.calculi`](calculi.qvr.md). This module states cut-free sequent calculi a second time, as a search and a checker written over antecedent trees, for the modules that translate its structures and certificates: [`substructural_logic.curry_howard`](curry_howard.qvr.md) and `linear_logic.lambek`. It is generic in the language of formulas, which is any implementation of `Formulas` over the connectives of [`substructural_logic`](../substructural_logic.qvr.md), and it alone states contraction with a budget, since a deduction cannot bound the number of times a rule is used in a derivation. An antecedent is a tree, which is the empty structure, a hypothesis, a fork of mode $m$ or a bracket of mode $m$:
 
 $$
 \Gamma, \Delta ::= \epsilon \mid A \mid (\Gamma \circ_m \Delta) \mid \langle \Gamma \rangle^m.
@@ -11,7 +11,7 @@ $$
 
 A sequent $\Gamma \vdash A$ is written `Entails(x, a)`. A *calculus* is $\mathbf{NL}$ together with a list of laws, each of which admits further modes or connectives, adds a structural rule, or (in one case) excludes the product. Every rule reads a formula only through its view, and compares formulas, modes and directions only through the equalities of the language.
 
-The rules appear twice in the code, once as the function `steps`, which generates the rule instances that end in a given sequent, and once as the predicate `licensed`, which decides whether a recorded instance is one. Proof search uses the first and the certificate checker uses the second. The checker never calls `steps` or the rewriting functions behind it, and it shares with search only the data types and the operations on structures and patterns (`plug`, `combine`, `extend` and `capture`). This module has no tests of its own, and [`substructural_logic.lambek`](lambek.qvr.md) tests the two statements of the rules against each other on its conformance sequents.
+The rules appear twice in the code, once as the function `steps`, which generates the rule instances that end in a given sequent, and once as the predicate `licensed`, which decides whether a recorded instance is one. Proof search uses the first and the certificate checker uses the second. The checker never calls `steps` or the rewriting functions behind it, and it shares with search only the data types and the operations on structures and patterns (`plug`, `combine`, `extend` and `capture`). This module has no tests of its own. [`substructural_logic.sequent_logics`](sequent_logics.qvr.md) tests search against the checker on the judgments it lists, and [`substructural_logic.lambek`](lambek.qvr.md) tests contraction within a budget.
 
 ## Calculi
 

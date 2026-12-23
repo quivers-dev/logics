@@ -3,7 +3,7 @@ title: "The Lambek logics"
 description: "NL and L as logics in the sense of the logic package, over the deductions of substructural_logic.calculi, with powerset residuated groupoid models."
 ---
 
-A client that compares what the Lambek calculi prove with what holds in their models needs the calculi in the form that the law checkers of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package accept. That form has a type of contexts, a verdict with its readers, proofs that a checker replays, and models with a satisfaction relation. This module gives the nonassociative calculus $\mathbf{NL}$ and the associative calculus $\mathbf{L}$ that form over the deductions `NL` and `L` of [`substructural_logic.calculi`](calculi.qvr.md), and it interprets both in powerset residuated groupoids. The same logics over the sequent calculi of [`substructural_logic.sequents`](sequents.qvr.md) are in [`substructural_logic.sequent_logics`](sequent_logics.qvr.md).
+A client that compares what the Lambek calculi prove with what holds in their models needs the calculi in the form that the law checkers of the [`logic`](https://github.com/quivers-dev/logics/tree/main/packages/logic) package accept. That form has a type of contexts, a verdict with its readers, proofs that a checker replays, and models with a satisfaction relation. This module gives the nonassociative calculus $\mathbf{NL}$ and the associative calculus $\mathbf{L}$ that form over the deductions `NL` and `L` of [`substructural_logic.calculi`](calculi.qvr.md), and it interprets both in the powerset residuated groupoids surveyed by [Došen (1992)](https://doi.org/10.1002/malq.19920380113), in which a formula denotes a set of points of a groupoid. The same logics over the sequent calculi of [`substructural_logic.sequents`](sequents.qvr.md) are in [`substructural_logic.sequent_logics`](sequent_logics.qvr.md).
 
 The block below imports the calculi and re-exports their modes, directions, and formulas, which [`substructural_logic.calculi`](calculi.qvr.md) defines. It also names three atoms for the tests.
 
@@ -797,3 +797,7 @@ test "positions, weakenings and cuts visit every subtree, root first" =
 test "no verdict both holds and is refuted" =
     expect verdicts_exclusive()
 ```
+
+## References
+
+- Došen, K. (1992). A brief survey of frames for the Lambek calculus. *Mathematical Logic Quarterly*, 38(1), 179–187. [doi:10.1002/malq.19920380113](https://doi.org/10.1002/malq.19920380113)

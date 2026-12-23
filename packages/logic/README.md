@@ -13,7 +13,7 @@ Use Quivers >=0.95 with its `layers` extra. In a local project, set the `logic` 
 To use a published release instead, install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory containing the project's `qvr.toml`. The commands below install the runtime and add this package.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.95'
+python -m pip install 'quivers[layers]>=0.97'
 qvr add logic
 ```
 

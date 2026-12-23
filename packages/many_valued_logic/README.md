@@ -13,7 +13,7 @@ Two-valued consequence appears in the package only as an instance of the same fu
 Use Quivers >=0.95 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `many_valued_logic` dependency of the project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains the project's `qvr.toml`, which requires that the package be available from the registry.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.95'
+python -m pip install 'quivers[layers]>=0.97'
 qvr add many_valued_logic
 ```
 

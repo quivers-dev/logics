@@ -17,7 +17,7 @@ In a checkout, run `qvr ci layout` at the workspace root to list the members and
 To use a published package in a project of your own, install Quivers with the `layers` extra and run `qvr add` with the name of the package from the directory that contains the project's `qvr.toml`. The commands below do this for `lambda_calculus`.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.95'
+python -m pip install 'quivers[layers]>=0.97'
 qvr add lambda_calculus
 ```
 

@@ -11,7 +11,7 @@ The package does not implement the propositional dynamic logic of programs, with
 Use Quivers >=0.95 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `dynamic_logic` dependency of the project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains the project's `qvr.toml`, which requires that the package be available from the registry.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.95'
+python -m pip install 'quivers[layers]>=0.97'
 qvr add dynamic_logic
 ```
 

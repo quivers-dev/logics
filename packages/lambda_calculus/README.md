@@ -15,7 +15,7 @@ Use Quivers >=0.95 with its `layers` extra. To work from a checkout, set the `la
 To use a published release, install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory that contains your project's `qvr.toml`. The two commands below do this.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.95'
+python -m pip install 'quivers[layers]>=0.97'
 qvr add lambda_calculus
 ```
 

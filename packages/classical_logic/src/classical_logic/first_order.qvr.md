@@ -1,9 +1,9 @@
 ---
 title: Classical first-order logic with equality
-description: Interpret scoped terms and formulas over finite first-order structures.
+description: The syntax of first-order terms, formulas and natural deductions, and the evaluation of terms and formulas over finite first-order structures.
 ---
 
-This module decides whether a first-order formula with equality is true in a given finite structure. A structure consists of a nonempty domain, an interpretation of each function symbol as an operation on the domain and an interpretation of each predicate symbol as a relation on it. The quantifiers range over the domain, and the equality symbol is interpreted as identity of domain elements. A closed term denotes an element of the domain, and a term or formula with free variables has a value relative to an assignment of elements to those variables.
+A first-order formula with equality is true or false only relative to a structure, and its truth can be computed when the structure is finite. This module evaluates terms and formulas in a finite structure that the caller supplies. A structure consists of a nonempty domain, an interpretation of each function symbol as an operation on the domain and an interpretation of each predicate symbol as a relation on it. The quantifiers range over the domain, and the equality symbol is interpreted as identity of domain elements. A closed term denotes an element of the domain, and a term or formula with free variables has a value relative to an assignment of elements to those variables.
 
 The fence below defines the syntax `FirstOrder`, the signature `Structure` that a caller implements and the type `EvaluationProblem` of evaluation failures. A term is a variable or `Function(name, arguments)`, where a constant is a function symbol with `NoArguments`. `Exists` and `Forall` each bind one term variable in their body. Variables are the indices of [de Bruijn (1972)](https://doi.org/10.1016/1385-7258(72)90034-0): `FirstOrder.Term.var(i)` refers to the binder $i$ positions out from its occurrence, counting from zero, and an index past the enclosing quantifiers is free. Since the syntax records binding, Quivers generates its equality, shifting, occurrence and substitution operations, and these respect the binders.
 

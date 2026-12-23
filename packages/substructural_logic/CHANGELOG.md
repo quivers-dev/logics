@@ -15,3 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Add `substructural_logic.count`, which computes count invariance and screens the search of any calculus of `substructural_logic.calculi` that declares it conserves its hypotheses.
 - Add `substructural_logic.curry_howard`, which reads certificates as typed lambda terms.
 - Add `substructural_logic.algebra`, which checks finite models of the structural laws, residuation and unary adjunction.
+
+## Lineage
+
+- Unreleased. Split, with the derivation pending and no record published. `substructural_logic.sequents`, `substructural_logic.count`, and `substructural_logic.curry_howard` descend from `@quivers.dev/tlg` 0.3.0, the last release of `tlg` before the split, and `substructural_logic` 0.1.0 is the first resulting release. `tlg` continues as a package, so the split is partial, and imports of `tlg` 0.3.0 are unaffected.

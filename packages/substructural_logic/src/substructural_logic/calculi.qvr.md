@@ -3,7 +3,7 @@ title: "Lambek calculi as deductions"
 description: "The formulas of the multimodal Lambek calculi and their cut-free rules, stated once as deduction signatures, with structural laws taken from the theories of combination through views."
 ---
 
-A grammar that assigns categories to words needs to know which sequents a calculus derives, and a calculus is the base calculus $\mathbf{NL}$ together with a choice of structural laws, modes and connectives. This module states the rules once, as deduction signatures, and each calculus is a `deduction` that extends the signatures it needs and reads the structural equations of [`substructural_logic.algebra`](algebra.qvr.md) through views. The formulas are those of [Lambek (1961)](https://doi.org/10.1090/psapm/012/9972) with the modes of [Moortgat (1996)](https://doi.org/10.1007/BF00159344):
+A grammar that assigns categories to words needs to know which sequents a calculus derives, and a calculus is the base calculus $\mathbf{NL}$ together with a choice of structural laws, modes, and connectives. This module states the rules once, as deduction signatures, and each calculus is a `deduction` that extends the signatures it needs and reads the structural equations of [`substructural_logic.algebra`](algebra.qvr.md) through views. The formulas are those of [Lambek (1961)](https://doi.org/10.1090/psapm/012/9972) with the modes of [Moortgat (1996)](https://doi.org/10.1007/BF00159344):
 
 $$
 A, B ::= p \mid A /_m B \mid B \backslash_m A \mid A \bullet_m B \mid \Diamond_m A \mid \Box^{\downarrow}_m A \mid \mathbf{1} \mid A \wedge B \mid A \vee B.
@@ -117,7 +117,7 @@ export deduction signature Products
 
 The rules of a calculus never compare a mode with the modes it declares: a formula or an antecedent whose mode is undeclared is outside the language, and `valid` fails for every sequent that contains one. A query asks `valid` first, and only a valid sequent is searched.
 
-## Modalities, additives, the empty antecedent and the unit
+## Modalities, additives, the empty antecedent, and the unit
 
 The modal rules trade a diamond or a box for a bracket of the same mode, and `unary(M)` declares the unary mode $M$. The additive conjunction needs both conjuncts from the whole antecedent and is replaced on the left by either conjunct; the disjunction needs either disjunct and, on the left, the goal from each. `additives` admits both.
 
@@ -187,7 +187,7 @@ export deduction signature Unit
 
 ## Resource laws
 
-The resource laws are directed, so they are rules and not equations. `link(M, K)` lets whatever follows from a fork of mode $K$ follow from the same fork in mode $M$, `weaken(D, M)` discards the sister of a fork of mode $M$ on the side that $D$ names, `expand(M)` identifies two equal sisters, and `contract(M)` copies a nonempty antecedent. A calculus declares which instances it has by facts, and the rules below are stated once for every mode. A calculus whose rules keep the multiset of hypotheses also declares so by the fact `conserves` of the signature `Conserving`, which the count screen of [`count`](count.qvr.md) reads. The declaration is stated by the calculus and tested against its search, not derived from its rules.
+The resource laws are directed, so they are rules and not equations. `link(M, K)` lets whatever follows from a fork of mode $K$ follow from the same fork in mode $M$, `weaken(D, M)` discards the sister of a fork of mode $M$ on the side that $D$ names, `expand(M)` identifies two equal sisters, and `contract(M)` copies a nonempty antecedent. A calculus declares which instances it has by facts, and the rules below are stated once for every mode. A calculus whose rules keep the multiset of hypotheses also declares so by the fact `conserves` of the signature `Conserving`, which the count screen of [`count`](count.qvr.md) reads. The declaration is stated by the calculus and tested against its search, and nothing derives it from the rules.
 
 ```qvr
 #! A calculus whose rules keep the multiset of hypotheses.
@@ -217,7 +217,7 @@ export deduction signature Expansion
 
 ## Structural equations through views
 
-Association and exchange are the equations of the theories `L`, `NLP` and `LP` of `algebra`. A view sends the theory's `fork` to the forks of one mode, and a calculus that extends the view matches antecedents modulo the equations at that mode. The marked exchange of a bracket past its sister is the theory `MarkedExchange`, read at a binary and a unary mode.
+Association and exchange are the equations of the theories `L`, `NLP`, and `LP` of `algebra`. A view sends the theory's `fork` to the forks of one mode, and a calculus that extends the view matches antecedents modulo the equations at that mode. The marked exchange of a bracket past its sister is the theory `MarkedExchange`, read at a binary and a unary mode.
 
 ```qvr
 #! Association of plain forks.
@@ -238,7 +238,7 @@ export view multiset_plain : A.LP -> Core
 
 ## Named calculi
 
-`NL` is the core with the product. `L` adds association of the plain mode, `NLP` exchange and `LP` both. `NLDiamond` is `NL` with the unary mode named `"m"`, the multimodal calculus whose brackets protect boundaries. All five keep the multiset of hypotheses and declare `Conserving`.
+`NL` is the core with the product. `L` adds association of the plain mode, `NLP` exchange, and `LP` both. `NLDiamond` is `NL` with the unary mode named `"m"`, the multimodal calculus whose brackets protect boundaries. All five keep the multiset of hypotheses and declare `Conserving`.
 
 ```qvr
 #! The unary mode "m".
@@ -336,6 +336,8 @@ export define verdict(module K : Deduction[W = std.semiring.Boolean] extends Cor
 
 ## Tests
 
+The tests state verdicts of the named calculi on small sequents. The first test checks application in `NL`: $a/b \circ b \vdash a$ and $b \circ b \backslash a \vdash a$ are proved, the two sequents with the functor on the wrong side or with the argument $a$ are refuted, the lifting $a \vdash b/(a \backslash b)$ is proved, and a goal with a diamond or a meet is invalid. The second test checks that a fork of the undeclared mode `"k"` is invalid, and that the hypothesis $a/b \bullet b$ proves $a$ while $b \bullet a/b$ does not.
+
 ```qvr
 test "application in NL checks the direction and consumes one argument" =
     let a = Atom("a")
@@ -358,6 +360,8 @@ test "an undeclared mode is outside the language, and a product on the left is u
     expect verdict(NL, NL.hyp(Times(Plain, ab, b)), a) == Proved
     expect verdict(NL, NL.hyp(Times(Plain, b, ab)), a) == Refuted
 ```
+
+The third test checks association. The composition $a/b \circ b/c \vdash a/c$ is refuted in `NL` and proved in `L`, as is $(a/b \circ b/c) \circ c \vdash a$ in `L`, and the composition with its hypotheses exchanged is refuted in `L`. The last test checks the modalities of `NLDiamond` at its mode `"m"`: $\Diamond_m \Box^{\downarrow}_m a \vdash a$ and $a \vdash \Box^{\downarrow}_m \Diamond_m a$ are proved and their converses refuted, $a \vdash \Diamond_m a$ is refuted, a bracket of mode `"m"` around $a$ proves $\Diamond_m a$, and one around $\Box^{\downarrow}_m a$ proves $a$. A diamond or a bracket of the undeclared mode `"n"` is invalid, as is a bracket of mode `"m"` in `NL`.
 
 ```qvr
 test "association licenses composition in L and not in NL" =

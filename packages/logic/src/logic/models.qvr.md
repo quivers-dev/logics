@@ -79,14 +79,23 @@ export module Consequence(S : Satisfaction, K : ModelClass with family Model = S
             case found
                 Countermodel(_) =>
                     return found
-                _ =>
+                Valid =>
                     let status <- S.satisfies(m, premises, conclusion)
-                    case (status, found)
-                        (Unsatisfied, _) =>
+                    case status
+                        Unsatisfied =>
                             return Countermodel(m)
-                        (NoValue, Valid) =>
+                        NoValue =>
                             return Unvalued(m)
-                        _ =>
+                        Satisfied =>
+                            return found
+                Unvalued(_) =>
+                    let status <- S.satisfies(m, premises, conclusion)
+                    case status
+                        Unsatisfied =>
+                            return Countermodel(m)
+                        NoValue =>
+                            return found
+                        Satisfied =>
                             return found
 
     export define holds(v : Survey[S.Model]) : Bool !{} =

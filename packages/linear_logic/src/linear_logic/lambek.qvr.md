@@ -3,7 +3,7 @@ title: "Lambek formulas in first-order linear logic"
 description: "Moot and Piazza's translation of Lambek judgments into MILL1, placing each formula between string positions and refusing connectives it cannot translate."
 ---
 
-A logic without order has to encode where a word occurs in some other way. [Moot & Piazza (2001)](https://doi.org/10.1023/A:1008399708659) translate the Lambek calculus into [MILL1](first_order.qvr.md) by giving every atom two arguments, the string positions between which its constituent lies. A formula that spans the string from position $l$ to position $r$ is translated by the following four clauses.
+A logic without order has to encode where a word occurs in some other way. [Moot and Piazza (2001)](https://doi.org/10.1023/A:1008399708659) translate the Lambek calculus into [MILL1](first_order.qvr.md) by giving every atom two arguments, the string positions between which its constituent lies. A formula that spans the string from position $l$ to position $r$ is translated by the following four clauses.
 
 $$
 \lVert p\rVert^{l,r} = p(l, r), \qquad

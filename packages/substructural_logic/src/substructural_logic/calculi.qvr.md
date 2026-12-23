@@ -3,7 +3,7 @@ title: "Lambek calculi as deductions"
 description: "The formulas of the multimodal Lambek calculi and their cut-free rules, stated once as deduction signatures, with structural laws taken from the theories of combination through views."
 ---
 
-A grammar that assigns categories to words needs to know which sequents a calculus derives, and a calculus is the base calculus $\mathbf{NL}$ together with a choice of structural laws, modes, and connectives. This module states the rules once, as deduction signatures, and each calculus is a `deduction` that extends the signatures it needs and reads the structural equations of [`substructural_logic.algebra`](algebra.qvr.md) through views. The formulas are those of [Lambek (1961)](https://doi.org/10.1090/psapm/012/9972) with the modes of [Moortgat (1996)](https://doi.org/10.1007/BF00159344):
+A grammar that assigns categories to words needs to know which sequents a calculus derives, and a calculus is the base calculus $\mathbf{NL}$ together with a choice of structural laws, modes, and connectives. This module states the rules once, as deduction signatures, and each calculus is a `deduction` that extends the signatures it needs and reads the structural equations of [`substructural_logic.algebra`](algebra.qvr.md) through views. The two divisions and the product are those of the nonassociative calculus of [Lambek (1961)](https://doi.org/10.1090/psapm/012/9972), and the mode indices and the unary modalities follow [Moortgat (1996)](https://doi.org/10.1007/BF00159344). The unit and the two additives are included as well:
 
 $$
 A, B ::= p \mid A /_m B \mid B \backslash_m A \mid A \bullet_m B \mid \Diamond_m A \mid \Box^{\downarrow}_m A \mid \mathbf{1} \mid A \wedge B \mid A \vee B.
@@ -394,4 +394,5 @@ test "diamond and box of a declared mode are adjoint and nothing more" =
 ## References
 
 - Lambek, J. (1961). On the calculus of syntactic types. In *Structure of Language and its Mathematical Aspects*, Proceedings of Symposia in Applied Mathematics 12, 166–178. [doi:10.1090/psapm/012/9972](https://doi.org/10.1090/psapm/012/9972)
+
 - Moortgat, M. (1996). Multimodal linguistic inference. *Journal of Logic, Language and Information*, 5(3–4), 349–385. [doi:10.1007/BF00159344](https://doi.org/10.1007/BF00159344)

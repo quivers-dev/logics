@@ -341,12 +341,9 @@ define quantified() : Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bool * Bo
     let h1 = Hypothesis(1)
     let all = Forall(pc)
     let some = Exists(pc)
-    let q = Predicate("q", NoArguments)
     let on_c <- list1(pc)
     let every <- list1(all)
     let one <- list1(some)
-    let rule = Forall(Implies(pc, q))
-    let unpacking <- list2(some, rule)
     let grounded <- list1(pa)
     let equation <- list2(Equal(a, b), pa)
     let s2 <- fails(on_c, [| Generalize(x. $h0) |], 0)
@@ -386,6 +383,49 @@ define distinct_cases_and_occurring_variables() : Bool * Bool * Bool * Bool * Bo
     let reflexive <- check(D.Nil, [| Generalize(x. Implication(Predicate("p", Argument(x, NoArguments)), h. h)) |], Forall(Implies(pc, pc)), 0)
     let constant <- check(D.Nil, [| Generalize(x. Implication(Predicate("p", Argument(x, NoArguments)), h. h)) |], Forall(Implies(pc, pa)), 0)
     return (swapped, crossed, renamed, vacuous, reflexive, constant)
+
+# An Unpack whose body uses its opened hypothesis: from an existential and a rule over every
+# individual, the rule applies at the fresh parameter to the opened body. Its counterparts apply
+# the rule at a constant, where the opened body does not match, and conclude a formula that
+# mentions the parameter.
+define unpack_uses_hypothesis() : Bool * Bool * Bool !{} =
+    let a = Function("a", NoArguments)
+    let pc <- p(FirstOrder.Term.var(0))
+    let q = Predicate("q", NoArguments)
+    let h0 = Hypothesis(0)
+    let h1 = Hypothesis(1)
+    let unpacking <- list2(Exists(pc), Forall(Implies(pc, q)))
+    let used <- check(unpacking, [| Unpack($h0, x h. Apply(Specialize($h1, x), h)) |], q, 0)
+    let mismatched <- fails(unpacking, [| Unpack($h0, x h. Apply(Specialize($h1, $a), h)) |], 0)
+    let escaped <- fails(unpacking, [| Unpack($h0, x h. h) |], 0)
+    return (used, mismatched, escaped)
+
+# Soundness of the eigenvariable condition. Two Unpacks open two distinct parameters, so the
+# bodies of two existentials are never read at one witness: from ∃x.p(x) and ∃x.q(x) the
+# conjunction ∃x.(p(x) ∧ q(x)) is refused, at either witness, while from ∃x.p(x) and ∀x.q(x) it
+# is derived. An Unpack under a Generalize opens its hypothesis at its own fresh parameter and not
+# at the generalized one: ∃x.p(x) ⊢ ∀y.p(y) is refused, while ∃x.p(x) ⊢ ∀y.∃x.p(x) is derived
+# through the same Unpack.
+define eigenvariables() : Bool * Bool * Bool * Bool * Bool !{} =
+    let px <- p(FirstOrder.Term.var(0))
+    let qx = Predicate("q", Argument(FirstOrder.Term.var(0), NoArguments))
+    let h0 = Hypothesis(0)
+    let h1 = Hypothesis(1)
+    let two_witnesses <- list2(Exists(px), Exists(qx))
+    let one_witness <- list2(Exists(px), Forall(qx))
+    let one <- list1(Exists(px))
+    let at_first <- fails(two_witnesses, [| Unpack($h0, x h. Unpack($h1, y g. Pack(z. Conjoin(Predicate("p", Argument(z, NoArguments)), Predicate("q", Argument(z, NoArguments))), x, Conjunction(h, g)))) |], 0)
+    let at_second <- fails(two_witnesses, [| Unpack($h0, x h. Unpack($h1, y g. Pack(z. Conjoin(Predicate("p", Argument(z, NoArguments)), Predicate("q", Argument(z, NoArguments))), y, Conjunction(h, g)))) |], 0)
+    let shared <- check(one_witness, [| Unpack($h0, x h. Pack(z. Conjoin(Predicate("p", Argument(z, NoArguments)), Predicate("q", Argument(z, NoArguments))), x, Conjunction(h, Specialize($h1, x)))) |], Exists(Conjoin(px, qx)), 0)
+    let generalized <- fails(one, [| Generalize(y. Unpack($h0, x h. h)) |], 0)
+    let repacked <- check(one, [| Generalize(y. Unpack($h0, x h. Pack(z. Predicate("p", Argument(z, NoArguments)), x, h))) |], Forall(Exists(px)), 0)
+    return (at_first, at_second, shared, generalized, repacked)
+
+test "the eigenvariable condition refuses two unsound sequents and admits their sound neighbours" =
+    expect eigenvariables() == (true, true, true, true, true)
+
+test "an unpacked existential's hypothesis is used at its parameter" =
+    expect unpack_uses_hypothesis() == (true, true, true)
 
 test "case analysis reads each disjunct in its own branch and generalization binds the variable that occurs" =
     expect distinct_cases_and_occurring_variables() == (true, true, true, false, true, false)

@@ -56,7 +56,7 @@ export define span(name : String, l : Logic.Term, r : Logic.Term) : Logic.Formul
 
 ## Scope
 
-A formula is read relative to a number of *parameters*, the free term variables that it may mention. `scoped(a, n)` holds when $n$ is not negative and every free index of `a` is below $n$, so that a closed formula is scoped at zero. `term_ok(t, depth)` is the same condition on a term. Both functions recurse on their argument, and neither has a test in this module. The tests of [`first_order`](linear_logic/first_order.qvr.md) use them through the checker.
+A formula is read relative to a number of *parameters*, the free term variables that it may mention. `scoped(a, n)` holds when $n$ is not negative and every free index of `a` is below $n$, so that a closed formula is scoped at zero. `term_ok(t, depth)` is the same condition on a term. Both functions are derived folds of their argument, and neither has a test in this module. The tests of [`first_order`](linear_logic/first_order.qvr.md) use them through the checker.
 
 ```qvr
 # A term or formula as the check, at a binding depth, that its variables are bound.

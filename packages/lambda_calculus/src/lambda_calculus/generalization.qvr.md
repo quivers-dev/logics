@@ -91,11 +91,11 @@ where
         return keep
 
 # The first of the names t<k>, t<k + 1>, ... that is not in use, and the
-# number after it. Among the first n + 1 candidates at most n are in use.
-# `found` is never empty: among n + 1 candidates one is unused.
+# number after it. The n names in use leave one of t<k>, ..., t<k + n> free:
+# the first free one among t<k>, ..., t<k + n - 1>, or else t<k + n>.
 define fresh(used : D.List[String], k : Int) : String * Int !{} =
     let n <- D.length[String](used)
-    let candidates <- D.range(k, k + n + 1)
+    let candidates <- D.range(k, k + n)
     let found <- D.find[Int](unused, candidates)
     let i <- D.option_get_or[Int](found, k + n)
     let label <- D.show_int(i)
@@ -247,6 +247,11 @@ define names_once() : Bool !{} =
 
 test "a fresh name skips the names in use" =
     expect skips()
+
+# A fresh name is searched from its index: t0 is free but below 5, and t5 is in use.
+test "a fresh name starts at its index" =
+    expect fresh(D.Cons("t5", D.Nil), 5) == ("t6", 7)
+    expect fresh(D.Cons("t9", D.Nil), 5) == ("t5", 6)
 
 test "lowering names each undetermined variable once, apart from the names in use" =
     expect names_once()

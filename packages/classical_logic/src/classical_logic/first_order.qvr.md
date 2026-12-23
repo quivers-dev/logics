@@ -379,6 +379,33 @@ test "a constant and a predicate share the same finite domain" =
 
 test "an unbound term has no denotation" =
     expect unbound_term()
+
+# Each connective at arguments that tell it from its converse and from the other connectives,
+# each quantifier at a body true of one element only, and satisfaction at premises that hold or
+# fail and at a conclusion that has no value.
+define connective_values() : D.List[D.Result[EvaluationProblem, Bool]] !{} =
+    let t = Function("truth", NoArguments)
+    let on_true = Predicate("true", Argument(FirstOrder.Term.var(0), NoArguments))
+    let formulas = D.Cons(Truth, D.Cons(Falsity, D.Cons(Negate(Truth), D.Cons(Conjoin(Truth, Falsity), D.Cons(Conjoin(Truth, Truth), D.Cons(Disjoin(Falsity, Truth), D.Cons(Disjoin(Falsity, Falsity), D.Cons(Implies(Falsity, Truth), D.Cons(Implies(Truth, Falsity), D.Cons(Exists(on_true), D.Cons(Forall(on_true), D.Cons(Equal(t, t), D.Nil))))))))))))
+    D.List.map[FirstOrder.Formula, D.Result[EvaluationProblem, Bool]](at_unit, formulas)
+where
+    define at_unit(a : FirstOrder.Formula) : D.Result[EvaluationProblem, Bool] !{} =
+        Check.value(unit, a)
+
+define satisfaction() : D.List[M.Status] !{} =
+    let missing = Predicate("missing", NoArguments)
+    let a <- Check.satisfies(unit, D.Cons(Truth, D.Nil), Falsity)
+    let b <- Check.satisfies(unit, D.Cons(Falsity, D.Nil), Truth)
+    let c <- Check.satisfies(unit, D.Cons(Truth, D.Cons(Falsity, D.Nil)), Falsity)
+    let d <- Check.satisfies(unit, D.Nil, Truth)
+    let e <- Check.satisfies(unit, D.Cons(Truth, D.Nil), missing)
+    return D.Cons(a, D.Cons(b, D.Cons(c, D.Cons(d, D.Cons(e, D.Nil)))))
+
+test "each connective and quantifier has its truth table" =
+    expect connective_values() == D.Cons(D.Ok(true), D.Cons(D.Ok(false), D.Cons(D.Ok(false), D.Cons(D.Ok(false), D.Cons(D.Ok(true), D.Cons(D.Ok(true), D.Cons(D.Ok(false), D.Cons(D.Ok(true), D.Cons(D.Ok(false), D.Cons(D.Ok(true), D.Cons(D.Ok(false), D.Cons(D.Ok(true), D.Nil))))))))))))
+
+test "satisfaction implies the conclusion by the conjunction of the premises" =
+    expect satisfaction() == D.Cons(M.Unsatisfied, D.Cons(M.Satisfied, D.Cons(M.Satisfied, D.Cons(M.Satisfied, D.Cons(M.NoValue, D.Nil)))))
 ```
 
 ## References

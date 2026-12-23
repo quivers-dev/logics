@@ -386,3 +386,8 @@ test "diamond and box of a declared mode are adjoint and nothing more" =
     expect verdict(NLDiamond, NLDiamond.bracket(Named("n"), NLDiamond.hyp(a)), a) == Invalid
     expect verdict(NL, NL.bracket(m, NL.hyp(a)), a) == Invalid
 ```
+
+## References
+
+- Lambek, J. (1961). On the calculus of syntactic types. In *Structure of Language and its Mathematical Aspects*, Proceedings of Symposia in Applied Mathematics 12, 166–178. [doi:10.1090/psapm/012/9972](https://doi.org/10.1090/psapm/012/9972)
+- Moortgat, M. (1996). Multimodal linguistic inference. *Journal of Logic, Language and Information*, 5(3–4), 349–385. [doi:10.1007/BF00159344](https://doi.org/10.1007/BF00159344)

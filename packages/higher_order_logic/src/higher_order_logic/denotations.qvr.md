@@ -425,6 +425,24 @@ test "an existential is false where its body is false at every entity" =
 
 test "a graph fits a function type only with a row for each entity" =
     expect graphs_fit()
+
+# A graph at a product type, a graph with a row of the wrong length, and a pair at a function type
+# do not fit; the pair fits its product type.
+define shapes_fit() : Bool * Bool * Bool * Bool !{} =
+    let m <- tiny()
+    let e = C.Base("e")
+    let t = C.Base("t")
+    let full = Graph(D.Cons((0, Proposition(D.Cons(true, D.Cons(false, D.Nil)))), D.Cons((1, Proposition(D.Cons(true, D.Cons(true, D.Nil)))), D.Nil)))
+    let short_row = Graph(D.Cons((0, Proposition(D.Cons(true, D.Cons(false, D.Nil)))), D.Cons((1, Proposition(D.Cons(true, D.Nil))), D.Nil)))
+    let pair = Couple(Entity(0), Entity(1))
+    let graph_as_pair <- fits(m, e, t, full, C.Product(e, t))
+    let wrong_row <- fits(m, e, t, short_row, C.Arrow(e, t))
+    let pair_as_function <- fits(m, e, t, pair, C.Arrow(e, e))
+    let pair_as_pair <- fits(m, e, t, pair, C.Product(e, e))
+    return (graph_as_pair, wrong_row, pair_as_function, pair_as_pair)
+
+test "a value fits only a type of its own form" =
+    expect shapes_fit() == (false, false, false, true)
 ```
 
 ## References

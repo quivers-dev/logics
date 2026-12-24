@@ -118,7 +118,7 @@ export family Meaning : Type
     constructor Proof : Lambda.Term * Shape -> Meaning
     constructor Unread : String -> Meaning
 
-family Path : Type
+family Path : Type deriving (Fold)
     constructor Here : Path
     constructor Down : Int * Path -> Path
 
@@ -221,76 +221,124 @@ where
     define once(acc : Lambda.Term, k : Int) : Lambda.Term !{} =
         move_up(acc, o, o + m + n - 1)
 
-# Recursion on a path and a shape at once.
-define swap_at(t : Lambda.Term, s : Shape, path : Path, o : Int) : Meaning !{} =
-    case (path, s)
-        (Here, Join(l, r)) =>
-            let m <- size(l)
-            let n <- size(r)
-            let u <- swap(t, o, m, n)
-            return Proof(u, Join(r, l))
-        (Down(0, rest), Join(l, r)) =>
-            let inner <- swap_at(t, l, rest, o)
-            case inner
-                Proof(u, l2) =>
-                    return Proof(u, Join(l2, r))
-                _ =>
-                    return inner
-        (Down(1, rest), Join(l, r)) =>
-            let m <- size(l)
-            let inner <- swap_at(t, r, rest, o + m)
-            case inner
-                Proof(u, r2) =>
-                    return Proof(u, Join(l, r2))
-                _ =>
-                    return inner
-        _ =>
-            return Unread("exchange")
+# A path as the exchange it makes in a shape whose first leaf indexes the variable at the offset.
+family Exchange : Type = Shape * Int -> Meaning !{}
 
-# Recursion on a path and a shape at once.
+# The exchange of the two sister subtrees at `path` in `s`, of the term `t` whose variables from
+# `o` index the leaves of `s`: the derived fold of the path.
+define swap_at(t : Lambda.Term, s : Shape, path : Path, o : Int) : Meaning !{} =
+    let exchange <- Path.fold[Exchange](here, down, path)
+    exchange(s, o)
+where
+    define here() : Exchange !{} =
+        return at
+    where
+        define at(u : Shape, offset : Int) : Meaning !{} =
+            case u
+                Join(l, r) =>
+                    let m <- size(l)
+                    let n <- size(r)
+                    let swapped <- swap(t, offset, m, n)
+                    return Proof(swapped, Join(r, l))
+                Hyp(_) =>
+                    return Unread("exchange")
+                Nothing =>
+                    return Unread("exchange")
+    define down(i : Int, rest : Exchange) : Exchange !{} =
+        return at
+    where
+        define at(u : Shape, offset : Int) : Meaning !{} =
+            case u
+                Join(l, r) =>
+                    if i == 0 then
+                        let inner <- rest(l, offset)
+                        rebuilt(inner, r, true)
+                    else
+                        if i == 1 then
+                            let m <- size(l)
+                            let inner <- rest(r, offset + m)
+                            rebuilt(inner, l, false)
+                        else
+                            return Unread("exchange")
+                Hyp(_) =>
+                    return Unread("exchange")
+                Nothing =>
+                    return Unread("exchange")
+    # The exchange inside one side, with the other side put back beside it.
+    define rebuilt(inner : Meaning, other : Shape, on_left : Bool) : Meaning !{} =
+        case inner
+            Proof(u, side) =>
+                if on_left then
+                    return Proof(u, Join(side, other))
+                else
+                    return Proof(u, Join(other, side))
+            Asked =>
+                return inner
+            Unread(_) =>
+                return inner
+
+# A path as the association it makes in a shape.
+family Rebracket : Type = Shape -> D.Option[Shape] !{}
+
+# The shape `s` with the fork at `path` associated forward or backward, or None when the shape
+# there does not have the form the step needs: the derived fold of the path.
 define associate_at(forward : Bool, s : Shape, path : Path) : D.Option[Shape] !{} =
-    case (path, s)
-        (Here, Join(l, r)) =>
-            if forward then
-                case l
-                    Join(x, y) =>
-                        return D.Some(Join(x, Join(y, r)))
-                    Hyp(_) =>
-                        return D.None
-                    Nothing =>
-                        return D.None
-            else
-                case r
-                    Join(y, z) =>
-                        return D.Some(Join(Join(l, y), z))
-                    Hyp(_) =>
-                        return D.None
-                    Nothing =>
-                        return D.None
-        (Here, Hyp(_)) =>
-            return D.None
-        (Here, Nothing) =>
-            return D.None
-        (Down(0, rest), Join(l, r)) =>
-            let l2 <- associate_at(forward, l, rest)
-            case l2
-                D.Some(x) =>
-                    return D.Some(Join(x, r))
-                D.None =>
+    let rebracket <- Path.fold[Rebracket](here, down, path)
+    rebracket(s)
+where
+    define here() : Rebracket !{} =
+        return at
+    where
+        define at(u : Shape) : D.Option[Shape] !{} =
+            case u
+                Join(l, r) =>
+                    if forward then
+                        case l
+                            Join(x, y) =>
+                                return D.Some(Join(x, Join(y, r)))
+                            Hyp(_) =>
+                                return D.None
+                            Nothing =>
+                                return D.None
+                    else
+                        case r
+                            Join(y, z) =>
+                                return D.Some(Join(Join(l, y), z))
+                            Hyp(_) =>
+                                return D.None
+                            Nothing =>
+                                return D.None
+                Hyp(_) =>
                     return D.None
-        (Down(1, rest), Join(l, r)) =>
-            let r2 <- associate_at(forward, r, rest)
-            case r2
-                D.Some(x) =>
-                    return D.Some(Join(l, x))
-                D.None =>
+                Nothing =>
                     return D.None
-        (Down(_, _), Join(_, _)) =>
-            return D.None
-        (Down(_, _), Hyp(_)) =>
-            return D.None
-        (Down(_, _), Nothing) =>
-            return D.None
+    define down(i : Int, rest : Rebracket) : Rebracket !{} =
+        return at
+    where
+        define at(u : Shape) : D.Option[Shape] !{} =
+            case u
+                Join(l, r) =>
+                    if i == 0 then
+                        let moved <- rest(l)
+                        case moved
+                            D.Some(x) =>
+                                return D.Some(Join(x, r))
+                            D.None =>
+                                return D.None
+                    else
+                        if i == 1 then
+                            let moved <- rest(r)
+                            case moved
+                                D.Some(x) =>
+                                    return D.Some(Join(l, x))
+                                D.None =>
+                                    return D.None
+                        else
+                            return D.None
+                Hyp(_) =>
+                    return D.None
+                Nothing =>
+                    return D.None
 
 # Recursion on a position the deduction generates, which derives no fold.
 define path_of(p : G4ip.StructuralPosition) : Path !{} =

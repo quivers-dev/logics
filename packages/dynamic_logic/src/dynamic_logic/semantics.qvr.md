@@ -1084,6 +1084,23 @@ define inequivalences() : Bool * Bool !{} =
 
 test "conjunction does not commute and double negation does not cancel" =
     expect inequivalences() == (false, false)
+
+# Each further existential over the same variable doubles the outputs in a two-entity model, so
+# the relations that formulas denote in one finite model, with outputs counted, are infinitely many.
+define repeated_resets() : Int * Int * Int !{} =
+    let m <- one_place()
+    let p <- px()
+    let t = Not(And(p, Not(p)))
+    let one <- outputs(m, Exists("x", t), Assigned(D.Nil))
+    let two <- outputs(m, Exists("x", Exists("x", t)), Assigned(D.Nil))
+    let three <- outputs(m, Exists("x", Exists("x", Exists("x", t))), Assigned(D.Nil))
+    let a <- count(one)
+    let b <- count(two)
+    let c <- count(three)
+    return (a, b, c)
+
+test "each existential over the same variable doubles the outputs" =
+    expect repeated_resets() == (2, 4, 8)
 ```
 
 ## References

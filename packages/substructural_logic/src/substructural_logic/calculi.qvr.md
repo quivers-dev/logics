@@ -339,6 +339,16 @@ test "an undeclared mode is outside the language, and a product on the left is u
     expect verdict(NL, NL.node(Named("k"), NL.hyp(ab), NL.hyp(b)), a) == Invalid
     expect verdict(NL, NL.hyp(Times(Plain, ab, b)), a) == Proved
     expect verdict(NL, NL.hyp(Times(Plain, b, ab)), a) == Refuted
+
+# In ((a/b)/b ∘ b) ∘ b the two hypotheses b reach the same items sub(hyp(b)) and done(hyp(b), b)
+# by two derivations, and each application joins one of them; the bracketing that NL does not
+# rebracket is refuted once the closure is saturated.
+test "a search joins the items that two derivations reach" =
+    let a = Atom("a")
+    let b = Atom("b")
+    let abb = Slash(Rightward, Plain, Slash(Rightward, Plain, a, b), b)
+    expect verdict(NL, NL.node(Plain, NL.node(Plain, NL.hyp(abb), NL.hyp(b)), NL.hyp(b)), a) == Proved
+    expect verdict(NL, NL.node(Plain, NL.hyp(abb), NL.node(Plain, NL.hyp(b), NL.hyp(b))), a) == Refuted
 ```
 
 The third test checks association. The composition $a/b \circ b/c \vdash a/c$ is refuted in `NL` and proved in `L`, as is $(a/b \circ b/c) \circ c \vdash a$ in `L`, and the composition with its hypotheses exchanged is refuted in `L`. The last test checks the modalities of `NLDiamond` at its mode `"m"`: $\Diamond_m \Box^{\downarrow}_m a \vdash a$ and $a \vdash \Box^{\downarrow}_m \Diamond_m a$ are proved and their converses refuted, $a \vdash \Diamond_m a$ is refuted, a bracket of mode `"m"` around $a$ proves $\Diamond_m a$, and one around $\Box^{\downarrow}_m a$ proves $a$. A diamond or a bracket of the undeclared mode `"n"` is invalid, as is a bracket of mode `"m"` in `NL`.

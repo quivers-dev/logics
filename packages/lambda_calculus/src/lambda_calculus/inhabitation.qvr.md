@@ -748,7 +748,7 @@ test "shapes are equal exactly when they are built the same way" =
     expect not same_shape(a, b)
     expect not same_shape(Join(a, b), a)
 
-test "association, step directions and reordering give exact results or none" =
+test "association, exchange, step directions and reordering give exact results or none" =
     let a = Hyp(Base("a"))
     let b = Hyp(Base("b"))
     let c = Hyp(Base("c"))
@@ -761,6 +761,8 @@ test "association, step directions and reordering give exact results or none" =
     expect associate_at(false, Join(a, Join(b, c)), Down(1, Here)) == D.None
     expect associate_at(true, Join(d, Join(Join(a, b), c)), Down(1, Here)) == D.Some(Join(d, Join(a, Join(b, c))))
     expect associate_at(true, Join(a, b), Here) == D.None
+    expect associate_at(false, Join(a, Join(b, Join(c, d))), Down(2, Here)) == D.None
+    expect swap_at(Lambda.Term.var(0), Join(a, Join(b, c)), Down(2, Here), 0) == Meaning.Unread("exchange")
     expect forward_step("forward") == D.Some(true)
     expect forward_step("backward") == D.Some(false)
     expect forward_step("sideways") == D.None

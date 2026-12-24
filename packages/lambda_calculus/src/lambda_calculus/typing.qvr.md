@@ -33,6 +33,10 @@ family Gather : Type = D.List[String] -> D.List[String] !{}
 export family Inference : Type
     constructor Typed : Inferred * Solution * Int * Int -> Inference
     constructor Untypable : Problem -> Inference
+
+# A term as its inference from a context, a substitution, the number of
+# omitted binders met so far and the next unused `Fresh` variable.
+family Infer : Type = D.List[Inferred] * Solution * Int * Int -> Inference !{}
 ```
 
 ## Typing with constants
@@ -47,17 +51,27 @@ That the inferred type is principal, in that every type of the term is an instan
 
 ```qvr
 export module Typing(Sig : Constants)
-    #! The type of `t` in a context of inferred types, innermost first.
-    export define infer(ctx : D.List[Inferred], t : Lambda.Term, s : Solution, binders : Int, next : Int) : Inference !{} =
-        case t
-            Lambda.Term.var(i) =>
+    #! The type of `t` in a context of inferred types, innermost first: the
+    #! derived fold of `t` into its inference from a context, a substitution
+    #! and the two counters.
+    export define infer(gamma : D.List[Inferred], t : Lambda.Term, solution : Solution, omitted : Int, counter : Int) : Inference !{} =
+        let run <- Lambda.Term.fold[Infer](constant, abstraction, application, pair, first, second, star, variable, t)
+        run(gamma, solution, omitted, counter)
+    where
+        define variable(i : Int) : Infer !{} =
+            return at
+        where
+            define at(ctx : D.List[Inferred], s : Solution, binders : Int, next : Int) : Inference !{} =
                 let found <- D.nth[Inferred](ctx, i)
                 case found
                     D.Some(a) =>
                         return Typed(a, s, binders, next)
                     D.None =>
                         return Untypable(FreeVariable(i))
-            Const(name) =>
+        define constant(name : String) : Infer !{} =
+            return at
+        where
+            define at(ctx : D.List[Inferred], s : Solution, binders : Int, next : Int) : Inference !{} =
                 let found <- Sig.constant_type(name)
                 case found
                     D.Some(a) =>
@@ -65,29 +79,38 @@ export module Typing(Sig : Constants)
                         return Typed(x, s, binders, next)
                     D.None =>
                         return Untypable(UnknownConstant(name))
-            Star =>
+        define star() : Infer !{} =
+            return at
+        where
+            define at(ctx : D.List[Inferred], s : Solution, binders : Int, next : Int) : Inference !{} =
                 return Typed(UnitOf, s, binders, next)
-            Lam(Given(a), body) =>
-                let x <- lift(a)
-                let inner <- infer(D.Cons(x, ctx), body, s, binders, next)
-                case inner
-                    Typed(b, u, k, n) =>
-                        return Typed(ArrowOf(x, b), u, k, n)
-                    Untypable(p) =>
-                        return Untypable(p)
-            Lam(Omitted, body) =>
-                let x = Meta(Binder(binders))
-                let inner <- infer(D.Cons(x, ctx), body, s, binders + 1, next)
-                case inner
-                    Typed(b, u, k, n) =>
-                        return Typed(ArrowOf(x, b), u, k, n)
-                    Untypable(p) =>
-                        return Untypable(p)
-            App(f, a) =>
-                let left <- infer(ctx, f, s, binders, next)
+        define abstraction(annotation : Lambda.Annotation, body : Infer) : Infer !{} =
+            return at
+        where
+            define at(ctx : D.List[Inferred], s : Solution, binders : Int, next : Int) : Inference !{} =
+                case annotation
+                    Given(a) =>
+                        let x <- lift(a)
+                        let inner <- body(D.Cons(x, ctx), s, binders, next)
+                        arrow(x, inner)
+                    Omitted =>
+                        let x = Meta(Binder(binders))
+                        let inner <- body(D.Cons(x, ctx), s, binders + 1, next)
+                        arrow(x, inner)
+        define arrow(x : Inferred, inner : Inference) : Inference !{} =
+            case inner
+                Typed(b, u, k, n) =>
+                    return Typed(ArrowOf(x, b), u, k, n)
+                Untypable(p) =>
+                    return Untypable(p)
+        define application(f : Infer, a : Infer) : Infer !{} =
+            return at
+        where
+            define at(ctx : D.List[Inferred], s : Solution, binders : Int, next : Int) : Inference !{} =
+                let left <- f(ctx, s, binders, next)
                 case left
                     Typed(tf, u, k, n) =>
-                        let right <- infer(ctx, a, u, k, n)
+                        let right <- a(ctx, u, k, n)
                         case right
                             Typed(ta, v, j, m) =>
                                 let r = Meta(Fresh(m))
@@ -101,11 +124,14 @@ export module Typing(Sig : Constants)
                                 return Untypable(p)
                     Untypable(p) =>
                         return Untypable(p)
-            Pair(a, b) =>
-                let left <- infer(ctx, a, s, binders, next)
+        define pair(x : Infer, y : Infer) : Infer !{} =
+            return at
+        where
+            define at(ctx : D.List[Inferred], s : Solution, binders : Int, next : Int) : Inference !{} =
+                let left <- x(ctx, s, binders, next)
                 case left
                     Typed(ta, u, k, n) =>
-                        let right <- infer(ctx, b, u, k, n)
+                        let right <- y(ctx, u, k, n)
                         case right
                             Typed(tb, v, j, m) =>
                                 return Typed(ProductOf(ta, tb), v, j, m)
@@ -113,28 +139,30 @@ export module Typing(Sig : Constants)
                                 return Untypable(p)
                     Untypable(p) =>
                         return Untypable(p)
-            Fst(p) =>
-                project(ctx, p, s, binders, next, true)
-            Snd(p) =>
-                project(ctx, p, s, binders, next, false)
-
-    define project(ctx : D.List[Inferred], p : Lambda.Term, s : Solution, binders : Int, next : Int, first : Bool) : Inference !{} =
-        let inner <- infer(ctx, p, s, binders, next)
-        case inner
-            Typed(tp, u, k, n) =>
-                let l = Meta(Fresh(n))
-                let r = Meta(Fresh(n + 1))
-                let solved <- unify(tp, ProductOf(l, r), u)
-                case solved
-                    D.Ok(w) =>
-                        if first then
-                            return Typed(l, w, k, n + 2)
-                        else
-                            return Typed(r, w, k, n + 2)
-                    D.Err(e) =>
+        define first(p : Infer) : Infer !{} =
+            projection(p, true)
+        define second(p : Infer) : Infer !{} =
+            projection(p, false)
+        define projection(p : Infer, left : Bool) : Infer !{} =
+            return at
+        where
+            define at(ctx : D.List[Inferred], s : Solution, binders : Int, next : Int) : Inference !{} =
+                let inner <- p(ctx, s, binders, next)
+                case inner
+                    Typed(tp, u, k, n) =>
+                        let l = Meta(Fresh(n))
+                        let r = Meta(Fresh(n + 1))
+                        let solved <- unify(tp, ProductOf(l, r), u)
+                        case solved
+                            D.Ok(w) =>
+                                if left then
+                                    return Typed(l, w, k, n + 2)
+                                else
+                                    return Typed(r, w, k, n + 2)
+                            D.Err(e) =>
+                                return Untypable(e)
+                    Untypable(e) =>
                         return Untypable(e)
-            Untypable(e) =>
-                return Untypable(e)
 
     define lift_all(ctx : D.List[Lambda.Type]) : D.List[Inferred] !{} =
         D.List.map[Lambda.Type, Inferred](lift, ctx)

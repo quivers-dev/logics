@@ -11,33 +11,13 @@ $$
 
 ## Formulas
 
-`Slash(d, m, a, b)` is $a /_m b$ when $d$ is `Rightward` and $b \backslash_m a$ when $d$ is `Leftward`, with the result first and the argument second. A mode is plain or named by a string, and modes are data of the formulas and of the antecedents, so one rule serves every mode.
+The formulas are declared in [`substructural_logic.formulas`](formulas.qvr.md), a module without deductions, and this module re-exports them.
 
 ```qvr
 import std.data as D
 import std.semiring
 import substructural_logic.algebra as A
-
-export family Mode : Type deriving (Eq, Show)
-    constructor Plain : Mode
-    constructor Named : String -> Mode
-
-export family Direction : Type deriving (Eq, Show)
-    constructor Leftward : Direction
-    constructor Rightward : Direction
-
-# The formulas are a family and not a syntax. A syntax with Mode and Direction as object sorts
-# also serves the deductions below, their views and folds, but its constructors are qualified by
-# the syntax, and the grammars that read this module in other packages name these constructors.
-export family Formula : Type deriving (Eq, Show, Fold)
-    constructor Atom : String -> Formula
-    constructor Slash : Direction * Mode * Formula * Formula -> Formula
-    constructor Times : Mode * Formula * Formula -> Formula
-    constructor Diamond : Mode * Formula -> Formula
-    constructor Box : Mode * Formula -> Formula
-    constructor One : Formula
-    constructor Meet : Formula * Formula -> Formula
-    constructor Join : Formula * Formula -> Formula
+export import substructural_logic.formulas (Mode, Plain, Named, Direction, Leftward, Rightward, Formula, Atom, Slash, Times, Diamond, Box, One, Meet, Join)
 
 object Domain : FinSet 1
 ```

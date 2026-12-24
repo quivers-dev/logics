@@ -21,12 +21,13 @@ Import `substructural_logic.lambek_logics` in a QVR module to use the Lambek for
 
 A client chooses a calculus and a sequent. The calculi are the deductions of `substructural_logic.calculi` over the multimodal Lambek formulas, and a client declares a further calculus as a deduction that extends their rule signatures. `substructural_logic.sequents` states the calculi a second time for any language of formulas that implements the signature `Formulas`. There a calculus is `NL` extended by a list of laws with `With`, and `LambekFormulas` is the language supplied.
 
-The following table lists the nine public modules, the principal declarations each exports, and the mathematical object each computes.
+The following table lists the ten public modules, the principal declarations each exports, and the mathematical object each computes.
 
 | Module | Provides | Mathematical content |
 |---|---|---|
 | [`substructural_logic`](src/substructural_logic.qvr.md) | `Shape`, `Formulas` | the connectives $/, \backslash, \bullet, \Diamond, \Box^{\downarrow}, \mathbf{1}, \wedge, \vee$ as a view of any language of formulas |
 | [`substructural_logic.sequents`](src/substructural_logic/sequents.qvr.md) | `Sequents(F)`: `Calculus`, `Structure`, `Sequent`, `steps`, `search`, `prove`, `check`, `diagnose` | cut-free sequent calculi over $\mathbf{NL}$ with structural laws and postulates; proof search; a certificate checker that does not use search |
+| [`substructural_logic.formulas`](src/substructural_logic/formulas.qvr.md) | `Formula`, `Mode`, `Direction` | the multimodal Lambek formulas, with modes and directions as data, in a module without deductions |
 | [`substructural_logic.calculi`](src/substructural_logic/calculi.qvr.md) | `Formula`, `Mode`, `Core`, `NL`, `L`, `NLP`, `LP`, `NLDiamond`, `verdict` | the multimodal Lambek calculi as deductions: shared rule signatures, structural laws through views of the `algebra` theories, modes as facts |
 | [`substructural_logic.lambek`](src/substructural_logic/lambek.qvr.md) | `Formula`, `Mode` | the rules of the calculi of `calculi` on contrasting sequents, certificates written by hand, and calculi declared from the rule signatures |
 | [`substructural_logic.lambek_logics`](src/substructural_logic/lambek_logics.qvr.md) | `Groupoid`, `NL`, `Lambek` | $\mathbf{NL}$ and $\mathbf{L}$ as logics over the deductions of `calculi`; powerset residuated groupoid models |

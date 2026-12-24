@@ -168,9 +168,10 @@ export family Balance : Type deriving (Eq, Show)
     constructor Undecided : String -> Balance
 
 # Hand recursion: the fold of K.Item takes one clause per atom and constructor of the instance,
-# so code generic over every extension of Core cannot state one. For the same reason the last
-# case covers every item that is not an antecedent, including the constructors an extension
-# adds, and gives None.
+# so code generic over every extension of Core cannot state one. The last case is the case for
+# every item that is not an antecedent: the constructors an extension adds, which no generic
+# case can name, and the items of Core that are not antecedents, which the coverage check
+# refuses to list beside a last case at an instance that adds none.
 #! The hypotheses of an antecedent from left to right, or None for an item that is not an
 #! antecedent.
 export define hypotheses(module K : Deduction[W = std.semiring.Boolean] extends Core, g : K.Item) : D.Option[D.List[Formula]] !{} =

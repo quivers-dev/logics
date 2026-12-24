@@ -287,9 +287,15 @@ export define fits(m : Frame, ent : C.Lambda.Type, prop : C.Lambda.Type, d : Den
                 C.Arrow(a, b) =>
                     let ok <- has_type(a, ent)
                     let domain <- exact_domain(rows, k)
-                    let values <- D.all[Int * Denotation](row_fits, rows)
+                    let values <- rows_fit(m, ent, prop, rows, b)
                     return ok && domain && values
-                _ =>
+                C.Base(_) =>
+                    return false
+                C.Var(_) =>
+                    return false
+                C.Product(_, _) =>
+                    return false
+                C.Unit =>
                     return false
         Negate =>
             has_type(ty, pp)
@@ -307,20 +313,26 @@ export define fits(m : Frame, ent : C.Lambda.Type, prop : C.Lambda.Type, d : Den
                     let left <- fits(m, ent, prop, x, a)
                     let right <- fits(m, ent, prop, y, b)
                     return left && right
-                _ =>
+                C.Base(_) =>
+                    return false
+                C.Var(_) =>
+                    return false
+                C.Arrow(_, _) =>
+                    return false
+                C.Unit =>
                     return false
         Point =>
             has_type(ty, C.Unit)
         Closure(_, _) =>
             return false
+
+# Whether the value in every row of a graph has the type b.
+define rows_fit(m : Frame, ent : C.Lambda.Type, prop : C.Lambda.Type, rows : D.List[Int * Denotation], b : C.Lambda.Type) : Bool !{} =
+    D.all[Int * Denotation](row_fits, rows)
 where
     define row_fits(entry : Int * Denotation) : Bool !{} =
         let (_, x) = entry
-        case ty
-            C.Arrow(_, b) =>
-                fits(m, ent, prop, x, b)
-            _ =>
-                return false
+        fits(m, ent, prop, x, b)
 ```
 
 ## Tests

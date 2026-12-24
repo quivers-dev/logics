@@ -54,7 +54,7 @@ The versioning unit is the workspace release, which records a Git commit and the
 
 ### Checks before a release
 
-On pull requests and pushes to `main`, the layout job checks the member manifests, and the source job builds each member against its path-linked siblings and runs its literate checks on Linux and macOS. The setup action installs the released Quivers version that it names.
+On pull requests and pushes to `main`, the layout job checks the member manifests, and the source job builds each member against its path-linked siblings and runs its literate checks on Linux. The setup action installs the released Quivers version that it names.
 
 The members depend only on one another, so the source checks stage no other workspace. The release plan uses the published dependencies given in the member manifests.
 

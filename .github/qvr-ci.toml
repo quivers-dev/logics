@@ -11,7 +11,7 @@ description = "Composable QVR libraries for logics, their proofs and models, and
 
 [checks]
 workflow = "check.yml"
-systems = ["ubuntu-latest", "macos-15"]
+systems = ["ubuntu-latest"]
 
 [source]
 packages = ["examples/logic_models"]

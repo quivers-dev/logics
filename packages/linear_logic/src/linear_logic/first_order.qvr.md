@@ -764,7 +764,7 @@ where
 
 `decide(premises, conclusion)` runs search on a judgment of closed formulas. It returns `Provable` if `solve` returns a state, `Unprovable` if it returns none, and `Unscoped` if some formula of the judgment is not closed.
 
-`MILL1` presents the result as a logic in the sense of the [`logic`](../../../logic/) package. Its contexts are lists of hypotheses, its verdict is the `Decision`, and its proofs are natural deductions, which `check` checks with no parameters. A verdict holds when it is `Provable` and is refuted when it is `Unprovable`, so that an `Unscoped` judgment neither holds nor is refuted. `FormulaEquality` compares formulas up to the names of bound variables.
+`MILL1` presents the result as a logic in the sense of the [`logic`](../../../logic/README.md) package. Its contexts are lists of hypotheses, its verdict is the `Decision`, and its proofs are natural deductions, which `check` checks with no parameters. A verdict holds when it is `Provable` and is refuted when it is `Unprovable`, so that an `Unscoped` judgment neither holds nor is refuted. `FormulaEquality` compares formulas up to the names of bound variables.
 
 ```qvr
 #! The verdict of search.

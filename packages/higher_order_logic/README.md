@@ -27,7 +27,7 @@ A client makes three choices: (i) a module that implements `Vocabulary`, which g
 | [`higher_order_logic.denotations`](src/higher_order_logic/denotations.qvr.md) | everything in `higher_order_logic.models`, and `lookup`, `pointwise`, `worlds_of`, `proposition_of`, `denote`, `apply`, `fits` | denotations of typed terms in finite intensional models |
 | [`higher_order_logic`](src/higher_order_logic.qvr.md) | everything in `higher_order_logic.denotations`, and `TermEquality`, `Logic` | $M \vDash \Gamma \vdash A$ iff $\bigcap_{B \in \Gamma} [\![B]\!]_M \subseteq [\![A]\!]_M$, for formulas typed under the vocabulary |
 
-Terms and their types come from [`lambda_calculus`](../lambda_calculus/). `Logic(V)` gives satisfaction in one model, and entailment over a class of models is `logic.Consequence` from the [`logic`](../logic/) package. All operations are pure.
+Terms and their types come from [`lambda_calculus`](../lambda_calculus/README.md). `Logic(V)` gives satisfaction in one model, and entailment over a class of models is `logic.Consequence` from the [`logic`](../logic/README.md) package. All operations are pure.
 
 A formula has no value in a model when it does not have the type of propositions under the vocabulary, when the model does not interpret one of its constants, or when the model gives a constant a denotation that does not fit its declared type. In each case `Logic(V).value` returns a `Problem` that identifies the reason, and `Logic(V).satisfies` returns `logic.NoValue` for any judgment that contains such a formula.
 

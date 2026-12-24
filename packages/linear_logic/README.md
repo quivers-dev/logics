@@ -25,11 +25,11 @@ A client supplies formulas built from the constructors of `Logic`, and either a 
 |---|---|---|
 | [`linear_logic`](src/linear_logic.qvr.md) | `Logic`, `constant`, `span`, `scoped` | formulas $P(\vec t) \mid A \otimes B \mid A \multimap B \mid \forall x.\, A \mid \exists x.\, A$ over first-order terms |
 | [`linear_logic.first_order`](src/linear_logic/first_order.qvr.md) | `Proof`, `infer`, `check`, `solve`, `decide`, `MILL1` | natural deductions with eigenvariable conditions; cut-free sequent search with unification |
-| [`linear_logic.lambek`](src/linear_logic/lambek.qvr.md) | `Positions(F, P)`: `place`, `context_of`, `goal_of`, `ToMILL1` | $\lVert A/B\rVert^{l,r} = \forall x.\, \lVert B\rVert^{r,x} \multimap \lVert A\rVert^{l,x}$ and the other clauses, for any language of [`substructural_logic`](../substructural_logic/) formulas |
+| [`linear_logic.lambek`](src/linear_logic/lambek.qvr.md) | `Positions(F, P)`: `place`, `context_of`, `goal_of`, `ToMILL1` | $\lVert A/B\rVert^{l,r} = \forall x.\, \lVert B\rVert^{r,x} \multimap \lVert A\rVert^{l,x}$ and the other clauses, for any language of [`substructural_logic`](../substructural_logic/README.md) formulas |
 
 Every operation is pure. `check` accepts a natural deduction only if it uses every hypothesis exactly once and meets the eigenvariable conditions, and `infer` returns `None` otherwise. `decide` returns `Provable`, `Unprovable`, or `Unscoped` for a judgment with a formula that is not closed. The translation refuses a named mode, a modality, the unit, an additive and a bracketed antecedent, and it returns the reason.
 
-The module argues that the search behind `decide` terminates on every judgment. That `Unprovable` means that no proof exists depends on the completeness of the cut-free calculus, which the package assumes and does not prove. `MILL1` matches the signatures of the [`logic`](../logic/) package, and the translation is tested against `logic.translation.EntailmentLaws` on the judgments its module lists.
+The module argues that the search behind `decide` terminates on every judgment. That `Unprovable` means that no proof exists depends on the completeness of the cut-free calculus, which the package assumes and does not prove. `MILL1` matches the signatures of the [`logic`](../logic/README.md) package, and the translation is tested against `logic.translation.EntailmentLaws` on the judgments its module lists.
 
 ## Examples
 

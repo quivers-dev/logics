@@ -6,7 +6,7 @@ In classical logic every sentence is true or false. Many-valued logics add furth
 
 The strong and weak Kleene connectives also apply world by world to partial propositions over finitely many worlds, which are true at some worlds, false at others, and undefined at the rest.
 
-Two-valued consequence appears in the package only as an instance of the same functor at the Boolean values, which the tests of `many_valued_logic.mixed` use as a check. The package has no proof calculus. Proofs and countermodels for classical propositional and first-order logic are the subject of the sibling [`classical_logic`](../classical_logic/) package.
+Two-valued consequence appears in the package only as an instance of the same functor at the Boolean values, which the tests of `many_valued_logic.mixed` use as a check. The package has no proof calculus. Proofs and countermodels for classical propositional and first-order logic are the subject of the sibling [`classical_logic`](../classical_logic/README.md) package.
 
 ## Getting started
 
@@ -33,7 +33,7 @@ A client that wants one of the five logics uses `K3`, `LP`, `ST`, `TS`, or `Boch
 
 All operations are pure. Every formula has a value in every valuation, so satisfaction always has a status, and the verdict of `entails` is a Boolean. The cost of `entails` grows as the number of values raised to the number of distinct atoms in the judgment, since it visits every valuation of those atoms until one fails.
 
-The [`logic`](../logic/) package gives the signatures that these logics implement and the structural laws against which the root module tests them.
+The [`logic`](../logic/README.md) package gives the signatures that these logics implement and the structural laws against which the root module tests them.
 
 ## Examples
 

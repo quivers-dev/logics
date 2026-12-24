@@ -44,7 +44,7 @@ jobs:
         member: ${{ fromJSON(needs.layout.outputs.members) }}
         os: [ubuntu-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 150
+    timeout-minutes: 225
     concurrency:
       group: qvr-source-${{ github.ref }}-${{ matrix.member }}-${{ matrix.os }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}

@@ -60,14 +60,6 @@ define times(m : Groupoid, x : Int, y : Int) : D.Option[Int] !{} =
         D.None =>
             return D.None
 
-# i divided by a positive n, rounded down, by repeated subtraction.
-define quotient(i : Int, n : Int) : Int !{} =
-    if i < n then
-        return 0
-    else
-        let rest <- quotient(i - n, n)
-        return rest + 1
-
 define either(x : D.Option[Bool], y : D.Option[Bool]) : D.Option[Bool] !{} =
     case (x, y)
         (D.Some(a), D.Some(b)) =>
@@ -85,6 +77,13 @@ define restrict(n : Int, xs : D.List[Int]) : D.List[Int] !{} =
 where
     define listed(z : Int) : Bool !{} =
         D.member[Int](D.eq_int, z, xs)
+
+# The points of xs that ys also lists, in the order of xs.
+define shared(xs : D.List[Int], ys : D.List[Int]) : D.List[Int] !{} =
+    D.filter[Int](listed, xs)
+where
+    define listed(z : Int) : Bool !{} =
+        D.member[Int](D.eq_int, z, ys)
 
 #! The points that a denotes in m, in ascending order, if a has a value.
 export define denotation(m : Groupoid, a : Formula) : D.Option[D.List[Int]] !{} =
@@ -107,13 +106,21 @@ where
         case (md, x, y)
             (Plain, D.Some(xs), D.Some(ys)) =>
                 divided(m, d, xs, ys)
-            _ =>
+            (Plain, D.Some(_), D.None) =>
+                return D.None
+            (Plain, D.None, _) =>
+                return D.None
+            (Named(_), _, _) =>
                 return D.None
     define product(md : Mode, x : Points, y : Points) : Points !{} =
         case (md, x, y)
             (Plain, D.Some(xs), D.Some(ys)) =>
                 multiplied(m, xs, ys)
-            _ =>
+            (Plain, D.Some(_), D.None) =>
+                return D.None
+            (Plain, D.None, _) =>
+                return D.None
+            (Named(_), _, _) =>
                 return D.None
     define modal(md : Mode, x : Points) : Points !{} =
         return D.None
@@ -121,18 +128,13 @@ where
         return D.None
     define meet(x : Points, y : Points) : Points !{} =
         case (x, y)
-            (D.Some(xs), D.Some(_)) =>
-                let common <- D.filter[Int](also, xs)
+            (D.Some(xs), D.Some(ys)) =>
+                let common <- shared(xs, ys)
                 return D.Some(common)
-            _ =>
+            (D.Some(_), D.None) =>
                 return D.None
-    where
-        define also(z : Int) : Bool !{} =
-            case y
-                D.Some(ys) =>
-                    D.member[Int](D.eq_int, z, ys)
-                D.None =>
-                    return false
+            (D.None, _) =>
+                return D.None
     define join(x : Points, y : Points) : Points !{} =
         case (x, y)
             (D.Some(xs), D.Some(ys)) =>
@@ -140,7 +142,9 @@ where
                 let both <- D.append[Int](xs, ys)
                 let here <- restrict(n, both)
                 return D.Some(here)
-            _ =>
+            (D.Some(_), D.None) =>
+                return D.None
+            (D.None, _) =>
                 return D.None
 
 #! Whether the point z is in the denotation of a, if a has one.
@@ -211,7 +215,7 @@ where
         return D.Some(D.Nil)
     define add(i : Int, rest : Points) : Points !{} =
         let Table(n, _, _) = m
-        let p <- quotient(i, n)
+        let p = i / n
         let q = i % n
         let hit <- times(m, p, q)
         let left <- D.member[Int](D.eq_int, p, xs)
@@ -412,7 +416,7 @@ where
         return D.Some(false)
     define split(i : Int, rest : D.Option[Bool]) : D.Option[Bool] !{} =
         let Table(size, _, _) = m
-        let p <- quotient(i, size)
+        let p = i / size
         let q = i % size
         let hit <- times(m, p, q)
         let left <- logic_inside_structure(K, m, l, p)

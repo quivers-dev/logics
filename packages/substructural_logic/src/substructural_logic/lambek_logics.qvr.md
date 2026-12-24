@@ -684,6 +684,24 @@ test "a groupoid refutes weakening" =
 test "a judgment the groupoid does not interpret has no value" =
     expect no_value() == (true, true, true, true)
 
+# A meet or a join with a modal operand, on either side, has no value.
+define partial_additives() : Bool * Bool * Bool * Bool !{} =
+    let m <- flat()
+    let x <- a()
+    let d = Diamond(Named("island"), x)
+    let meet_right <- denotation(m, Meet(x, d))
+    let meet_left <- denotation(m, Meet(d, x))
+    let join_right <- denotation(m, Join(x, d))
+    let join_left <- denotation(m, Join(d, x))
+    let one <- no_points(meet_right)
+    let two <- no_points(meet_left)
+    let three <- no_points(join_right)
+    let four <- no_points(join_left)
+    return (one, two, three, four)
+
+test "an additive with an operand that has no value has no value" =
+    expect partial_additives() == (true, true, true, true)
+
 define negative_size() : Bool * Bool * Bool * Bool !{} =
     let x <- a()
     let m = Table(-1, D.Nil, D.Cons(("a", D.Cons(0, D.Nil)), D.Nil))

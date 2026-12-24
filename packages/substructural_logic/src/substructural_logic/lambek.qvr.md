@@ -468,38 +468,37 @@ define replay(module K : Deduction[W = std.semiring.Boolean] extends Calculi.Cor
         _ =>
             return Otherwise
 
-# A certificate written by hand for a/b ∘ b ⊢ a, checked in K: the elimination of the division at
+# A certificate written by hand for a/b ∘ b ⊢ a, checked in NL: the elimination of the division at
 # the fork, from the axioms at its two hypotheses and the demand for the fork. Then the same
 # certificate for the goal b, the certificate with the axiom for b where the axiom for a/b
 # belongs, and the demand read from a fact the query does not have.
-define by_hand(module K : Deduction[W = std.semiring.Boolean] extends Calculi.Core) : Replay * Replay * Replay * Replay !{} =
+define by_hand() : Replay * Replay * Replay * Replay !{} =
     let x <- a()
     let y <- b()
     let f = Slash(Rightward, Plain, x, y)
-    let left = K.hyp(f)
-    let right = K.hyp(y)
-    let g = K.node(Plain, left, right)
-    let facts = K.weighted_cons(K.need(g, x), true, K.weighted_nil)
-    let asked = K.Certificate.rule.demand(K.sub(g), g, x, K.Certificate.fact(K.need(g, x), 0))
-    let functor = K.Certificate.rule.axiom(K.done(left, f), f, K.Certificate.rule.left_part(K.sub(left), Plain, left, right, asked))
-    let argument = K.Certificate.rule.axiom(K.done(right, y), y, K.Certificate.rule.right_part(K.sub(right), Plain, left, right, asked))
-    let proof = K.Certificate.rule.over_elim(K.done(g, x), left, Plain, x, y, right, functor, argument, asked)
-    let swapped = K.Certificate.rule.over_elim(K.done(g, x), left, Plain, x, y, right, argument, argument, asked)
-    let unread = K.Certificate.rule.demand(K.sub(g), g, x, K.Certificate.fact(K.need(g, x), 1))
-    let good <- K.Certificate.check(facts, K.done(g, x), proof)
-    let other_goal <- K.Certificate.check(facts, K.done(g, y), proof)
-    let fabricated <- K.Certificate.check(facts, K.done(g, x), swapped)
-    let missing <- K.Certificate.check(facts, K.sub(g), unread)
-    let one <- replay(K, good)
-    let two <- replay(K, other_goal)
-    let three <- replay(K, fabricated)
-    let four <- replay(K, missing)
+    let left = Calculi.NL.hyp(f)
+    let right = Calculi.NL.hyp(y)
+    let g = Calculi.NL.node(Plain, left, right)
+    let facts = Calculi.NL.weighted_cons(Calculi.NL.need(g, x), true, Calculi.NL.weighted_nil)
+    let asked = Calculi.NL.Certificate.rule.demand(Calculi.NL.sub(g), g, x, Calculi.NL.Certificate.fact(Calculi.NL.need(g, x), 0))
+    let functor = Calculi.NL.Certificate.rule.axiom(Calculi.NL.done(left, f), f, Calculi.NL.Certificate.rule.left_part(Calculi.NL.sub(left), Plain, left, right, asked))
+    let argument = Calculi.NL.Certificate.rule.axiom(Calculi.NL.done(right, y), y, Calculi.NL.Certificate.rule.right_part(Calculi.NL.sub(right), Plain, left, right, asked))
+    let proof = Calculi.NL.Certificate.rule.over_elim(Calculi.NL.done(g, x), left, Plain, x, y, right, functor, argument, asked)
+    let swapped = Calculi.NL.Certificate.rule.over_elim(Calculi.NL.done(g, x), left, Plain, x, y, right, argument, argument, asked)
+    let unread = Calculi.NL.Certificate.rule.demand(Calculi.NL.sub(g), g, x, Calculi.NL.Certificate.fact(Calculi.NL.need(g, x), 1))
+    let good <- Calculi.NL.Certificate.check(facts, Calculi.NL.done(g, x), proof)
+    let other_goal <- Calculi.NL.Certificate.check(facts, Calculi.NL.done(g, y), proof)
+    let fabricated <- Calculi.NL.Certificate.check(facts, Calculi.NL.done(g, x), swapped)
+    let missing <- Calculi.NL.Certificate.check(facts, Calculi.NL.sub(g), unread)
+    let one <- replay(Calculi.NL, good)
+    let two <- replay(Calculi.NL, other_goal)
+    let three <- replay(Calculi.NL, fabricated)
+    let four <- replay(Calculi.NL, missing)
     return (one, two, three, four)
 
 # The same certificates in L. A deduction read through a view with structural equations records
 # a conversion for the conclusion and for each premise of every rule, so a certificate of L has
-# fields that one written against Core lacks, and the generic definition above does not apply
-# to it. Here every conversion is empty.
+# fields that a certificate of NL lacks. Here every conversion is empty.
 define by_hand_associative() : Replay * Replay * Replay * Replay !{} =
     let x <- a()
     let y <- b()
@@ -528,7 +527,7 @@ define by_hand_associative() : Replay * Replay * Replay * Replay !{} =
     return (one, two, three, four)
 
 test "a changed goal or a fabricated subproof fails the check" =
-    expect by_hand(Calculi.NL) == (Accepted, AtRoot, AtRoot, AtFirst)
+    expect by_hand() == (Accepted, AtRoot, AtRoot, AtFirst)
     expect by_hand_associative() == (Accepted, AtRoot, AtRoot, AtFirst)
 ```
 

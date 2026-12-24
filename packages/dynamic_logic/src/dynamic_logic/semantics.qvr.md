@@ -881,6 +881,22 @@ where
 test "the relation stops at an unassigned argument or an unlisted predicate" =
     expect run_problems() == (true, true, true, true, true, true)
 
+# An implication binds nothing for what follows it: in (∃x.Px → Px) ∧ Px the last Px reads x
+# unbound, and the implication alone leaves the bound variables as they were.
+define implication_scope() : D.List[String] * D.List[String] !{} =
+    let p <- px()
+    let test = Implies(Exists("x", p), p)
+    let read <- reads(And(test, p), D.Nil)
+    let bound <- binding(test, D.Nil)
+    return (read, bound)
+
+define implication_scope_expected() : D.List[String] * D.List[String] !{} =
+    let empty : D.List[String] = D.Nil
+    return (D.Cons("x", D.Nil), empty)
+
+test "an implication binds no variable for the formulas after it" =
+    expect implication_scope() == implication_scope_expected()
+
 test "an input must assign the variables a formula reads before binding them" =
     expect negated_unassigned()
     expect bound_then_read() == 1

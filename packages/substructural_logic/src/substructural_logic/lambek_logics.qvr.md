@@ -280,7 +280,8 @@ define logic_combine(module K : Deduction[W = std.semiring.Boolean] extends Calc
             return K.node(m, x, y)
 
 # Each subtree of an antecedent with the path to it, root first, then the subtrees of the left
-# side and of the right side. Every item that is not a fork or a bracket is a leaf.
+# side and of the right side. A hypothesis and the empty structure are leaves, and an item that
+# is not an antecedent has no subtrees.
 define logic_positions(module K : Deduction[W = std.semiring.Boolean] extends Calculi.Core, x : K.Item, here : D.List[Int]) : D.List[D.List[Int] * K.Item] !{} =
     case x
         K.node(_, l, r) =>
@@ -294,19 +295,28 @@ define logic_positions(module K : Deduction[W = std.semiring.Boolean] extends Ca
             let to_inner <- D.append[Int](here, D.Cons(1, D.Nil))
             let found <- logic_positions(K, inner, to_inner)
             return D.Cons((here, x), found)
-        _ =>
+        K.hyp(_) =>
             return D.Cons((here, x), D.Nil)
+        K.empty =>
+            return D.Cons((here, x), D.Nil)
+        _ =>
+            return D.Nil
 
 # The weakenings of an antecedent by a hypothesis a, in the order of logic_positions: at each
 # subtree, a on its left and then on its right, each fork on the way rebuilt by logic_combine.
+# An item that is not an antecedent has no weakenings.
 define logic_weakenings(module K : Deduction[W = std.semiring.Boolean] extends Calculi.Core, g : K.Item, a : Formula) : D.List[K.Item] !{} =
     case g
         K.node(m, l, r) =>
             weaken_fork(K, m, l, r, a)
         K.bracket(m, inner) =>
             weaken_bracket(K, m, inner, a)
-        _ =>
+        K.hyp(_) =>
             weaken_here(K, g, a)
+        K.empty =>
+            weaken_here(K, g, a)
+        _ =>
+            return D.Nil
 
 define weaken_here(module K : Deduction[W = std.semiring.Boolean] extends Calculi.Core, g : K.Item, a : Formula) : D.List[K.Item] !{} =
     return D.Cons(K.node(Plain, K.hyp(a), g), D.Cons(K.node(Plain, g, K.hyp(a)), D.Nil))
@@ -795,6 +805,25 @@ where
 
 test "positions, weakenings and cuts visit every subtree, root first" =
     expect traversals() == (true, true, true, true)
+
+# An item that is not an antecedent has no subtree, weakening or cut, and the empty structure is
+# one leaf.
+define not_antecedents() : Bool * Bool * Bool * Bool !{} =
+    let x <- a()
+    let hx = Calculi.NL.hyp(x)
+    let asked = Calculi.NL.need(hx, x)
+    let found <- NL.positions(asked, D.Nil)
+    let ws <- NL.weakenings(asked, x)
+    let cs <- NL.cuts(asked, x, hx)
+    let leaf <- NL.positions(Calculi.NL.empty, D.Nil)
+    let none <- D.length[D.List[Int] * Calculi.NL.Item](found)
+    let two <- same_items(ws, D.Nil)
+    let three <- same_items(cs, D.Nil)
+    let four <- D.length[D.List[Int] * Calculi.NL.Item](leaf)
+    return (none == 0, two, three, four == 1)
+
+test "an item that is not an antecedent has no subtrees" =
+    expect not_antecedents() == (true, true, true, true)
 
 test "no verdict both holds and is refuted" =
     expect verdicts_exclusive()

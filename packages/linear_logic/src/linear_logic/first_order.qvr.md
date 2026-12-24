@@ -56,7 +56,7 @@ import linear_logic as M
 open M
 
 #! A natural deduction, one constructor per rule.
-export family Proof : Type
+export family Proof : Type deriving (Fold)
     constructor Hyp : Int -> Proof
     constructor Abstract : Logic.Formula * Proof -> Proof
     constructor Apply : Proof * Proof -> Proof
@@ -67,7 +67,7 @@ export family Proof : Type
     constructor Pack : Logic.Formula * Logic.Term * Proof -> Proof
     constructor Open : Proof * Proof -> Proof
 
-family Context : Type
+family Context : Type deriving (Fold)
     constructor Empty : Context
     constructor Given : Logic.Formula * Int * Context -> Context
     constructor Spent : Context -> Context
@@ -76,65 +76,112 @@ family Result : Type
     constructor Invalid : Result
     constructor Derived : Logic.Formula * Context -> Result
 
+# A context as itself and as the use of its hypothesis at each index, so that a use can put the
+# rest of the context back unchanged.
+family Consumption : Type = Context * (Int -> Result !{})
+
+# The use of hypothesis i under `depth` parameters: the derived fold of the context.
 define consume(i : Int, env : Context, depth : Int) : Result !{} =
-    case env
-        Given(a, d, rest) =>
-            if i == 0 then
+    let (_, use) <- Context.fold[Consumption](empty, given, spent, env)
+    use(i)
+where
+    define empty() : Consumption !{} =
+        return (Empty, at)
+    where
+        define at(j : Int) : Result !{} =
+            return Invalid
+    define given(a : Logic.Formula, d : Int, rest : Consumption) : Consumption !{} =
+        let (tail, _) = rest
+        return (Given(a, d, tail), at)
+    where
+        define at(j : Int) : Result !{} =
+            let (others, use) = rest
+            if j == 0 then
                 let shifted <- Logic.Formula.shift(a, 0, depth - d)
-                return Derived(shifted, Spent(rest))
+                return Derived(shifted, Spent(others))
             else
-                let found <- consume(i - 1, rest, depth)
+                let found <- use(j - 1)
                 case found
-                    Derived(b, tail) =>
-                        return Derived(b, Given(a, d, tail))
+                    Derived(b, after) =>
+                        return Derived(b, Given(a, d, after))
                     Invalid =>
                         return Invalid
-        Spent(rest) =>
-            if i > 0 then
-                let found <- consume(i - 1, rest, depth)
+    define spent(rest : Consumption) : Consumption !{} =
+        let (tail, _) = rest
+        return (Spent(tail), at)
+    where
+        define at(j : Int) : Result !{} =
+            let (_, use) = rest
+            if j > 0 then
+                let found <- use(j - 1)
                 case found
-                    Derived(b, tail) =>
-                        return Derived(b, Spent(tail))
+                    Derived(b, after) =>
+                        return Derived(b, Spent(after))
                     Invalid =>
                         return Invalid
             else
                 return Invalid
-        Empty =>
-            return Invalid
 
-define multiplicative(p : Proof, env : Context, depth : Int) : Result !{} =
-    case p
-        Hyp(i) =>
+# A proof as its conclusion from a context under a number of parameters.
+family Derivation : Type = Context * Int -> Result !{}
+
+# The conclusion of a proof from a context under `depth` parameters, with the hypotheses it leaves
+# unused: the derived fold of the proof.
+define derive(p : Proof, initial : Context, under : Int) : Result !{} =
+    let run <- Proof.fold[Derivation](hypothesis, abstraction, application, pairing, unpacking, generalization, specialization, packing, opening, p)
+    run(initial, under)
+where
+    define hypothesis(i : Int) : Derivation !{} =
+        return at
+    where
+        define at(env : Context, depth : Int) : Result !{} =
             consume(i, env, depth)
-        Abstract(a, child) =>
+    define abstraction(a : Logic.Formula, child : Derivation) : Derivation !{} =
+        return at
+    where
+        define at(env : Context, depth : Int) : Result !{} =
             let ok <- scoped(a, depth)
-            let body <- derive(child, Given(a, depth, env), depth)
+            let body <- child(Given(a, depth, env), depth)
             case body
                 Derived(b, Spent(rest)) =>
                     if ok then
                         return Derived(Implies(a, b), rest)
                     else
                         return Invalid
-                _ =>
+                Derived(_, Given(_, _, _)) =>
                     return Invalid
-        Unpack(pair, body) =>
-            let first <- derive(pair, env, depth)
+                Derived(_, Empty) =>
+                    return Invalid
+                Invalid =>
+                    return Invalid
+    define unpacking(both : Derivation, body : Derivation) : Derivation !{} =
+        return at
+    where
+        define at(env : Context, depth : Int) : Result !{} =
+            let first <- both(env, depth)
             case first
                 Derived(Tensor(a, b), rest) =>
                     let scope = Given(a, depth, Given(b, depth, rest))
-                    let result <- derive(body, scope, depth)
+                    let result <- body(scope, depth)
                     case result
                         Derived(c, Spent(Spent(tail))) =>
                             return Derived(c, tail)
-                        _ =>
+                        Derived(_, _) =>
                             return Invalid
-                _ =>
+                        Invalid =>
+                            return Invalid
+                Derived(_, _) =>
                     return Invalid
-        Apply(f, x) =>
-            let left <- derive(f, env, depth)
+                Invalid =>
+                    return Invalid
+    define application(f : Derivation, x : Derivation) : Derivation !{} =
+        return at
+    where
+        define at(env : Context, depth : Int) : Result !{} =
+            let left <- f(env, depth)
             case left
                 Derived(Implies(arg, goal), rest) =>
-                    let right <- derive(x, rest, depth)
+                    let right <- x(rest, depth)
                     case right
                         Derived(b, tail) =>
                             let ok <- Logic.Formula.eq(arg, b)
@@ -144,13 +191,18 @@ define multiplicative(p : Proof, env : Context, depth : Int) : Result !{} =
                                 return Invalid
                         Invalid =>
                             return Invalid
-                _ =>
+                Derived(_, _) =>
                     return Invalid
-        Pair(x, y) =>
-            let left <- derive(x, env, depth)
+                Invalid =>
+                    return Invalid
+    define pairing(x : Derivation, y : Derivation) : Derivation !{} =
+        return at
+    where
+        define at(env : Context, depth : Int) : Result !{} =
+            let left <- x(env, depth)
             case left
                 Derived(a, rest) =>
-                    let right <- derive(y, rest, depth)
+                    let right <- y(rest, depth)
                     case right
                         Derived(b, tail) =>
                             return Derived(Tensor(a, b), tail)
@@ -158,21 +210,22 @@ define multiplicative(p : Proof, env : Context, depth : Int) : Result !{} =
                             return Invalid
                 Invalid =>
                     return Invalid
-        _ =>
-            return Invalid
-
-define derive(p : Proof, env : Context, depth : Int) : Result !{} =
-    case p
-        Generalize(child) =>
-            let proof <- derive(child, env, depth + 1)
+    define generalization(child : Derivation) : Derivation !{} =
+        return at
+    where
+        define at(env : Context, depth : Int) : Result !{} =
+            let proof <- child(env, depth + 1)
             case proof
                 Derived(a, rest) =>
                     return Derived(All(a), rest)
                 Invalid =>
                     return Invalid
-        Specialize(child, t) =>
+    define specialization(child : Derivation, t : Logic.Term) : Derivation !{} =
+        return at
+    where
+        define at(env : Context, depth : Int) : Result !{} =
             let ok <- term_ok(t, depth)
-            let proof <- derive(child, env, depth)
+            let proof <- child(env, depth)
             case proof
                 Derived(All(body), rest) =>
                     if ok then
@@ -180,12 +233,17 @@ define derive(p : Proof, env : Context, depth : Int) : Result !{} =
                         return Derived(b, rest)
                     else
                         return Invalid
-                _ =>
+                Derived(_, _) =>
                     return Invalid
-        Pack(body, t, child) =>
+                Invalid =>
+                    return Invalid
+    define packing(body : Logic.Formula, t : Logic.Term, child : Derivation) : Derivation !{} =
+        return at
+    where
+        define at(env : Context, depth : Int) : Result !{} =
             let valid <- scoped(body, depth + 1)
             let ok <- term_ok(t, depth)
-            let proof <- derive(child, env, depth)
+            let proof <- child(env, depth)
             case proof
                 Derived(a, rest) =>
                     let b <- Logic.Formula.instantiate.Term(body, t)
@@ -196,11 +254,14 @@ define derive(p : Proof, env : Context, depth : Int) : Result !{} =
                         return Invalid
                 Invalid =>
                     return Invalid
-        Open(child, body) =>
-            let proof <- derive(child, env, depth)
+    define opening(child : Derivation, body : Derivation) : Derivation !{} =
+        return at
+    where
+        define at(env : Context, depth : Int) : Result !{} =
+            let proof <- child(env, depth)
             case proof
                 Derived(Exists(a), rest) =>
-                    let continuation <- derive(body, Given(a, depth + 1, rest), depth + 1)
+                    let continuation <- body(Given(a, depth + 1, rest), depth + 1)
                     case continuation
                         Derived(c, Spent(tail)) =>
                             let escaped <- Logic.Formula.occurs(c, 0)
@@ -209,12 +270,14 @@ define derive(p : Proof, env : Context, depth : Int) : Result !{} =
                             else
                                 let b <- Logic.Formula.shift(c, 1, -1)
                                 return Derived(b, tail)
-                        _ =>
+                        Derived(_, _) =>
                             return Invalid
-                _ =>
+                        Invalid =>
+                            return Invalid
+                Derived(_, _) =>
                     return Invalid
-        _ =>
-            multiplicative(p, env, depth)
+                Invalid =>
+                    return Invalid
 
 define context(xs : D.List[Logic.Formula], depth : Int) : D.Option[Context] !{} =
     case xs
@@ -232,14 +295,16 @@ define context(xs : D.List[Logic.Formula], depth : Int) : D.Option[Context] !{} 
                 D.None =>
                     return D.None
 
+# Whether every hypothesis of a context is spent: the derived fold of the context.
 define exhausted(env : Context) : Bool !{} =
-    case env
-        Empty =>
-            return true
-        Spent(tail) =>
-            exhausted(tail)
-        Given(_, _, _) =>
-            return false
+    Context.fold[Bool](empty, given, spent, env)
+where
+    define empty() : Bool !{} =
+        return true
+    define given(a : Logic.Formula, d : Int, rest : Bool) : Bool !{} =
+        return false
+    define spent(rest : Bool) : Bool !{} =
+        return rest
 
 #! The conclusion of a proof that uses every hypothesis in the list exactly
 #! once, with hypothesis 0 first, under a number of parameters.
@@ -311,7 +376,7 @@ export family Instance : Type
     constructor Eigen : Int -> Instance
 
 #! A formula during search.
-export family Goal : Type
+export family Goal : Type deriving (Fold)
     constructor Atomic : String * D.List[Instance] -> Goal
     constructor Both : Goal * Goal -> Goal
     constructor Lolli : Goal * Goal -> Goal
@@ -371,7 +436,9 @@ define put(x : Instance, depth : Int, t : Instance) : Instance !{} =
         Applied(name, xs) =>
             let ys <- put_all(xs, depth, t)
             return Applied(name, ys)
-        _ =>
+        Meta(_) =>
+            return x
+        Eigen(_) =>
             return x
 
 define put_all(xs : D.List[Instance], depth : Int, t : Instance) : D.List[Instance] !{} =
@@ -383,25 +450,46 @@ define put_all(xs : D.List[Instance], depth : Int, t : Instance) : D.List[Instan
             let more <- put_all(rest, depth, t)
             return D.Cons(y, more)
 
-#! The body of a quantifier with its bound variable instantiated.
+# A goal as its body with the bound variable at a depth put for the closed instance.
+family Opening : Type = Int -> Goal !{}
+
+#! The body of a quantifier with its bound variable instantiated: the derived
+#! fold of the goal, with the depth rising under each quantifier.
 export define open_with(a : Goal, depth : Int, t : Instance) : Goal !{} =
-    case a
-        Atomic(name, xs) =>
-            let ys <- put_all(xs, depth, t)
+    let opening <- Goal.fold[Opening](atomic, both, lolli, every, exist, a)
+    opening(depth)
+where
+    define atomic(name : String, xs : D.List[Instance]) : Opening !{} =
+        return at
+    where
+        define at(d : Int) : Goal !{} =
+            let ys <- put_all(xs, d, t)
             return Atomic(name, ys)
-        Both(l, r) =>
-            let x <- open_with(l, depth, t)
-            let y <- open_with(r, depth, t)
+    define both(l : Opening, r : Opening) : Opening !{} =
+        return at
+    where
+        define at(d : Int) : Goal !{} =
+            let x <- l(d)
+            let y <- r(d)
             return Both(x, y)
-        Lolli(l, r) =>
-            let x <- open_with(l, depth, t)
-            let y <- open_with(r, depth, t)
+    define lolli(l : Opening, r : Opening) : Opening !{} =
+        return at
+    where
+        define at(d : Int) : Goal !{} =
+            let x <- l(d)
+            let y <- r(d)
             return Lolli(x, y)
-        Every(b) =>
-            let x <- open_with(b, depth + 1, t)
+    define every(b : Opening) : Opening !{} =
+        return at
+    where
+        define at(d : Int) : Goal !{} =
+            let x <- b(d + 1)
             return Every(x)
-        Exist(b) =>
-            let x <- open_with(b, depth + 1, t)
+    define exist(b : Opening) : Opening !{} =
+        return at
+    where
+        define at(d : Int) : Goal !{} =
+            let x <- b(d + 1)
             return Exist(x)
 ```
 

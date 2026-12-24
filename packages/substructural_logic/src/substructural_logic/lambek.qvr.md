@@ -691,10 +691,11 @@ define extended_search_checked(outer : Joint, inner : Joint, x : Piece, y : Piec
         RebracketPlain =>
             search_checked(Rebracket, outer, inner, x, y, z)
 
-# The 96 sequents (x ∘k b) ∘m ε ⊢ a, where a structural step may leave the empty structure ε
-# beside a sister, for every piece x, both joints and every extension. The property is stated on
-# this slice and not on every y and z, which gives 1,536 sequents.
-property "search on (x ∘k b) ∘m ε ⊢ a refutes or returns a certificate that the checker accepts" forall (outer : Joint, inner : Joint, x : Piece, e : Extension) =
+# The 96 sequents (x ∘ b) ∘ ε ⊢ a, with y = b and z = ε fixed, where a structural step may leave
+# the empty structure ε beside a sister: every piece x, each of the two forks plain or of mode
+# "k", and every extension. The 1,536 sequents (x ∘ y) ∘ z ⊢ a with every y and z are not checked
+# here.
+property "search refutes or certifies the 96 sequents (x ∘ b) ∘ ε ⊢ a, at every piece x, each fork plain or of mode k, and each of the six extensions" forall (outer : Joint, inner : Joint, x : Piece, e : Extension) =
     expect extended_search_checked(outer, inner, x, PieceB, Nothing, e)
 
 # Each structural law rewrites the structures it states and no others: exchange swaps two

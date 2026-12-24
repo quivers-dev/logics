@@ -825,6 +825,22 @@ define not_antecedents() : Bool * Bool * Bool * Bool !{} =
 test "an item that is not an antecedent has no subtrees" =
     expect not_antecedents() == (true, true, true, true)
 
+# Cutting c for a inside a bracket of a ∘ ⟨a⟩ replaces each a in place, and the one inside keeps
+# its bracket.
+define bracketed_cuts() : Bool !{} =
+    let x <- a()
+    let z <- c()
+    let hx = Calculi.NL.hyp(x)
+    let hz = Calculi.NL.hyp(z)
+    let island = Named("island")
+    let outer = Calculi.NL.node(Plain, hx, Calculi.NL.bracket(island, hx))
+    let cs <- NL.cuts(outer, x, hz)
+    let expected = D.Cons(Calculi.NL.node(Plain, hz, Calculi.NL.bracket(island, hx)), D.Cons(Calculi.NL.node(Plain, hx, Calculi.NL.bracket(island, hz)), D.Nil))
+    same_items(cs, expected)
+
+test "a cut reaches a hypothesis inside a bracket and keeps the bracket" =
+    expect bracketed_cuts()
+
 test "no verdict both holds and is refuted" =
     expect verdicts_exclusive()
 ```

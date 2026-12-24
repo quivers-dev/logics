@@ -50,7 +50,7 @@ Only $\mathbf{NL}$ and $\mathbf{L}$ are exported as logics, by `lambek_logics` o
 
 Run `qvr ci source --member substructural_logic` at the workspace root to stage dependencies and check this package. With a lockfile in this package, `qvr test --no-cache src` runs the literate tests. They check the stated verdicts, certificates, terms, and model values for the sequents and finite models written in the modules, and they support no claim about other sequents.
 
-Run `python -m pytest -q checks` in this package for the host checks. They load every module with the strict loader `quivers.dsl.load`, which checks the equations of each declared model at every assignment of its finite carrier, and they require the loader to refuse three false models: negated conjunction as a model of association, conjunction as the left residual of conjunction, and the model `Two` with its two divisions swapped.
+Run `python -m pytest -q checks` in this package for the host checks. They load every module with the strict loader `quivers.dsl.load`, which checks the equations of each declared model at every assignment of its finite carrier. A load checks the module's whole import graph, so the checks load the modules that no other module imports and check that their graphs hold every module. They also require the loader to refuse four false models: negated conjunction as a model of association, conjunction as the left residual of conjunction, the model `Two` with its two divisions swapped, and negated conjunction declared in a module that is only imported.
 
 ## Versions
 

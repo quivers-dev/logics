@@ -60,6 +60,10 @@ export module Positions(F : SL.Formulas, P : AtomPredicates with family Formula 
         let r <- F.rightward()
         F.same_direction(d, r)
 
+    define is_leftward(d : F.Direction) : Bool !{} =
+        let l <- F.leftward()
+        F.same_direction(d, l)
+
     #! The formula spanning l to r; l and r are terms under the binders met so
     #! far.
     export define place(a : F.Formula, l : M.Logic.Term, r : M.Logic.Term) : D.Result[Unplaced[F.Formula], M.Logic.Formula] !{} =
@@ -93,14 +97,23 @@ export module Positions(F : SL.Formulas, P : AtomPredicates with family Formula 
             SL.Residual(d, m, result, argument) =>
                 let ok <- plain(m)
                 let rightward <- is_rightward(d)
-                if ok then
-                    if rightward then
-                        division(argument, result, j, x, i, x)
-                    else
-                        division(argument, result, x, i, x, j)
+                let leftward <- is_leftward(d)
+                if ok && rightward then
+                    division(argument, result, j, x, i, x)
                 else
-                    return D.Err(Untranslatable(a))
-            _ =>
+                    if ok && leftward then
+                        division(argument, result, x, i, x, j)
+                    else
+                        return D.Err(Untranslatable(a))
+            SL.Unit =>
+                return D.Err(Untranslatable(a))
+            SL.Diamond(_, _) =>
+                return D.Err(Untranslatable(a))
+            SL.Box(_, _) =>
+                return D.Err(Untranslatable(a))
+            SL.Meet(_, _) =>
+                return D.Err(Untranslatable(a))
+            SL.Join(_, _) =>
                 return D.Err(Untranslatable(a))
     where
         define division(argument : F.Formula, result : F.Formula, start : M.Logic.Term, stop : M.Logic.Term, out_l : M.Logic.Term, out_r : M.Logic.Term) : D.Result[Unplaced[F.Formula], M.Logic.Formula] !{} =
@@ -301,6 +314,71 @@ define unpredicated() : Bool * Bool * Bool !{} =
 test "Lambek connectives constrain the shared endpoints" =
     expect endpoints() == (true, true, true, true)
     expect unpredicated() == (true, true, true)
+
+# A language of formulas with a third direction: its view gives every leftward slash the
+# direction 2, which is neither of the two directions the language names, and the translation
+# refuses such a slash rather than reading it as either.
+family SkewedDirection : Type = Int
+
+module Skewed : SL.Formulas
+    export family Formula : Type = LambekAtom
+    export family Mode : Type = K.Mode
+    export family Direction : Type = SkewedDirection
+    export define same_formula(a : K.Formula, b : K.Formula) : Bool !{} =
+        K.LambekFormulas.same_formula(a, b)
+    export define same_mode(a : K.Mode, b : K.Mode) : Bool !{} =
+        K.LambekFormulas.same_mode(a, b)
+    export define same_direction(a : Int, b : Int) : Bool !{} =
+        return a == b
+    export define plain() : K.Mode !{} =
+        K.LambekFormulas.plain()
+    export define leftward() : Int !{} =
+        return 0
+    export define rightward() : Int !{} =
+        return 1
+    export define canonical(a : K.Formula) : D.Option[K.Formula] !{} =
+        return D.Some(a)
+    export define view(a : K.Formula) : SL.Shape[K.Formula, K.Mode, Int] !{} =
+        let shape <- K.LambekFormulas.view(a)
+        case shape
+            SL.Residual(d, m, x, y) =>
+                let rightward <- K.LambekFormulas.same_direction(d, K.Rightward)
+                if rightward then
+                    return SL.Residual(1, m, x, y)
+                else
+                    return SL.Residual(2, m, x, y)
+            SL.Atomic =>
+                return SL.Atomic
+            SL.Unit =>
+                return SL.Unit
+            SL.Product(m, x, y) =>
+                return SL.Product(m, x, y)
+            SL.Diamond(m, x) =>
+                return SL.Diamond(m, x)
+            SL.Box(m, x) =>
+                return SL.Box(m, x)
+            SL.Meet(x, y) =>
+                return SL.Meet(x, y)
+            SL.Join(x, y) =>
+                return SL.Join(x, y)
+
+module SkewedPositions = Positions(Skewed, LambekPredicates)
+
+define skewed() : Bool * Bool !{} =
+    let four <- M.constant("4")
+    let five <- M.constant("5")
+    let np = K.Atom("np")
+    let n = K.Atom("n")
+    let left <- SkewedPositions.place(K.Slash(K.Leftward, K.Plain, np, n), four, five)
+    let right <- SkewedPositions.place(K.Slash(K.Rightward, K.Plain, np, n), four, five)
+    let n5x <- M.span("n", five, M.Logic.Term.var(0))
+    let np4x <- M.span("np", four, M.Logic.Term.var(0))
+    let refused <- untranslatable(left)
+    let placed <- is_formula(right, M.All(M.Implies(n5x, np4x)))
+    return (refused, placed)
+
+test "a direction that is neither leftward nor rightward is refused" =
+    expect skewed() == (true, true)
 ```
 
 In the translation of a transitive verb $(np \backslash s)/np$ spanning 1 to 2, the end of the object is bound at the outer binder and the start of the subject at the inner one:

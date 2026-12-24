@@ -140,19 +140,49 @@ where
     define empty() : D.List[Lambda.Type] !{} =
         return D.Nil
 
-# Recursion on two shapes at once, which a fold of one does not give.
+# A shape as the test that another shape is built the same way.
+family Match : Type = Shape -> Bool !{}
+
+# Whether two shapes are equal: the derived fold of s into a test on u.
 define same_shape(s : Shape, u : Shape) : Bool !{} =
-    case (s, u)
-        (Hyp(a), Hyp(b)) =>
-            Lambda.Type.eq(a, b)
-        (Nothing, Nothing) =>
-            return true
-        (Join(a, b), Join(c, d)) =>
-            let one <- same_shape(a, c)
-            let two <- same_shape(b, d)
-            return one && two
-        _ =>
-            return false
+    let matches <- Shape.fold[Match](hypothesis, nothing, join, s)
+    matches(u)
+where
+    define hypothesis(a : Lambda.Type) : Match !{} =
+        return here
+    where
+        define here(v : Shape) : Bool !{} =
+            case v
+                Hyp(b) =>
+                    Lambda.Type.eq(a, b)
+                Nothing =>
+                    return false
+                Join(_, _) =>
+                    return false
+    define nothing() : Match !{} =
+        return here
+    where
+        define here(v : Shape) : Bool !{} =
+            case v
+                Nothing =>
+                    return true
+                Hyp(_) =>
+                    return false
+                Join(_, _) =>
+                    return false
+    define join(x : Match, y : Match) : Match !{} =
+        return here
+    where
+        define here(v : Shape) : Bool !{} =
+            case v
+                Join(l, r) =>
+                    let one <- x(l)
+                    let two <- y(r)
+                    return one && two
+                Hyp(_) =>
+                    return false
+                Nothing =>
+                    return false
 
 # The shape of a context, as a fold of its item: questions and answers have none.
 define shape_of(item : G4ip.Item) : D.Option[Shape] !{} =
@@ -659,6 +689,17 @@ test "every left rule and law gives a term of its sequent" =
 # Association in either direction at a node both of whose children are joins, and inside a
 # subtree; a law that does not fit the shape at the path, an unknown direction, and a context
 # with no hypothesis of a wanted type have no result.
+test "shapes are equal exactly when they are built the same way" =
+    let a = Hyp(Base("a"))
+    let b = Hyp(Base("b"))
+    expect same_shape(Join(a, Nothing), Join(a, Nothing))
+    expect not same_shape(Join(a, b), Join(a, a))
+    expect not same_shape(Join(b, a), Join(a, a))
+    expect not same_shape(Nothing, a)
+    expect not same_shape(a, Nothing)
+    expect not same_shape(a, b)
+    expect not same_shape(Join(a, b), a)
+
 test "association, step directions and reordering give exact results or none" =
     let a = Hyp(Base("a"))
     let b = Hyp(Base("b"))

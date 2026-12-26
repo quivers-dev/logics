@@ -1,7 +1,7 @@
 [package]
 name = "lambda_calculus"
 version = "0.1.0"
-quivers = ">=0.97"
+quivers = ">=0.98"
 modules = ["lambda_calculus", "lambda_calculus.syntax", "lambda_calculus.checking", "lambda_calculus.unification", "lambda_calculus.generalization", "lambda_calculus.reduction", "lambda_calculus.typing", "lambda_calculus.inhabitation", "lambda_calculus.models"]
 description = "Checks Church terms, infers principal types for Curry terms, normalizes, and searches for proofs, reading types as intuitionistic formulas."
 source = "src"

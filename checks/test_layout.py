@@ -121,8 +121,8 @@ def test_workspace_install_fence_admits_every_member() -> None:
 def mentioned_floors(readme: Path) -> list[str]:
     """List the Quivers versions that the text of a README names.
 
-    A version is named in a sentence (``Quivers >=0.97``, ``Quivers 0.97 or later``,
-    ``Quivers 0.97.0``) or by an install command anywhere in the file, in or out of a fence.
+    A version is named in a sentence (``Quivers >=0.98``, ``Quivers 0.98 or later``,
+    ``Quivers 0.98.0``) or by an install command anywhere in the file, in or out of a fence.
 
     Parameters
     ----------

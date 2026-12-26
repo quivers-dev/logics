@@ -10,10 +10,10 @@ Two-valued consequence appears in the package only as an instance of the same fu
 
 ## Getting started
 
-Use Quivers >=0.97 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `many_valued_logic` dependency of the project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains the project's `qvr.toml`, which requires that the package be available from the registry.
+Use Quivers >=0.98 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `many_valued_logic` dependency of the project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains the project's `qvr.toml`, which requires that the package be available from the registry.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.97'
+python -m pip install 'quivers[layers]>=0.98'
 qvr add many_valued_logic
 ```
 
@@ -49,7 +49,7 @@ The host checks also require the loader to refuse two algebras. The first is the
 
 ## Versions
 
-The manifest identifies version 0.1.0, which requires Quivers >=0.97. See the [changelog](CHANGELOG.md) for changes and migration notes.
+The manifest identifies version 0.1.0, which requires Quivers >=0.98. See the [changelog](CHANGELOG.md) for changes and migration notes.
 
 ## License
 

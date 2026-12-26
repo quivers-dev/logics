@@ -76,4 +76,4 @@ model Two of BooleanConnectives
 model DisjunctiveTwo = reduct Two along disjunction
 ```
 
-[`classical_logic.propositional`](propositional.qvr.md) and [`classical_logic.first_order`](first_order.qvr.md) both evaluate their connectives by calling the operations above, so the equations checked for `Two` hold of the connectives of both languages. The host check `checks/test_connectives.py` confirms that the loader checks the model and constructs the view and both models. The command-line runner does not check a model against its theory, and so `qvr test` alone does not establish the equations.
+[`classical_logic.propositional`](propositional.qvr.md) and [`classical_logic.first_order`](first_order.qvr.md) both evaluate their connectives by calling the operations above, so the equations checked for `Two` hold of the connectives of both languages. The host check `checks/test_connectives.py` confirms that the loader checks the model and constructs the view and both models. If an equation fails, `qvr test` reports the law and an assignment on which it fails.

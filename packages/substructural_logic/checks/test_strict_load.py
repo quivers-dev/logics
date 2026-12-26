@@ -1,8 +1,7 @@
 """Load the package strictly, and check that false models are refused.
 
-The strict loader checks every equation of a theory at every assignment of a
-finite carrier when a model of the theory is declared; the command-line runner
-does not. The loader interprets a module's whole import graph as one program
+The strict loader and the test runner check each equation at every assignment
+of a finite carrier. The loader interprets a module's import graph as one program
 and checks every module in it, so the package is loaded through the modules
 that no other module of the package imports, and a test checks that their
 import graphs hold every module of the package.
@@ -18,6 +17,7 @@ from pathlib import Path
 
 import pytest
 from quivers.dsl import load
+from quivers.testing.runner import run_paths
 from quivers.dsl.modules import load_file_graph
 
 _PACKAGE = Path(__file__).resolve().parents[1]
@@ -147,6 +147,17 @@ def test_unimported_modules_reach_every_module() -> None:
         assert not imported & frozenset(_UNIMPORTED), path.name
 
 
+def _refusals(path: Path) -> tuple[str, str]:
+    """Look for the same counterexample under the loader and ``qvr test``."""
+    roots = (*_ROOTS, str(path.parent))
+    with pytest.raises(Exception) as refusal:
+        load(str(path), roots=roots)
+    report = run_paths([path], roots=tuple(map(Path, roots)))
+    (module,) = report.modules
+    assert module.error
+    return str(refusal.value), module.error
+
+
 @pytest.mark.parametrize("path", _UNIMPORTED, ids=lambda p: p.name)
 def test_import_graph_loads_strictly(path: Path) -> None:
     """Load an unimported module of the package, and with it its import graph.
@@ -170,11 +181,9 @@ def test_imported_false_model_is_refused(tmp_path: Path) -> None:
     (tmp_path / "planted.qvr").write_text(_PLANTED, encoding="utf-8")
     importer = tmp_path / "importer.qvr"
     importer.write_text(_IMPORTER, encoding="utf-8")
-    with pytest.raises(Exception) as refusal:
-        load(str(importer), roots=(*_ROOTS, str(tmp_path)))
-    message = str(refusal.value)
-    assert "model 'planted:Planted' of 'substructural_logic.algebra:L'" in message
-    assert "violates the law 'associate' at x = true, y = false, z = false" in message
+    for message in _refusals(importer):
+        assert "model 'planted:Planted' of 'substructural_logic.algebra:L'" in message
+        assert "violates the law 'associate' at x = true, y = false, z = false" in message
 
 
 def test_negated_conjunction_is_not_associative(tmp_path: Path) -> None:
@@ -187,11 +196,9 @@ def test_negated_conjunction_is_not_associative(tmp_path: Path) -> None:
     """
     claimed = tmp_path / "nand_l.qvr"
     claimed.write_text(_NAND, encoding="utf-8")
-    with pytest.raises(Exception) as refusal:
-        load(str(claimed), roots=(*_ROOTS, str(tmp_path)))
-    message = str(refusal.value)
-    assert "substructural_logic.algebra:L" in message
-    assert "violates the law 'associate' at x = true, y = false, z = false" in message
+    for message in _refusals(claimed):
+        assert "substructural_logic.algebra:L" in message
+        assert "violates the law 'associate' at x = true, y = false, z = false" in message
 
 
 def test_meet_is_not_a_left_residual(tmp_path: Path) -> None:
@@ -204,11 +211,9 @@ def test_meet_is_not_a_left_residual(tmp_path: Path) -> None:
     """
     claimed = tmp_path / "meet_under.qvr"
     claimed.write_text(_MEET_UNDER, encoding="utf-8")
-    with pytest.raises(Exception) as refusal:
-        load(str(claimed), roots=(*_ROOTS, str(tmp_path)))
-    message = str(refusal.value)
-    assert "substructural_logic.algebra:Residuated" in message
-    assert "violates the law 'under_unit' at x = false, y = true" in message
+    for message in _refusals(claimed):
+        assert "substructural_logic.algebra:Residuated" in message
+        assert "violates the law 'under_unit' at x = false, y = true" in message
 
 
 def test_swapped_divisions_are_not_residuals(tmp_path: Path) -> None:
@@ -221,8 +226,6 @@ def test_swapped_divisions_are_not_residuals(tmp_path: Path) -> None:
     """
     claimed = tmp_path / "swapped.qvr"
     claimed.write_text(_SWAPPED, encoding="utf-8")
-    with pytest.raises(Exception) as refusal:
-        load(str(claimed), roots=(*_ROOTS, str(tmp_path)))
-    message = str(refusal.value)
-    assert "substructural_logic.algebra:Residuated" in message
-    assert "violates the law 'over_counit' at y = true, z = false" in message
+    for message in _refusals(claimed):
+        assert "substructural_logic.algebra:Residuated" in message
+        assert "violates the law 'over_counit' at y = true, z = false" in message

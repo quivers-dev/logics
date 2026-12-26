@@ -1,13 +1,14 @@
 """Load the package strictly, and check that a false algebra is refused.
 
-The strict loader checks generic functor bodies and the laws of a signature
-at every assignment of a finite family; the command-line runner does not.
+The strict loader and the test runner check signature laws at each
+assignment of a finite family. Exercise both on false algebras.
 """
 
 from pathlib import Path
 
 import pytest
 from quivers.dsl import load
+from quivers.testing.runner import run_paths
 
 _PACKAGE = Path(__file__).resolve().parents[1]
 _ROOTS = tuple(sorted(str(p / "src") for p in _PACKAGE.parent.iterdir() if (p / "qvr.toml").is_file()))
@@ -37,6 +38,17 @@ define main(n : Int) : Int !{} =
 """
 
 
+def _refusals(path: Path) -> tuple[str, str]:
+    """Look for the same counterexample under the loader and ``qvr test``."""
+    roots = (*_ROOTS, str(path.parent))
+    with pytest.raises(Exception) as refusal:
+        load(str(path), roots=roots)
+    report = run_paths([path], roots=tuple(map(Path, roots)))
+    (module,) = report.modules
+    assert module.error
+    return str(refusal.value), module.error
+
+
 @pytest.mark.parametrize("path", _MODULES, ids=lambda p: p.name)
 def test_module_loads_strictly(path: Path) -> None:
     load(str(path), roots=_ROOTS)
@@ -45,12 +57,10 @@ def test_module_loads_strictly(path: Path) -> None:
 def test_weak_kleene_is_not_a_de_morgan_algebra(tmp_path: Path) -> None:
     claimed = tmp_path / "claimed.qvr"
     claimed.write_text(_CLAIMED, encoding="utf-8")
-    with pytest.raises(Exception) as refusal:
-        load(str(claimed), roots=(*_ROOTS, str(tmp_path)))
-    message = str(refusal.value)
-    assert "absorption" in message
-    assert "many_valued_logic.kleene:False" in message
-    assert "many_valued_logic.kleene:Undefined" in message
+    for message in _refusals(claimed):
+        assert "absorption" in message
+        assert "many_valued_logic.kleene:False" in message
+        assert "many_valued_logic.kleene:Undefined" in message
 
 
 # A commutative conjunction on the three Kleene values that is not
@@ -125,8 +135,6 @@ def test_cyclic_table_satisfies_four_laws_and_is_not_associative() -> None:
 def test_non_associative_table_is_not_a_de_morgan_algebra(tmp_path: Path) -> None:
     claimed = tmp_path / "cyclic.qvr"
     claimed.write_text(_CYCLIC, encoding="utf-8")
-    with pytest.raises(Exception) as refusal:
-        load(str(claimed), roots=(*_ROOTS, str(tmp_path)))
-    message = str(refusal.value)
-    assert "signature-mismatch" in message
-    assert any(f"law '{law}'" in message for law in _ADDED_LAWS)
+    for message in _refusals(claimed):
+        assert "signature-mismatch" in message
+        assert any(f"law '{law}'" in message for law in _ADDED_LAWS)

@@ -383,43 +383,33 @@ export family Goal : Type deriving (Fold)
     constructor Every : Goal -> Goal
     constructor Exist : Goal -> Goal
 
-define instance_of(t : Logic.Term) : Instance !{} =
-    case t
-        Logic.Term.var(i) =>
-            return Bound(i)
-        Fun(name, xs) =>
-            let args <- instances_of(xs)
-            return Applied(name, args)
-
 define instances_of(xs : Logic.Args) : D.List[Instance] !{} =
-    case xs
-        End =>
-            return D.Nil
-        Arg(t, rest) =>
-            let x <- instance_of(t)
-            let more <- instances_of(rest)
-            return D.Cons(x, more)
+    Logic.Args.fold[Instance, D.List[Instance]](function, variable, none, more, xs)
+where
+    define function(name : String, args : D.List[Instance]) : Instance !{} =
+        return Applied(name, args)
+    define variable(i : Int) : Instance !{} =
+        return Bound(i)
+    define none() : D.List[Instance] !{} =
+        return D.Nil
+    define more(x : Instance, rest : D.List[Instance]) : D.List[Instance] !{} =
+        return D.Cons(x, rest)
 
 #! A formula in the form search uses.
 export define goal_of(a : Logic.Formula) : Goal !{} =
-    case a
-        Pred(name, xs) =>
-            let args <- instances_of(xs)
-            return Atomic(name, args)
-        Tensor(l, r) =>
-            let x <- goal_of(l)
-            let y <- goal_of(r)
-            return Both(x, y)
-        Implies(l, r) =>
-            let x <- goal_of(l)
-            let y <- goal_of(r)
-            return Lolli(x, y)
-        All(b) =>
-            let x <- goal_of(b)
-            return Every(x)
-        Exists(b) =>
-            let x <- goal_of(b)
-            return Exist(x)
+    Logic.Formula.fold[Goal](predicate, tensor, implication, universal, existential, a)
+where
+    define predicate(name : String, xs : Logic.Args) : Goal !{} =
+        let args <- instances_of(xs)
+        return Atomic(name, args)
+    define tensor(x : Goal, y : Goal) : Goal !{} =
+        return Both(x, y)
+    define implication(x : Goal, y : Goal) : Goal !{} =
+        return Lolli(x, y)
+    define universal(body : Goal) : Goal !{} =
+        return Every(body)
+    define existential(body : Goal) : Goal !{} =
+        return Exist(body)
 
 # Put the closed instance t for the bound variable `depth`, and lower the
 # bound variables outside it.

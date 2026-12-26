@@ -252,42 +252,70 @@ define has_type(a : C.Lambda.Type, b : C.Lambda.Type) : Bool !{} =
 define in_range(e : Int, k : Int) : Bool !{} =
     return e >= 0 && e < k
 
-# Every entity 0, ..., k - 1 has a row, and every row is an entity: with as
-# many rows as entities, the domain is exactly the entities.
-define exact_domain(rows : D.List[Int * Denotation], k : Int) : Bool !{} =
-    let n <- D.length[Int * Denotation](rows)
-    let keys <- D.all[Int * Denotation](keyed, rows)
+family Fits : Type = C.Lambda.Type -> Bool !{}
+
+# Every entity has a row, and the number of rows is exactly k.
+define exact_domain(rows : D.List[Int * Fits], k : Int) : Bool !{} =
+    let n <- D.length[Int * Fits](rows)
     let entities <- D.range(0, k)
     let covered <- D.all[Int](has_row, entities)
-    return n == k && keys && covered
+    return n == k && covered
 where
-    define keyed(entry : Int * Denotation) : Bool !{} =
-        let (e, _) = entry
-        in_range(e, k)
     define has_row(e : Int) : Bool !{} =
-        let found <- row(rows, e)
-        D.is_ok[Problem, Denotation](found)
+        let found <- D.lookup[Int, Fits](D.eq_int, e, rows)
+        case found
+            D.Some(_) =>
+                return true
+            D.None =>
+                return false
+
+define rows_fit(rows : D.List[Int * Fits], b : C.Lambda.Type) : Bool !{} =
+    D.all[Int * Fits](row_fits, rows)
+where
+    define row_fits(entry : Int * Fits) : Bool !{} =
+        let (_, accepts) = entry
+        accepts(b)
 
 #! Whether a denotation has a type, in a model, given the types of entities
 #! and propositions.
 export define fits(m : Frame, ent : C.Lambda.Type, prop : C.Lambda.Type, d : Denotation, ty : C.Lambda.Type) : Bool !{} =
     let Finite(n, k, _) = m
-    let pp = C.Arrow(prop, prop)
-    case d
-        Entity(e) =>
-            let ok <- has_type(ty, ent)
-            let inside <- in_range(e, k)
-            return ok && inside
-        Proposition(mask) =>
-            let ok <- has_type(ty, prop)
-            let length <- D.length[Bool](mask)
-            return ok && length == n
-        Graph(rows) =>
-            case ty
+    check_in(n, k, ent, prop, C.Arrow(prop, prop), d, ty)
+
+define check_in(n : Int, k : Int, ent : C.Lambda.Type, prop : C.Lambda.Type, pp : C.Lambda.Type, d : Denotation, ty : C.Lambda.Type) : Bool !{} =
+    let check <- Denotation.fold[Fits](entity, proposition, graph, negate, connect, connected, quantify, couple, point, closure, d)
+    check(ty)
+where
+    define exactly(expected : C.Lambda.Type) : Fits !{} =
+        return at
+    where
+        define at(t : C.Lambda.Type) : Bool !{} =
+            has_type(t, expected)
+    define reject(t : C.Lambda.Type) : Bool !{} =
+        return false
+    define entity(e : Int) : Fits !{} =
+        let inside <- in_range(e, k)
+        if inside then
+            exactly(ent)
+        else
+            return reject
+    define mask_at(mask : D.List[Bool], t : C.Lambda.Type) : Fits !{} =
+        let length <- D.length[Bool](mask)
+        if length == n then
+            exactly(t)
+        else
+            return reject
+    define proposition(mask : D.List[Bool]) : Fits !{} =
+        mask_at(mask, prop)
+    define graph(rows : D.List[Int * Fits]) : Fits !{} =
+        return at
+    where
+        define at(t : C.Lambda.Type) : Bool !{} =
+            case t
                 C.Arrow(a, b) =>
                     let ok <- has_type(a, ent)
                     let domain <- exact_domain(rows, k)
-                    let values <- rows_fit(m, ent, prop, rows, b)
+                    let values <- rows_fit(rows, b)
                     return ok && domain && values
                 C.Base(_) =>
                     return false
@@ -297,21 +325,22 @@ export define fits(m : Frame, ent : C.Lambda.Type, prop : C.Lambda.Type, d : Den
                     return false
                 C.Unit =>
                     return false
-        Negate =>
-            has_type(ty, pp)
-        Connect(_) =>
-            has_type(ty, C.Arrow(prop, pp))
-        Connected(_, mask) =>
-            let ok <- has_type(ty, pp)
-            let length <- D.length[Bool](mask)
-            return ok && length == n
-        Quantify(_) =>
-            has_type(ty, C.Arrow(C.Arrow(ent, prop), prop))
-        Couple(x, y) =>
-            case ty
+    define negate() : Fits !{} =
+        exactly(pp)
+    define connect(c : Connective) : Fits !{} =
+        exactly(C.Arrow(prop, pp))
+    define connected(c : Connective, mask : D.List[Bool]) : Fits !{} =
+        mask_at(mask, pp)
+    define quantify(q : Quantifier) : Fits !{} =
+        exactly(C.Arrow(C.Arrow(ent, prop), prop))
+    define couple(x : Fits, y : Fits) : Fits !{} =
+        return at
+    where
+        define at(t : C.Lambda.Type) : Bool !{} =
+            case t
                 C.Product(a, b) =>
-                    let left <- fits(m, ent, prop, x, a)
-                    let right <- fits(m, ent, prop, y, b)
+                    let left <- x(a)
+                    let right <- y(b)
                     return left && right
                 C.Base(_) =>
                     return false
@@ -321,18 +350,10 @@ export define fits(m : Frame, ent : C.Lambda.Type, prop : C.Lambda.Type, d : Den
                     return false
                 C.Unit =>
                     return false
-        Point =>
-            has_type(ty, C.Unit)
-        Closure(_, _) =>
-            return false
-
-# Whether the value in every row of a graph has the type b.
-define rows_fit(m : Frame, ent : C.Lambda.Type, prop : C.Lambda.Type, rows : D.List[Int * Denotation], b : C.Lambda.Type) : Bool !{} =
-    D.all[Int * Denotation](row_fits, rows)
-where
-    define row_fits(entry : Int * Denotation) : Bool !{} =
-        let (_, x) = entry
-        fits(m, ent, prop, x, b)
+    define point() : Fits !{} =
+        exactly(C.Unit)
+    define closure(env : D.List[Fits], body : C.Lambda.Term) : Fits !{} =
+        return reject
 ```
 
 ## Tests

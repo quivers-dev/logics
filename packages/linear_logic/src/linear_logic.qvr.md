@@ -42,7 +42,6 @@ export syntax Logic
         Exists : (x : Term).Formula -> Formula
 
 deriving (Fold) for Logic.Term
-deriving (Fold) for Logic.Args
 deriving (Fold) for Logic.Formula
 
 #! The constant with a name.
@@ -62,38 +61,37 @@ A formula is read relative to a number of *parameters*, the free term variables 
 # A term or formula as the check, at a binding depth, that its variables are bound.
 family Scope : Type = Int -> Bool !{}
 
+define scope_function(name : String, xs : Scope) : Scope !{} =
+    return xs
+
+define scope_variable(i : Int) : Scope !{} =
+    return at
+where
+    define at(d : Int) : Bool !{} =
+        return i >= 0 && i < d
+
+define scope_empty() : Scope !{} =
+    return any
+where
+    define any(d : Int) : Bool !{} =
+        return true
+
+define scope_cons(first : Scope, rest : Scope) : Scope !{} =
+    return at
+where
+    define at(d : Int) : Bool !{} =
+        let head <- first(d)
+        let tail <- rest(d)
+        return head && tail
+
 #! Whether every free index of a term is below `depth`.
 export define term_ok(t : Logic.Term, depth : Int) : Bool !{} =
-    let check <- Logic.Term.fold[Scope](function, variable, t)
+    let check <- Logic.Term.fold[Scope, Scope](scope_function, scope_variable, scope_empty, scope_cons, t)
     check(depth)
-where
-    define function(name : String, xs : Logic.Args) : Scope !{} =
-        return at
-    where
-        define at(d : Int) : Bool !{} =
-            args_ok(xs, d)
-    define variable(i : Int) : Scope !{} =
-        return at
-    where
-        define at(d : Int) : Bool !{} =
-            return i >= 0 && i < d
 
 define args_ok(xs : Logic.Args, depth : Int) : Bool !{} =
-    let check <- Logic.Args.fold[Scope](none, more, xs)
+    let check <- Logic.Args.fold[Scope, Scope](scope_function, scope_variable, scope_empty, scope_cons, xs)
     check(depth)
-where
-    define none() : Scope !{} =
-        return any
-    where
-        define any(d : Int) : Bool !{} =
-            return true
-    define more(t : Logic.Term, rest : Scope) : Scope !{} =
-        return at
-    where
-        define at(d : Int) : Bool !{} =
-            let first <- term_ok(t, d)
-            let tail <- rest(d)
-            return first && tail
 
 #! Whether every free index of a formula is below the number of parameters.
 export define scoped(a : Logic.Formula, parameters : Int) : Bool !{} =

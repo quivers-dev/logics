@@ -61,7 +61,6 @@ export syntax FirstOrder
         Replace : (x : Term).Formula, Derivation, Derivation -> Derivation
 
 deriving (Fold) for FirstOrder.Term
-deriving (Fold) for FirstOrder.Arguments
 deriving (Fold) for FirstOrder.Formula
 deriving (Fold) for FirstOrder.Derivation
 
@@ -129,44 +128,67 @@ export module Interpret(S : Structure)
         define same(a : S.Element, b : S.Element) : Bool !{} =
             S.same(m, a, b)
 
+    # An argument list stops at its first undefined term. Folding to
+    # functions lets us decide when to evaluate the tail of the list.
+    family ElementAt : Type = Model * Assignment * Assignment -> D.Result[EvaluationProblem, S.Element] !{}
+    family ArgumentsAt : Type = Model * Assignment * Assignment -> D.Result[EvaluationProblem, Assignment] !{}
+
+    define variable_at(i : Int) : ElementAt !{} =
+        return at
+    where
+        define at(m : Model, domain : Assignment, env : Assignment) : D.Result[EvaluationProblem, S.Element] !{} =
+            let entry <- D.nth[S.Element](env, i)
+            case entry
+                D.Some(element) =>
+                    in_domain(m, domain, element)
+                D.None =>
+                    return D.Err(UnboundVariable(i))
+
+    define function_at(name : String, args : ArgumentsAt) : ElementAt !{} =
+        return at
+    where
+        define at(m : Model, domain : Assignment, env : Assignment) : D.Result[EvaluationProblem, S.Element] !{} =
+            let values <- args(m, domain, env)
+            case values
+                D.Err(problem) =>
+                    return D.Err(problem)
+                D.Ok(elements) =>
+                    let denotation <- S.function(m, name, elements)
+                    case denotation
+                        D.None =>
+                            return D.Err(UndefinedFunction(name))
+                        D.Some(element) =>
+                            in_domain(m, domain, element)
+
+    define empty_at() : ArgumentsAt !{} =
+        return at
+    where
+        define at(m : Model, domain : Assignment, env : Assignment) : D.Result[EvaluationProblem, Assignment] !{} =
+            return D.Ok(D.Nil)
+
+    define argument_at(head : ElementAt, tail : ArgumentsAt) : ArgumentsAt !{} =
+        return at
+    where
+        define at(m : Model, domain : Assignment, env : Assignment) : D.Result[EvaluationProblem, Assignment] !{} =
+            let first <- head(m, domain, env)
+            case first
+                D.Err(problem) =>
+                    return D.Err(problem)
+                D.Ok(element) =>
+                    let rest <- tail(m, domain, env)
+                    case rest
+                        D.Err(problem) =>
+                            return D.Err(problem)
+                        D.Ok(elements) =>
+                            return D.Ok(D.Cons(element, elements))
+
     define term_in(m : Model, domain : Assignment, env : Assignment, t : FirstOrder.Term) : D.Result[EvaluationProblem, S.Element] !{} =
-        case t motive => D.Result[EvaluationProblem, S.Element]
-            FirstOrder.Term.var(i) =>
-                let entry <- D.nth[S.Element](env, i)
-                case entry
-                    D.Some(element) =>
-                        in_domain(m, domain, element)
-                    D.None =>
-                        return D.Err(UnboundVariable(i))
-            Function(name, args) =>
-                let values <- arguments(m, domain, env, args)
-                case values
-                    D.Err(problem) =>
-                        return D.Err(problem)
-                    D.Ok(elements) =>
-                        let denotation <- S.function(m, name, elements)
-                        case denotation
-                            D.None =>
-                                return D.Err(UndefinedFunction(name))
-                            D.Some(element) =>
-                                in_domain(m, domain, element)
+        let at <- FirstOrder.Term.fold[ElementAt, ArgumentsAt](function_at, variable_at, empty_at, argument_at, t)
+        at(m, domain, env)
 
     define arguments(m : Model, domain : Assignment, env : Assignment, args : FirstOrder.Arguments) : D.Result[EvaluationProblem, Assignment] !{} =
-        case args motive => D.Result[EvaluationProblem, Assignment]
-            NoArguments =>
-                return D.Ok(D.Nil)
-            Argument(head, tail) =>
-                let first <- term_in(m, domain, env, head)
-                case first
-                    D.Err(problem) =>
-                        return D.Err(problem)
-                    D.Ok(element) =>
-                        let rest <- arguments(m, domain, env, tail)
-                        case rest
-                            D.Err(problem) =>
-                                return D.Err(problem)
-                            D.Ok(elements) =>
-                                return D.Ok(D.Cons(element, elements))
+        let at <- FirstOrder.Arguments.fold[ElementAt, ArgumentsAt](function_at, variable_at, empty_at, argument_at, args)
+        at(m, domain, env)
 
     define equal_in(m : Model, domain : Assignment, env : Assignment, a : FirstOrder.Term, b : FirstOrder.Term) : Value !{} =
         let left <- term_in(m, domain, env, a)

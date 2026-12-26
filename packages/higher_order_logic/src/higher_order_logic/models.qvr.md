@@ -51,7 +51,7 @@ export family Quantifier : Type deriving (Eq, Show)
     constructor Existential : Quantifier
 
 #! What a term denotes in a model.
-export family Denotation : Type
+export family Denotation : Type deriving (Fold)
     constructor Entity : Int -> Denotation
     constructor Proposition : D.List[Bool] -> Denotation
     constructor Graph : D.List[Int * Denotation] -> Denotation

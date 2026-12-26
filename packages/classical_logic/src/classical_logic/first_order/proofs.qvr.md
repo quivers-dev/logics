@@ -91,37 +91,36 @@ export deduction ND[W = std.semiring.Boolean] : Domain -> Domain
 # A term or formula as the check, at a binding depth, that its variables are bound.
 family Scope : Type = Int -> Bool !{}
 
-define term_scoped(t : FirstOrder.Term, depth : Int) : Bool !{} =
-    let check <- FirstOrder.Term.fold[Scope](function, variable, t)
-    check(depth)
-where
-    define function(name : String, terms : FirstOrder.Arguments) : Scope !{} =
-        return at
-    where
-        define at(d : Int) : Bool !{} =
-            arguments_scoped(terms, d)
-    define variable(i : Int) : Scope !{} =
-        return at
-    where
-        define at(d : Int) : Bool !{} =
-            return i >= 0 && i < d
+define scope_function(name : String, xs : Scope) : Scope !{} =
+    return xs
 
-define arguments_scoped(terms : FirstOrder.Arguments, depth : Int) : Bool !{} =
-    let check <- FirstOrder.Arguments.fold[Scope](none, more, terms)
-    check(depth)
+define scope_variable(i : Int) : Scope !{} =
+    return at
 where
-    define none() : Scope !{} =
-        return any
-    where
-        define any(d : Int) : Bool !{} =
-            return true
-    define more(t : FirstOrder.Term, rest : Scope) : Scope !{} =
-        return at
-    where
-        define at(d : Int) : Bool !{} =
-            let first <- term_scoped(t, d)
-            let tail <- rest(d)
-            return first && tail
+    define at(d : Int) : Bool !{} =
+        return i >= 0 && i < d
+
+define scope_empty() : Scope !{} =
+    return any
+where
+    define any(d : Int) : Bool !{} =
+        return true
+
+define scope_cons(first : Scope, rest : Scope) : Scope !{} =
+    return at
+where
+    define at(d : Int) : Bool !{} =
+        let head <- first(d)
+        let tail <- rest(d)
+        return head && tail
+
+define term_scoped(t : FirstOrder.Term, depth : Int) : Bool !{} =
+    let check <- FirstOrder.Term.fold[Scope, Scope](scope_function, scope_variable, scope_empty, scope_cons, t)
+    check(depth)
+
+define arguments_scoped(xs : FirstOrder.Arguments, depth : Int) : Bool !{} =
+    let check <- FirstOrder.Arguments.fold[Scope, Scope](scope_function, scope_variable, scope_empty, scope_cons, xs)
+    check(depth)
 
 define scoped(f : Formula, depth : Int) : Bool !{} =
     let check <- FirstOrder.Formula.fold[Scope](predicate, equal, constant, constant, same, both, both, both, binder, binder, f)

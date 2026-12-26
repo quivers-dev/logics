@@ -1,42 +1,17 @@
 [release]
-repository = "quivers-dev/semantics"
+repository = "quivers-dev/logics"
 branch = "main"
 publisher = "did:plc:f5ikyd5ukm7tugfwrqb5mbpq"
 index = "did:plc:f5ikyd5ukm7tugfwrqb5mbpq"
 version = "0.1.0"
-workspace = "semantics"
+workspace = "logics"
 exact_members = false
-display_name = "Semantics"
-description = "Composable QVR libraries for semantic terms, interpretation, information states, partial values, and discourse updates."
-
-[bootstrap.categorial]
-repository = "quivers-dev/grammars"
-commit = "5fca4fb2edf910479d57b386ec15ef168fa8bf6e"
-path = "packages/categorial"
-
-[bootstrap.grammar]
-repository = "quivers-dev/grammars"
-commit = "5fca4fb2edf910479d57b386ec15ef168fa8bf6e"
-path = "packages/grammar"
-
-[bootstrap.ccg]
-repository = "quivers-dev/grammars"
-commit = "5fca4fb2edf910479d57b386ec15ef168fa8bf6e"
-path = "packages/ccg"
-
-[bootstrap.mg]
-repository = "quivers-dev/grammars"
-commit = "5fca4fb2edf910479d57b386ec15ef168fa8bf6e"
-path = "packages/mg"
-
-[bootstrap.tlg]
-repository = "quivers-dev/grammars"
-commit = "5fca4fb2edf910479d57b386ec15ef168fa8bf6e"
-path = "packages/tlg"
-
-[source]
-packages = ["checks/grammar_interpretation_checks"]
+display_name = "Logics"
+description = "Composable QVR libraries for logics, their proofs and models, and translations between them."
 
 [checks]
 workflow = "check.yml"
-systems = ["ubuntu-latest", "macos-15"]
+systems = ["ubuntu-latest"]
+
+[source]
+packages = ["examples/logic_models"]

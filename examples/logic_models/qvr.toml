@@ -1,0 +1,10 @@
+[package]
+name = "logic_models"
+version = "0.1.0"
+quivers = ">=0.98"
+source = "src"
+modules = ["logic_models"]
+
+[dependencies]
+classical_logic = { path = "../../packages/classical_logic" }
+logic = { path = "../../packages/logic" }

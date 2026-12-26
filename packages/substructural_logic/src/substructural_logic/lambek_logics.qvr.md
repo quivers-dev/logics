@@ -46,7 +46,7 @@ A formula has no value in a model of negative size or in a model that does not l
 ```qvr
 #! A finite groupoid, its table read row by row, and the points of each atom.
 export family Groupoid : Type
-    constructor Table : Int * D.List[Int] * D.List[String * D.List[Int]] -> Groupoid
+    constructor Table : Int, D.List[Int], D.List[String * D.List[Int]] -> Groupoid
 
 define times(m : Groupoid, x : Int, y : Int) : D.Option[Int] !{} =
     let Table(n, table, _) = m

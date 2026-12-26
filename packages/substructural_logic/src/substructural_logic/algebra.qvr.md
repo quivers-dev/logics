@@ -85,7 +85,7 @@ The two models below interpret both theories over the Booleans. `UnitWitness` ta
 export theory Unital
     include NL
     operations
-        empty : -> Structure
+        empty : Structure
     equations
         left_unit : fork(empty, x) = x
         right_unit : fork(x, empty) = x

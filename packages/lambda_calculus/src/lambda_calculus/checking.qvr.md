@@ -37,7 +37,7 @@ export family Rejection : Type
     constructor Unbound : Int -> Rejection
     constructor Unlisted : String -> Rejection
     constructor Unannotated : Rejection
-    constructor ArgumentMismatch : Lambda.Type * Lambda.Type -> Rejection
+    constructor ArgumentMismatch : Lambda.Type, Lambda.Type -> Rejection
     constructor NotFunction : Lambda.Type -> Rejection
     constructor NotProduct : Lambda.Type -> Rejection
 

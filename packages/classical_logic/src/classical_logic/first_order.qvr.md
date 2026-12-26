@@ -25,13 +25,13 @@ export syntax FirstOrder
         Name : data
         Index : data [type=Int]
     constructors
-        NoArguments : -> Arguments
+        NoArguments : Arguments
         Argument : Term, Arguments -> Arguments
         Function : Name, Arguments -> Term
         Predicate : Name, Arguments -> Formula
         Equal : Term, Term -> Formula
-        Truth : -> Formula
-        Falsity : -> Formula
+        Truth : Formula
+        Falsity : Formula
         Negate : Formula -> Formula
         Conjoin : Formula, Formula -> Formula
         Disjoin : Formula, Formula -> Formula
@@ -40,7 +40,7 @@ export syntax FirstOrder
         Forall : (x : Term).Formula -> Formula
         Opened : Formula -> Derivation
         Hypothesis : Index -> Derivation
-        TruthIntro : -> Derivation
+        TruthIntro : Derivation
         Explosion : Formula, Derivation -> Derivation
         Conjunction : Derivation, Derivation -> Derivation
         LeftConjunct : Derivation -> Derivation

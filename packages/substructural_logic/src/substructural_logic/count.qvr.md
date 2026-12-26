@@ -162,7 +162,7 @@ export family Obstacle : Type deriving (Eq, Show)
 #! with the reason search gave.
 export family Balance : Type deriving (Eq, Show)
     constructor Balanced : Balance
-    constructor Unbalanced : Formula * Int * Int -> Balance
+    constructor Unbalanced : Formula, Int, Int -> Balance
     constructor Inapplicable : Obstacle -> Balance
     constructor IllFormed : Balance
     constructor Undecided : String -> Balance

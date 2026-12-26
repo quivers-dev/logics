@@ -27,7 +27,7 @@ import logic.translation.partial as P
 #! Preservation and reflection of entailment by a translation.
 export module EntailmentLaws(S : L.Decided, T : L.Decided, F : P.Translation with family Source = S.Formula with family Target = T.Formula with family SourceContext = S.Context with family TargetContext = T.Context)
     family Image : Type
-        constructor Translated : T.Context * T.Formula -> Image
+        constructor Translated : T.Context, T.Formula -> Image
         constructor Refusal : Image
 
     define image(g : S.Context, a : S.Formula) : Image !{} =

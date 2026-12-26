@@ -27,7 +27,7 @@ export syntax Dynamic
         Vars : object
         Name : data
     constructors
-        NoVars : -> Vars
+        NoVars : Vars
         More : Name, Vars -> Vars
         Pred : Name, Vars -> Formula
         Not : Formula -> Formula
@@ -54,7 +54,7 @@ where
 
 #! A domain {0, ..., size - 1} and the tuples each listed predicate holds of.
 export family Structure : Type
-    constructor Domain : Int * D.List[String * D.List[D.List[Int]]] -> Structure
+    constructor Domain : Int, D.List[String * D.List[D.List[Int]]] -> Structure
 
 #! Entities for the variables of a judgment.
 export family Assignment : Type
@@ -64,11 +64,11 @@ export family Assignment : Type
 #! input from which it can be evaluated.
 export family Problem : Type deriving (Eq, Show)
     constructor Uninterpreted : String -> Problem
-    constructor WrongArity : String * Int -> Problem
+    constructor WrongArity : String, Int -> Problem
     # A predicate lists a tuple with an entity outside the domain.
-    constructor OutsideDomain : String * Int -> Problem
+    constructor OutsideDomain : String, Int -> Problem
     # An assignment gives a variable an entity outside the domain.
-    constructor UnknownEntity : String * Int -> Problem
+    constructor UnknownEntity : String, Int -> Problem
     # A formula reads a variable before binding it, and the input does not
     # assign it.
     constructor Unassigned : String -> Problem

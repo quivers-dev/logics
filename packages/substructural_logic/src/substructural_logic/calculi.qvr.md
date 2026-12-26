@@ -35,12 +35,12 @@ A rule that acts inside an antecedent, such as the left rule for the product, is
 export deduction signature Core
     atoms need, sub, done, empty, sequent, structure, formula, fine, good, valid, products, conserves
     constructor hyp : Formula -> Item
-    constructor node : Mode * Item * Item -> Item
-    constructor bracket : Mode * Item -> Item
+    constructor node : Mode, Item, Item -> Item
+    constructor bracket : Mode, Item -> Item
     constructor binary : Mode -> Item
     constructor unary : Mode -> Item
-    constructor alt : Item * Item -> Item
-    constructor alt2 : Item * Item * Item -> Item
+    constructor alt : Item, Item -> Item
+    constructor alt2 : Item, Item, Item -> Item
     rule plain_mode : |- binary(Plain)
     rule demand : need(G, C) |- sub(G)
     rule left_part : sub(node(M, X, Y)) |- sub(X)
@@ -178,13 +178,13 @@ export deduction signature Conserving
 #! Linkage of binary modes.
 export deduction signature Linking
     extends Core
-    constructor link : Mode * Mode -> Item
+    constructor link : Mode, Mode -> Item
     rule linked : sub(node(M, X, Y)), link(M, K), binary(K) |- alt(node(M, X, Y), node(K, X, Y))
 
 #! Weakening on a declared side.
 export deduction signature Weakening
     extends Core
-    constructor weaken : Direction * Mode -> Item
+    constructor weaken : Direction, Mode -> Item
     rule weaken_right : sub(node(M, X, Y)), weaken(Rightward, M) |- alt(node(M, X, Y), X)
     rule weaken_left : sub(node(M, X, Y)), weaken(Leftward, M) |- alt(node(M, X, Y), Y)
 

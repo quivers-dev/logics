@@ -57,16 +57,16 @@ export family Denotation : Type
     constructor Graph : D.List[Int * Denotation] -> Denotation
     constructor Negate : Denotation
     constructor Connect : Connective -> Denotation
-    constructor Connected : Connective * D.List[Bool] -> Denotation
+    constructor Connected : Connective, D.List[Bool] -> Denotation
     constructor Quantify : Quantifier -> Denotation
-    constructor Couple : Denotation * Denotation -> Denotation
+    constructor Couple : Denotation, Denotation -> Denotation
     constructor Point : Denotation
-    constructor Closure : D.List[Denotation] * C.Lambda.Term -> Denotation
+    constructor Closure : D.List[Denotation], C.Lambda.Term -> Denotation
 
 #! A model: the number of worlds, the number of entities, and the
 #! denotations of the constants it interprets.
 export family Frame : Type
-    constructor Finite : Int * Int * D.List[String * Denotation] -> Frame
+    constructor Finite : Int, Int, D.List[String * Denotation] -> Frame
 
 #! Why a formula has no value in a model.
 export family Problem : Type

@@ -67,8 +67,8 @@ export theory Lattice
 export theory DeMorgan
     include Lattice + Involutive over Bisemilattice
     operations
-        bottom : -> V
-        top : -> V
+        bottom : V
+        top : V
     equations
         lower_bound : join(bottom, x) = x
         upper_bound : meet(top, x) = x

@@ -41,9 +41,9 @@ export theory Multisets
 export deduction signature Rules
     atoms rest
     constructor f : Propositional.Formula -> Item
-    constructor and : Item * Item -> Item
-    constructor need : Item * Item -> Item
-    constructor done : Item * Item -> Item
+    constructor and : Item, Item -> Item
+    constructor need : Item, Item -> Item
+    constructor done : Item, Item -> Item
     rule axiom : need(and(f(C.Atom(P)), G), and(f(C.Atom(P)), D)) |- done(and(f(C.Atom(P)), G), and(f(C.Atom(P)), D))
     rule bottom_left : need(and(f(C.Bottom), G), D) |- done(and(f(C.Bottom), G), D)
     rule top_right : need(G, and(f(C.Top), D)) |- done(G, and(f(C.Top), D))

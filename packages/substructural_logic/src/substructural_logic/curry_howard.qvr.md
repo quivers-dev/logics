@@ -45,7 +45,7 @@ export family Untyped[Fm : Type] : Type
     constructor UnequalCopies : Untyped[Fm]
     constructor NotStructural : Untyped[Fm]
     constructor InvalidProof : Untyped[Fm]
-    constructor HypothesisCount : Int * Int -> Untyped[Fm]
+    constructor HypothesisCount : Int, Int -> Untyped[Fm]
 
 #! The term of a certificate over a language of formulas.
 export module CurryHoward(F : SL.Formulas, A : AtomTypes with family Formula = F.Formula)

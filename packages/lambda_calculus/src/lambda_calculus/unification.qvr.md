@@ -33,16 +33,16 @@ export family Inferred : Type deriving (Eq, Show, Fold)
     constructor Fixed : String -> Inferred
     constructor Rigid : String -> Inferred
     constructor Meta : Variable -> Inferred
-    constructor ArrowOf : Inferred * Inferred -> Inferred
-    constructor ProductOf : Inferred * Inferred -> Inferred
+    constructor ArrowOf : Inferred, Inferred -> Inferred
+    constructor ProductOf : Inferred, Inferred -> Inferred
     constructor UnitOf : Inferred
 
 #! Why a term has no type, or not the type asked for.
 export family Problem : Type
     constructor FreeVariable : Int -> Problem
     constructor UnknownConstant : String -> Problem
-    constructor Clash : Inferred * Inferred -> Problem
-    constructor Cyclic : Variable * Inferred -> Problem
+    constructor Clash : Inferred, Inferred -> Problem
+    constructor Cyclic : Variable, Inferred -> Problem
 
 #! An idempotent substitution of types for inference variables.
 export family Solution : Type

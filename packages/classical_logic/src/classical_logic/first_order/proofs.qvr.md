@@ -36,10 +36,10 @@ export family Proof : Type = FirstOrder.Derivation
 #! First-order natural deduction at a world: `infer(N, P)` asks for the conclusion of `P` with the
 #! parameters `0, ..., N - 1`, and `has(N, P, A)` says that `P` proves `A`.
 export deduction ND[W = std.semiring.Boolean] : Domain -> Domain
-    constructor infer : Int * FirstOrder.Derivation -> Item
-    constructor has : Int * FirstOrder.Derivation * FirstOrder.Formula -> Item
-    constructor assumed : FirstOrder.Derivation * FirstOrder.Formula -> Item
-    constructor root : Int * FirstOrder.Derivation -> Item
+    constructor infer : Int, FirstOrder.Derivation -> Item
+    constructor has : Int, FirstOrder.Derivation, FirstOrder.Formula -> Item
+    constructor assumed : FirstOrder.Derivation, FirstOrder.Formula -> Item
+    constructor root : Int, FirstOrder.Derivation -> Item
     constructor answer : FirstOrder.Formula -> Item
     rule read_answer : root(N, P), has(N, P, A) |- answer(A)
     rule hypothesis : infer(N, Hypothesis(I)), assumed(Hypothesis(I), A) |- has(N, Hypothesis(I), A)

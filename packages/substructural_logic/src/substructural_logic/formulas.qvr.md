@@ -14,16 +14,16 @@ export syntax Lambek
         Direction : object
         Name : data
     constructors
-        Plain : -> Mode
+        Plain : Mode
         Named : Name -> Mode
-        Leftward : -> Direction
-        Rightward : -> Direction
+        Leftward : Direction
+        Rightward : Direction
         Atom : Name -> Formula
         Slash : Direction, Mode, Formula, Formula -> Formula
         Times : Mode, Formula, Formula -> Formula
         Diamond : Mode, Formula -> Formula
         Box : Mode, Formula -> Formula
-        One : -> Formula
+        One : Formula
         Meet : Formula, Formula -> Formula
         Join : Formula, Formula -> Formula
 

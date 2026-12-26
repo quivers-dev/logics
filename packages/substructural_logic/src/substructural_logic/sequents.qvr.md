@@ -62,19 +62,19 @@ import substructural_logic as SL
 export module Sequents(F : SL.Formulas)
     export family Pattern : Type
         constructor Slot : Int -> Pattern
-        constructor Fork : F.Mode * Pattern * Pattern -> Pattern
-        constructor Mark : F.Mode * Pattern -> Pattern
+        constructor Fork : F.Mode, Pattern, Pattern -> Pattern
+        constructor Mark : F.Mode, Pattern -> Pattern
 
     export family Law : Type
         constructor BinaryMode : F.Mode -> Law
         constructor UnaryMode : F.Mode -> Law
         constructor Associate : F.Mode -> Law
         constructor Exchange : F.Mode -> Law
-        constructor Link : F.Mode * F.Mode -> Law
-        constructor Postulate : Pattern * Pattern -> Law
+        constructor Link : F.Mode, F.Mode -> Law
+        constructor Postulate : Pattern, Pattern -> Law
         constructor Expand : F.Mode -> Law
         constructor Contract : F.Mode -> Law
-        constructor Weaken : F.Direction * F.Mode -> Law
+        constructor Weaken : F.Direction, F.Mode -> Law
         constructor AllowEmpty : Law
         constructor WithUnit : Law
         constructor ProductFree : Law
@@ -82,7 +82,7 @@ export module Sequents(F : SL.Formulas)
 
     export family Calculus : Type
         constructor NL : Calculus
-        constructor With : Law * Calculus -> Calculus
+        constructor With : Law, Calculus -> Calculus
 
 
     #! L: NL with association of the plain mode.
@@ -187,11 +187,11 @@ A *frame* $\Delta[\ ]$ is a structure with one hole. It is represented as the pa
     export family Structure : Type
         constructor Empty : Structure
         constructor Hyp : F.Formula -> Structure
-        constructor Combine : F.Mode * Structure * Structure -> Structure
-        constructor Bracket : F.Mode * Structure -> Structure
+        constructor Combine : F.Mode, Structure, Structure -> Structure
+        constructor Bracket : F.Mode, Structure -> Structure
 
     export family Sequent : Type
-        constructor Entails : Structure * F.Formula -> Sequent
+        constructor Entails : Structure, F.Formula -> Sequent
 
     export define is_empty(x : Structure) : Bool !{} =
         case x
@@ -289,9 +289,9 @@ A *frame* $\Delta[\ ]$ is a structure with one hole. It is represented as the pa
 
     export family Frame : Type
         constructor Here : Frame
-        constructor First : F.Mode * Structure * Frame -> Frame
-        constructor Second : F.Mode * Structure * Frame -> Frame
-        constructor Inside : F.Mode * Frame -> Frame
+        constructor First : F.Mode, Structure, Frame -> Frame
+        constructor Second : F.Mode, Structure, Frame -> Frame
+        constructor Inside : F.Mode, Frame -> Frame
 
     export define plug(frame : Frame, x : Structure) : Structure !{} =
         case frame
@@ -464,7 +464,7 @@ To apply a postulate to a structure, `capture` matches the conclusion pattern ag
 
 ```qvr
     family Binding : Type
-        constructor Bound : Int * Structure * Int -> Binding
+        constructor Bound : Int, Structure, Int -> Binding
 
     define capture(p : Pattern, x : Structure, start : Int) : D.Option[D.List[Binding]] !{} =
         case (p, x)
@@ -569,7 +569,7 @@ In the block below, an `Inference` names a rule with the data that locate it, na
 ```qvr
     export family Inference : Type
         constructor DivisionR : F.Direction -> Inference
-        constructor DivisionL : F.Direction * Frame -> Inference
+        constructor DivisionL : F.Direction, Frame -> Inference
         constructor ProductR : Inference
         constructor ProductL : Frame -> Inference
         constructor DiamondR : Inference
@@ -578,16 +578,16 @@ In the block below, an `Inference` names a rule with the data that locate it, na
         constructor BoxL : Frame -> Inference
         constructor UnitL : Frame -> Inference
         constructor MeetR : Inference
-        constructor MeetL : F.Direction * Frame -> Inference
+        constructor MeetL : F.Direction, Frame -> Inference
         constructor JoinR : F.Direction -> Inference
         constructor JoinL : Frame -> Inference
-        constructor Structural : Law * Frame * Structure -> Inference
+        constructor Structural : Law, Frame, Structure -> Inference
 
     export family Step : Type
         constructor Identity : Step
         constructor UnitR : Step
-        constructor Premise : Inference * Sequent -> Step
-        constructor Premises : Inference * Sequent * Sequent -> Step
+        constructor Premise : Inference, Sequent -> Step
+        constructor Premises : Inference, Sequent, Sequent -> Step
 
     define division_left(d : F.Direction, m : F.Mode, f : Structure, arg : Structure, frame : Frame, goal : F.Formula, tail : D.List[Step]) : D.List[Step] !{} =
         case f
@@ -866,8 +866,8 @@ Each step records its premises, but the root sequent is not part of the certific
 ```qvr
     export family Proof : Type
         constructor Close : Proof
-        constructor Apply : Step * Proof -> Proof
-        constructor Split : Step * Proof * Proof -> Proof
+        constructor Apply : Step, Proof -> Proof
+        constructor Split : Step, Proof, Proof -> Proof
 
     export family Result : Type
         constructor Proved : Proof -> Result
@@ -889,13 +889,13 @@ If a certificate fails, `diagnose` reports the first node at which it fails, tak
     export family Rejection : Type
         constructor IllFormedRoot : Rejection
         constructor CannotClose : Rejection
-        constructor WrongArity : Step * Int -> Rejection
+        constructor WrongArity : Step, Int -> Rejection
         constructor UnlicensedStep : Step -> Rejection
 
     #! The path from the root to the rejected node, the sequent there, and
     #! the reason.
     export family Issue : Type
-        constructor At : D.List[Int] * Sequent * Rejection -> Issue
+        constructor At : D.List[Int], Sequent, Rejection -> Issue
 
     define dropped(m : F.Mode, sister : Structure) : Bool !{} =
         let p <- F.plain()

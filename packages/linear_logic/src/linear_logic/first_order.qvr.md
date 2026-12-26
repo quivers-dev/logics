@@ -58,23 +58,23 @@ open M
 #! A natural deduction, one constructor per rule.
 export family Proof : Type deriving (Fold)
     constructor Hyp : Int -> Proof
-    constructor Abstract : Logic.Formula * Proof -> Proof
-    constructor Apply : Proof * Proof -> Proof
-    constructor Pair : Proof * Proof -> Proof
-    constructor Unpack : Proof * Proof -> Proof
+    constructor Abstract : Logic.Formula, Proof -> Proof
+    constructor Apply : Proof, Proof -> Proof
+    constructor Pair : Proof, Proof -> Proof
+    constructor Unpack : Proof, Proof -> Proof
     constructor Generalize : Proof -> Proof
-    constructor Specialize : Proof * Logic.Term -> Proof
-    constructor Pack : Logic.Formula * Logic.Term * Proof -> Proof
-    constructor Open : Proof * Proof -> Proof
+    constructor Specialize : Proof, Logic.Term -> Proof
+    constructor Pack : Logic.Formula, Logic.Term, Proof -> Proof
+    constructor Open : Proof, Proof -> Proof
 
 family Context : Type deriving (Fold)
     constructor Empty : Context
-    constructor Given : Logic.Formula * Int * Context -> Context
+    constructor Given : Logic.Formula, Int, Context -> Context
     constructor Spent : Context -> Context
 
 family Result : Type
     constructor Invalid : Result
-    constructor Derived : Logic.Formula * Context -> Result
+    constructor Derived : Logic.Formula, Context -> Result
 
 # A context as itself and as the use of its hypothesis at each index, so that a use can put the
 # rest of the context back unchanged.
@@ -370,16 +370,16 @@ Before search, formulas are put in a form in which opening a quantifier is total
 ```qvr
 #! A term during search.
 export family Instance : Type
-    constructor Applied : String * D.List[Instance] -> Instance
+    constructor Applied : String, D.List[Instance] -> Instance
     constructor Bound : Int -> Instance
     constructor Meta : Int -> Instance
     constructor Eigen : Int -> Instance
 
 #! A formula during search.
 export family Goal : Type deriving (Fold)
-    constructor Atomic : String * D.List[Instance] -> Goal
-    constructor Both : Goal * Goal -> Goal
-    constructor Lolli : Goal * Goal -> Goal
+    constructor Atomic : String, D.List[Instance] -> Goal
+    constructor Both : Goal, Goal -> Goal
+    constructor Lolli : Goal, Goal -> Goal
     constructor Every : Goal -> Goal
     constructor Exist : Goal -> Goal
 
@@ -502,7 +502,7 @@ A state holds the bindings of metavariables, the limit of each metavariable, and
 ```qvr
 #! Bindings, limits, the next metavariable and the next eigenvariable.
 export family State : Type
-    constructor At : D.List[Int * Instance] * D.List[Int * Int] * Int * Int -> State
+    constructor At : D.List[Int * Instance], D.List[Int * Int], Int, Int -> State
 
 define binding(bs : D.List[Int * Instance], i : Int) : D.Option[Instance] !{} =
     case bs

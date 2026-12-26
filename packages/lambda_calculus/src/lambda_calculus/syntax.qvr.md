@@ -49,16 +49,16 @@ export syntax Lambda
         Var : Name -> Type
         Arrow : Type, Type -> Type
         Product : Type, Type -> Type
-        Unit : -> Type
+        Unit : Type
         Given : Type -> Annotation
-        Omitted : -> Annotation
+        Omitted : Annotation
         Const : Name -> Term
         Lam : (a : Annotation), (x : Term : a).Term -> Term
         App : Term, Term -> Term
         Pair : Term, Term -> Term
         Fst : Term -> Term
         Snd : Term -> Term
-        Star : -> Term
+        Star : Term
     equations [strategy=outermost]
         beta : App(Lam(A, x. M[x]), N) ~> M[N]
         first : Fst(Pair(P, Q)) ~> P

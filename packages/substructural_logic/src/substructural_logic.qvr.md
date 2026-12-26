@@ -27,12 +27,12 @@ import std.data as D
 export family Shape[Fm : Type, Md : Type, Dr : Type] : Type
     constructor Atomic : Shape[Fm, Md, Dr]
     constructor Unit : Shape[Fm, Md, Dr]
-    constructor Residual : Dr * Md * Fm * Fm -> Shape[Fm, Md, Dr]
-    constructor Product : Md * Fm * Fm -> Shape[Fm, Md, Dr]
-    constructor Diamond : Md * Fm -> Shape[Fm, Md, Dr]
-    constructor Box : Md * Fm -> Shape[Fm, Md, Dr]
-    constructor Meet : Fm * Fm -> Shape[Fm, Md, Dr]
-    constructor Join : Fm * Fm -> Shape[Fm, Md, Dr]
+    constructor Residual : Dr, Md, Fm, Fm -> Shape[Fm, Md, Dr]
+    constructor Product : Md, Fm, Fm -> Shape[Fm, Md, Dr]
+    constructor Diamond : Md, Fm -> Shape[Fm, Md, Dr]
+    constructor Box : Md, Fm -> Shape[Fm, Md, Dr]
+    constructor Meet : Fm, Fm -> Shape[Fm, Md, Dr]
+    constructor Join : Fm, Fm -> Shape[Fm, Md, Dr]
 ```
 
 ## Languages of formulas

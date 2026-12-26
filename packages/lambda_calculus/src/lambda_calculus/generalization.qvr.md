@@ -109,7 +109,7 @@ where
 #! Names chosen so far for undetermined variables, the names in use, and the
 #! next candidate.
 export family Naming : Type
-    constructor Names : D.List[Variable * String] * D.List[String] * Int -> Naming
+    constructor Names : D.List[Variable * String], D.List[String], Int -> Naming
 
 define name_of(table : D.List[Variable * String], n : Variable) : D.Option[String] !{} =
     D.lookup[Variable, String](same_variable, n, table)

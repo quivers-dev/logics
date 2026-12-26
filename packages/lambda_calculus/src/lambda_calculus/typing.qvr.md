@@ -31,7 +31,7 @@ family Gather : Type = D.List[String] -> D.List[String] !{}
 #! The state of inference: a type, a substitution, the number of omitted
 #! binders met so far, and the next unused `Fresh` variable.
 export family Inference : Type
-    constructor Typed : Inferred * Solution * Int * Int -> Inference
+    constructor Typed : Inferred, Solution, Int, Int -> Inference
     constructor Untypable : Problem -> Inference
 
 # A term as its inference from a context, a substitution, the number of

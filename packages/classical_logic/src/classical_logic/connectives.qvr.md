@@ -16,8 +16,8 @@ export theory BoundedMeet
     sorts V
     operations
         meet : V, V -> V
-        bottom : -> V
-        top : -> V
+        bottom : V
+        top : V
     equations
         meet_associative : meet(meet(x, y), z) = meet(x, meet(y, z))
         meet_commutative : meet(x, y) = meet(y, x)

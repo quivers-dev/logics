@@ -33,7 +33,7 @@ export syntax Logic
         Name : data
     constructors
         Fun : Name, Args -> Term
-        End : -> Args
+        End : Args
         Arg : Term, Args -> Args
         Pred : Name, Args -> Formula
         Tensor : Formula, Formula -> Formula

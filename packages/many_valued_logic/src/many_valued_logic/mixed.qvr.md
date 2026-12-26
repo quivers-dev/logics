@@ -84,8 +84,8 @@ export module Propositional(V : ValueSet)
         constructor Atom : String -> Formula
         constructor Constant : V.Value -> Formula
         constructor Not : Formula -> Formula
-        constructor And : Formula * Formula -> Formula
-        constructor Or : Formula * Formula -> Formula
+        constructor And : Formula, Formula -> Formula
+        constructor Or : Formula, Formula -> Formula
 
     deriving (Fold) for Formula
 
@@ -148,7 +148,7 @@ export module Propositional(V : ValueSet)
 
     #! Values for finitely many atoms, and the value of every other atom.
     export family Valuation : Type
-        constructor Assign : D.List[String * V.Value] * V.Value -> Valuation
+        constructor Assign : D.List[String * V.Value], V.Value -> Valuation
 
     export define lookup(m : Valuation, name : String) : V.Value !{} =
         let Assign(entries, other) = m

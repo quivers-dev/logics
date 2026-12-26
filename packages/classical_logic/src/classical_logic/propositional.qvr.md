@@ -30,15 +30,15 @@ export syntax Propositional
         Proof : object
         Name : data
     constructors
-        Top : -> Formula
-        Bottom : -> Formula
+        Top : Formula
+        Bottom : Formula
         Atom : Name -> Formula
         Neg : Formula -> Formula
         Conj : Formula, Formula -> Formula
         Disj : Formula, Formula -> Formula
         Imp : Formula, Formula -> Formula
         Assumed : Formula -> Proof
-        Trivial : -> Proof
+        Trivial : Proof
         ExFalso : Formula, Proof -> Proof
         AndIntro : Proof, Proof -> Proof
         AndLeft : Proof -> Proof
@@ -267,7 +267,7 @@ No rule applies to a proof whose subproofs have conclusions of the wrong form, o
 export deduction Derives[W = std.semiring.Boolean] : Domain -> Domain
     atoms done
     constructor infer : Propositional.Proof -> Item
-    constructor has : Propositional.Proof * Propositional.Formula -> Item
+    constructor has : Propositional.Proof, Propositional.Formula -> Item
     rule assumption : infer(Assumed(A)) |- has(Assumed(A), A)
     rule truth : infer(Trivial) |- has(Trivial, Top)
     rule explosion_open : infer(ExFalso(A, P)) |- infer(P)

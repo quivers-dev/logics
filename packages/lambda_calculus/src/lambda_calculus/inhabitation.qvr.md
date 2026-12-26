@@ -49,7 +49,7 @@ export theory Contexts
 export deduction signature Sequents deriving (Fold)
     atoms need, done, nil
     constructor f : S.Lambda.Type -> Item
-    constructor with : Item * Item -> Item
+    constructor with : Item, Item -> Item
     rule arrow_open : need(G, S.Arrow(A, B)) |- need(with(f(A), G), B)
     rule arrow : need(G, S.Arrow(A, B)), done(with(f(A), G), B) |- done(G, S.Arrow(A, B))
     rule product_open_left : need(G, S.Product(A, B)) |- need(G, A)
@@ -110,17 +110,17 @@ The certificate also records each use of a law, and the interpretation has a cla
 export family Shape : Type deriving (Fold)
     constructor Hyp : Lambda.Type -> Shape
     constructor Nothing : Shape
-    constructor Join : Shape * Shape -> Shape
+    constructor Join : Shape, Shape -> Shape
 
 #! The value of a certificate: a term over a context, or a question.
 export family Meaning : Type
     constructor Asked : Meaning
-    constructor Proof : Lambda.Term * Shape -> Meaning
+    constructor Proof : Lambda.Term, Shape -> Meaning
     constructor Unread : String -> Meaning
 
 family Path : Type deriving (Fold)
     constructor Here : Path
-    constructor Down : Int * Path -> Path
+    constructor Down : Int, Path -> Path
 
 define size(s : Shape) : Int !{} =
     Shape.fold[Int](one, zero, D.add_int, s)

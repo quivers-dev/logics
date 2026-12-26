@@ -25,7 +25,7 @@ open S
 
 #! The sizes of base types and of type variables.
 export family Sizes : Type
-    constructor Sized : D.List[String * Int] * D.List[String * Int] -> Sizes
+    constructor Sized : D.List[String * Int], D.List[String * Int] -> Sizes
 
 # A listed size, or none when the name is unlisted or its size is negative.
 define size_of(entries : D.List[String * Int], name : String) : D.Option[Int] !{} =

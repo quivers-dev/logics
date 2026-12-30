@@ -1,11 +1,16 @@
 # Changelog
 
-## 0.1.0
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-- Add `meaning`: lambda terms with de Bruijn indices, named constants, exact rationals, and an open set of operators; views, equality, shifting, substitution, and instantiation; structural normalization with and without the extensional laws; and the `Delta` effect through which a client adds reductions of its constants.
-- Add `meaning.state`: the unit of the state-passing probability monad and `join`, which combines the meanings of two constituents by a closed combinator and threads the state from left to right.
-- Add `meaning.reductions`: reductions of rational arithmetic, connectives, conditionals, degree maxima, Bernoulli and Normal laws, mixtures, conditioning, probabilities, and record fields, with the handler `primitive_rules` and `normalize_primitives`.
-- Add `typing`: semantic types built from variables, constants, and type application; signatures passed through the `ConstantTypes` effect; principal type inference for closed and open terms of `meaning`, with an eager and a lazily substituting unifier.
-- Add `typing.reduction`: named type constructors and stack frames, the pop rule, outermost type reduction with a root step defined by the client, and equality of types up to renaming of variables.
-- Add `typing.signatures`: finite signatures as tables and the handler `tabulated` that answers inference from one.
-- Add `lambda_calculus.translation`: translation to and from standard QVR lambda terms, with types for constants given by the caller.
+## [0.1.0] - 2026-12-30
+
+### Added
+
+- Add `lambda_calculus`, the simply typed lambda calculus with products and a unit type, in one syntax for annotated and unannotated binders (`lambda_calculus.syntax`).
+- Add a structural checker for annotated terms (`lambda_calculus.checking`).
+- Add `lambda_calculus.typing`, which states type inference for annotated and unannotated binders as the judgment `Elaborates` over the syntax `Typed`, at a given type or at the principal type. Its `Typing(Sig)` gives `principal`, `has_type`, `elaborate`, and `normalize` over the constants of `Sig`, with undetermined binder types named apart from the type variables in use, and `Pure` is `Typing(NoConstants)`.
+- Add `Problem` to `lambda_calculus.typing`, the reason that a term has no type or not the type asked for. `Clash` and `Cyclic` carry the two terms of `Elaborates.Open` on which unification failed, `OtherFailure` keeps any other failure of the judgment, and an application whose function has no arrow type is refused with `Clash` before its argument is typed.
+- Add bounded and typed normalization from the reduction rules stated as oriented equations (`lambda_calculus.reduction`).
+- Add inhabitation decided by the contraction-free sequent calculus G4ip as a deduction over multiset contexts, with Church terms read from its certificates (`lambda_calculus.inhabitation`), and set models (`lambda_calculus.models`).
+- Add the logics `Church` and `Curry`, with erasure and elaboration as proof translations between them.
+- Add the worked example `lambda_calculus.examples.beta_reduction`, which tests that the generated normalizer reduces the identity applied to the unit element to the unit element.

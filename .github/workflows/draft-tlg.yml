@@ -1,0 +1,24 @@
+name: Check the tlg split
+
+on:
+  push:
+    branches: [feat/logic-packages]
+    paths: [.github/workflows/draft-tlg.yml, .github/actions/setup-qvr/action.yml, .github/review/**]
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    env:
+      OMP_NUM_THREADS: "1"
+      GIT_TERMINAL_PROMPT: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-qvr
+      - name: Check the declaration of the split against both package interfaces
+        run: qvr ci provenance-check .github/review/*.json

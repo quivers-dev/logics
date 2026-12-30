@@ -1,0 +1,1215 @@
+{
+  "name": "split_tlg",
+  "release": "0.1.0",
+  "kind": "package",
+  "sources": [
+    "@did:plc:f5ikyd5ukm7tugfwrqb5mbpq/tlg@0.3.0"
+  ],
+  "targets": [
+    "substructural_logic@0.1.0",
+    "linear_logic@0.1.0"
+  ],
+  "pairs": [
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Pattern"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Pattern"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Slot"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Slot"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Fork"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Fork"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Mark"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Mark"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Law"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Law"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.BinaryMode"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.BinaryMode"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.UnaryMode"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.UnaryMode"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Associate"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Associate"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Exchange"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Exchange"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Link"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Link"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Postulate"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Postulate"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Expand"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Expand"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Contract"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Contract"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Weaken"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Weaken"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.AllowEmpty"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.AllowEmpty"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.WithUnit"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.WithUnit"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.ProductFree"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.ProductFree"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Additives"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Additives"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Calculus"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Calculus"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.NL"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.NL"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.With"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.With"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.enabled"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.enabled"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.associative"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.associative"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.marked_exchange"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.marked_exchange"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.admits_empty"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.admits_empty"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Structure"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Structure"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Empty"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Empty"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Hyp"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Hyp"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Combine"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Combine"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Bracket"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Bracket"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Sequent"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Sequent"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Entails"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Entails"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.width"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.width"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.combine"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.combine"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.comma"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.comma"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.sequence"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.sequence"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Frame"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Frame"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Here"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Here"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.First"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.First"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Second"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Second"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.Inside"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Inside"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.plug"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.plug"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.structure.canonical"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.canonical"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.postulate.instantiate"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.instantiate"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.Inference"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Inference"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.DivisionR"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.DivisionR"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.DivisionL"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.DivisionL"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.ProductR"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.ProductR"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.ProductL"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.ProductL"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.DiamondR"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.DiamondR"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.DiamondL"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.DiamondL"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.BoxR"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.BoxR"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.BoxL"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.BoxL"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.UnitL"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.UnitL"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.MeetR"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.MeetR"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.MeetL"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.MeetL"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.JoinR"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.JoinR"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.JoinL"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.JoinL"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.Structural"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Structural"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.Step"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Step"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.Identity"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Identity"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.UnitR"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.UnitR"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.Premise"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Premise"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.Premises"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Premises"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.rules.steps"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.steps"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.Proof"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Proof"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.Close"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Close"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.Apply"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Apply"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.Split"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Split"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.Result"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Result"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.Proved"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Proved"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.Refuted"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Refuted"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.Incomplete"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Incomplete"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.Invalid"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Invalid"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.Rejection"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Rejection"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.IllFormedRoot"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.IllFormedRoot"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.CannotClose"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.CannotClose"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.WrongArity"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.WrongArity"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.UnlicensedStep"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.UnlicensedStep"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.Issue"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.Issue"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.At"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.At"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.check"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Calc.check"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.search"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Find.search"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.proof.prove"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.sequent_logics.Find.prove"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.count.occurrences"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.count.occurrences"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.count.additive"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.count.additive"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.count.count"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.count.count"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.count.order"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.count.order"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.count.Obstacle"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.count.Obstacle"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.count.AdditiveFormula"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.count.AdditiveFormula"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.count.Verdict"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.count.Balance"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.count.Balanced"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.count.Balanced"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.count.Unbalanced"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.count.Unbalanced"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.count.Inapplicable"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.count.Inapplicable"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.count.IllFormed"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.count.IllFormed"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.count.balance"
+      },
+      "target": {
+        "release": 0,
+        "path": "substructural_logic.count.balance"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Logic"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.Logic"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Fun"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.Fun"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.End"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.End"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Arg"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.Arg"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Pred"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.Pred"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Tensor"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.Tensor"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Implies"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.Implies"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.All"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.All"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Exists"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.Exists"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.constant"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.constant"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.span"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.span"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.scoped"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.scoped"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Proof"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.first_order.Proof"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Hyp"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.first_order.Hyp"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Abstract"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.first_order.Abstract"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Apply"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.first_order.Apply"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Pair"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.first_order.Pair"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Unpack"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.first_order.Unpack"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Generalize"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.first_order.Generalize"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Specialize"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.first_order.Specialize"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Pack"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.first_order.Pack"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.Open"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.first_order.Open"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.infer"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.first_order.infer"
+      }
+    },
+    {
+      "source": {
+        "release": 0,
+        "path": "tlg.first_order.check"
+      },
+      "target": {
+        "release": 1,
+        "path": "linear_logic.first_order.check"
+      }
+    }
+  ],
+  "note": "The sequent calculus, count check and first-order proofs split from tlg. The grammar continues in Grammars."
+}

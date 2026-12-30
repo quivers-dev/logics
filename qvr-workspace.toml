@@ -1,8 +1,11 @@
 [workspace]
 members = [
+    "packages/logic",
+    "packages/classical_logic",
+    "packages/dynamic_logic",
     "packages/lambda_calculus",
-    "packages/categorial_semantics",
-    "packages/information_states",
-    "packages/partial_semantics",
-    "packages/context_updates",
+    "packages/higher_order_logic",
+    "packages/many_valued_logic",
+    "packages/substructural_logic",
+    "packages/linear_logic",
 ]

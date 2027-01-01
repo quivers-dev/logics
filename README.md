@@ -1,5 +1,7 @@
 # Logics
 
+[![Check](https://github.com/quivers-dev/logics/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/quivers-dev/logics/actions/workflows/check.yml)
+
 Formal theories in linguistics, philosophy, and computer science are stated in many logics, which differ in what counts as a formula, in what a proof or a model is, and in which steps of reasoning are allowed. This workspace provides several of these logics as [QVR](https://quivers.dev/reference/qvr/) packages. Each package can be used alone, for instance to search for a proof in the Lambek calculus or to evaluate a formula in a finite model.
 
 The packages share the signatures of `logic`, which describe the components a client can use in the same way across logics: formulas, entailment, proofs, search, and models. A law checker written against those signatures tests reflexivity, monotonicity, or transitivity on sampled judgments of any entailment relation that is expected to have the property, and a translation between two logics can be tested for preservation of entailments and proofs on sampled judgments in the same way.
@@ -8,17 +10,18 @@ The collection covers a shared interface for logics, classical propositional and
 
 ## Getting started
 
-The checks run on Python 3.14 with Quivers 0.99.0 and its `layers` extra, which `python -m pip install 'quivers[layers]>=0.99'` installs.
+The checks run on Python 3.14 with Quivers 0.100.0 and its `layers` extra, which `python -m pip install 'quivers[layers]>=0.100'` installs.
 
 In a checkout, run `qvr ci layout` at the workspace root to list the members and check their manifests. Then run `qvr ci source --member logic_models` to build and test the client [Semantic consequence in two classical languages](examples/logic_models/src/logic_models.qvr.md) against the packages in the checkout. The expected result is that its three tests pass. Two of them find a countermodel through the shared model-class interface, and the third finds a valuation that gives the judgment no value.
 
 ### Use a package
 
-To use a published package in a project of your own, install Quivers with the `layers` extra and run `qvr add` with the name of the package from the directory that contains the project's `qvr.toml`. The commands below do this for `lambda_calculus`.
+Install Quivers with the `layers` extra using Python 3.14 or later, and run `qvr add` from the directory that contains the project's `qvr.toml`, with the name of one package, as `logics/lambda_calculus` below, or with `--workspace` for every member.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.99'
-qvr add lambda_calculus
+python -m pip install 'quivers[layers]>=0.100'
+qvr add logics/lambda_calculus
+qvr add --workspace logics
 ```
 
 ## Packages
@@ -91,13 +94,13 @@ Set `QVR_ATPROTO_APP_PASSWORD` as a secret in the `package-index` environment, u
 
 ### Provenance claims
 
-The sequent calculus of `substructural_logic` and the first-order proofs of `linear_logic` derive from `tlg` 0.3.0. The split is partial, since `tlg` continues in the Grammars workspace, where it depends on both libraries.
+The sequent calculus of `substructural_logic` and the first-order proofs of `linear_logic` derive from `@quivers.dev/grammars/tlg` 0.3.0. The split is partial, since `tlg` continues in the Grammars workspace, where it depends on both libraries.
 
 To review the split, draft a [provenance claim](https://quivers.dev/reference/qvr/packages/#splits-and-merges) from the published interface of `tlg` and the two interfaces in this checkout.
 
 ```sh
 qvr ci provenance-draft --claim split_tlg \
-  --from '@did:plc:f5ikyd5ukm7tugfwrqb5mbpq/tlg@0.3.0' \
+  --from '@did:plc:f5ikyd5ukm7tugfwrqb5mbpq/grammars/tlg@0.3.0' \
   --to substructural_logic --to linear_logic
 ```
 

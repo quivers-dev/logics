@@ -8,11 +8,11 @@ The package does not implement the propositional dynamic logic of programs, with
 
 ## Getting started
 
-Use Quivers >=0.99 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `dynamic_logic` dependency of the project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains the project's `qvr.toml`, which requires that the package be available from the registry.
+Use Quivers >=0.100 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `dynamic_logic` dependency of the project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains the project's `qvr.toml`. Workspace release 0.1.0 publishes version 0.1.0 of `dynamic_logic` under `quivers.dev`.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.99'
-qvr add dynamic_logic
+python -m pip install 'quivers[layers]>=0.100'
+qvr add logics/dynamic_logic
 ```
 
 Import `dynamic_logic` in a QVR module. The [worked example](src/dynamic_logic/examples/predicate_arity.qvr.md) contains a runnable QVR test, and each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose tests `qvr test` runs.
@@ -40,7 +40,7 @@ Run `qvr ci source --member dynamic_logic` at the workspace root to stage depend
 
 ## Versions
 
-The manifest identifies version 0.1.0, which requires Quivers >=0.99. See the [changelog](CHANGELOG.md) for changes and migration notes.
+The manifest identifies version 0.1.0, which requires Quivers >=0.100. See the [changelog](CHANGELOG.md) for changes and migration notes.
 
 ## License
 

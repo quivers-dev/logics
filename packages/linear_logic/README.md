@@ -8,11 +8,11 @@ The fragment has the tensor, the linear implication and the two first-order quan
 
 ## Getting started
 
-Use Quivers >=0.99 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `linear_logic` dependency of your project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains your project's `qvr.toml`, which requires that the package be available from the registry.
+Use Quivers >=0.100 with its `layers` extra, on Python 3.14 or later. From a checkout, set the `linear_logic` dependency of your project to the path of this package before running `qvr lock`. The following commands install Quivers and add the package by name from the directory that contains your project's `qvr.toml`. Workspace release 0.1.0 publishes version 0.1.0 of `linear_logic` under `quivers.dev`.
 
 ```sh
-python -m pip install 'quivers[layers]>=0.99'
-qvr add linear_logic
+python -m pip install 'quivers[layers]>=0.100'
+qvr add logics/linear_logic
 ```
 
 Import `linear_logic` in a QVR module for the formulas and `linear_logic.first_order` for the checker and the prover. The [first worked example](src/linear_logic/examples/hypothesis_uses.qvr.md) contains a runnable QVR test, and each module is a [literate program](https://quivers.dev/reference/qvr/literate-modules/) whose tests `qvr test` runs.
@@ -43,7 +43,7 @@ Run `qvr ci source --member linear_logic` at the workspace root to stage depende
 
 ## Versions
 
-The manifest identifies version 0.1.0, which requires Quivers >=0.99. See the [changelog](CHANGELOG.md) for changes and migration notes.
+The manifest identifies version 0.1.0, which requires Quivers >=0.100. See the [changelog](CHANGELOG.md) for changes and migration notes.
 
 ## License
 

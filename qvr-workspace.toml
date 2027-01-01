@@ -1,4 +1,5 @@
 [workspace]
+name = "logics"
 members = [
     "packages/logic",
     "packages/classical_logic",

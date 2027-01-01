@@ -3,11 +3,11 @@
   "release": "0.1.0",
   "kind": "package",
   "sources": [
-    "@did:plc:f5ikyd5ukm7tugfwrqb5mbpq/tlg@0.3.0"
+    "@did:plc:f5ikyd5ukm7tugfwrqb5mbpq/grammars/tlg@0.3.0"
   ],
   "targets": [
-    "substructural_logic@0.1.0",
-    "linear_logic@0.1.0"
+    "logics/substructural_logic@0.1.0",
+    "logics/linear_logic@0.1.0"
   ],
   "pairs": [
     {

@@ -2,7 +2,7 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] - 2026-12-30
+## [0.1.0] - 2027-01-01
 
 ### Added
 
@@ -15,4 +15,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Lineage
 
-- Unreleased. Split, with the derivation pending and no record published. The syntax in `linear_logic`, the proof checker in `linear_logic.first_order` and the translation in `linear_logic.lambek` descend from `@quivers.dev/tlg` 0.3.0, the last release of `tlg` before the split, and `linear_logic` 0.1.0 is the first resulting release. `tlg` continues as a package, so the split is partial.
+- Unreleased. Split, with the derivation pending and no record published. The syntax in `linear_logic`, the proof checker in `linear_logic.first_order` and the translation in `linear_logic.lambek` descend from `@quivers.dev/grammars/tlg` 0.3.0, the last release of `tlg` before the split, and `linear_logic` 0.1.0 is the first resulting release. `tlg` continues as a package, so the split is partial.

@@ -4,7 +4,7 @@ All notable changes to this workspace are recorded here. The format follows [Kee
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-30
+## [0.1.0] - 2027-01-01
 
 ### Added
 
@@ -13,4 +13,4 @@ All notable changes to this workspace are recorded here. The format follows [Kee
 
 ## Lineage
 
-- Unreleased. Split, with the derivation pending and no record published. The members [`substructural_logic`](packages/substructural_logic/CHANGELOG.md#lineage) and [`linear_logic`](packages/linear_logic/CHANGELOG.md#lineage) take modules from `@quivers.dev/tlg` 0.3.0, which belongs to no workspace release. `tlg` is not a member of this workspace.
+- Unreleased. Split, with the derivation pending and no record published. The members [`substructural_logic`](packages/substructural_logic/CHANGELOG.md#lineage) and [`linear_logic`](packages/linear_logic/CHANGELOG.md#lineage) take modules from `@quivers.dev/grammars/tlg` 0.3.0, which belongs to no workspace release. `tlg` is not a member of this workspace.
